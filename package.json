@@ -1,0 +1,42 @@
+{
+  "name": "gerak-studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gerak Studio — aplikasi desktop untuk membuat video motion graphic dari teks dengan bantuan AI.",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@gerak/desktop",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck && tsc --noEmit -p tests/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test",
+    "verify": "turbo run typecheck test && pnpm lint && pnpm tokens:check && pnpm i18n:check",
+    "test:e2e": "pnpm --filter @gerak/desktop build && playwright test",
+    "tokens:build": "pnpm --filter @gerak/tools tokens:build",
+    "tokens:check": "pnpm --filter @gerak/tools tokens:check",
+    "i18n:check": "pnpm --filter @gerak/tools i18n:check",
+    "themes:previews": "pnpm --filter @gerak/tools themes:previews",
+    "test:visual": "playwright test -c playwright.visual.config.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.65.1",
+    "@types/node": "catalog:",
+    "axe-core": "4.14.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-i18next": "6.1.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.73.0"
+  }
+}

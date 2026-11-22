@@ -1,0 +1,20 @@
+{
+  "name": "@gerak/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "tokens:build": "node tokens/build.ts",
+    "tokens:check": "node tokens/check.ts",
+    "i18n:check": "node i18n/check.ts",
+    "themes:previews": "node themes/previews.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "eslint": "9.39.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,906 @@
+{
+  "app": {
+    "title": "Gerak Studio",
+    "ready": "Fondasi aplikasi siap."
+  },
+  "error": {
+    "unknown": "Terjadi kesalahan tak terduga. Coba lagi.",
+    "ipc": {
+      "validation": "Data yang dikirim tidak valid.",
+      "forbidden": "Permintaan ini tidak diizinkan.",
+      "unknownChannel": "Perintah tidak dikenal."
+    },
+    "secrets": {
+      "unavailable": "Penyimpanan aman tidak tersedia di perangkat ini, jadi key tidak bisa disimpan.",
+      "insecure": "Perangkat ini tidak punya keyring sistem; key hanya akan tersimpan dengan perlindungan lemah. Setujui dulu untuk melanjutkan.",
+      "missing": "Key belum disimpan.",
+      "noTester": "Belum ada uji untuk penyedia ini.",
+      "testFailed": "Key tidak dapat diuji. Periksa koneksi lalu coba lagi.",
+      "invalidKey": "Key ditolak oleh penyedia."
+    },
+    "project": {
+      "notFound": "Proyek tidak ditemukan.",
+      "fileMissing": "Berkas proyek hilang dari foldernya.",
+      "corrupt": "Berkas proyek rusak dan tidak dapat dibuka.",
+      "tooNew": "Proyek ini dibuat dengan versi aplikasi yang lebih baru. Perbarui Gerak Studio.",
+      "trashFailed": "Folder proyek tidak dapat dipindahkan ke tempat sampah."
+    },
+    "asset": {
+      "unsupported": "Jenis berkas ini tidak didukung. Gunakan PNG, JPG, WebP, GIF, SVG, Lottie (.json), atau font.",
+      "tooLarge": "Berkas terlalu besar.",
+      "unsafeSvg": "SVG ini tidak aman atau rusak, jadi tidak diimpor.",
+      "lottieExternal": "Animasi Lottie ini memuat gambar dari internet. Ekspor ulang dengan gambar tertanam.",
+      "notFile": "Pilih berkas biasa, bukan folder atau pintasan.",
+      "readFailed": "Berkas tidak dapat dibaca."
+    },
+    "ai": {
+      "authInvalid": "Key ditolak oleh penyedia AI. Periksa kembali key Anda.",
+      "quotaExceeded": "Kuota atau kredit akun penyedia AI habis.",
+      "rateLimited": "Penyedia AI sedang membatasi permintaan. Coba lagi sebentar lagi.",
+      "networkOffline": "Tidak dapat terhubung ke penyedia AI. Periksa koneksi internet.",
+      "providerUnavailable": "Penyedia AI sedang bermasalah. Coba lagi nanti.",
+      "badRequest": "Permintaan ke penyedia AI ditolak.",
+      "refusal": "Model menolak permintaan ini. Ubah brief Anda lalu coba lagi.",
+      "outputTruncated": "Jawaban AI terpotong.",
+      "cancelled": "Dibatalkan.",
+      "unknown": "Terjadi kesalahan saat memanggil AI.",
+      "invalidOutput": "Jawaban AI tidak sesuai format yang diharapkan. Coba lagi.",
+      "busy": "Proyek ini sedang diproses AI. Tunggu selesai atau batalkan dulu.",
+      "hasScenes": "Proyek ini sudah punya adegan. Rencanakan ulang akan membuangnya; konfirmasi dulu.",
+      "noBrief": "Brief masih kosong. Tulis ide videonya dulu.",
+      "noStoryboard": "Belum ada storyboard. Buat rencana dulu.",
+      "storyboardMissing": "Adegan storyboard tidak ditemukan.",
+      "providerNotReady": "Penyedia AI ini belum bisa dipakai untuk membuat video. Pilih Claude di Pengaturan.",
+      "noScenes": "Proyek ini belum punya adegan untuk diedit. Buat animasinya dulu."
+    },
+    "library": {
+      "notSvg": "Berkas ini bukan SVG, jadi tidak bisa masuk Pustaka Saya.",
+      "tooLarge": "SVG ini terlalu besar untuk Pustaka Saya (maks. 64 KB).",
+      "unsafeSvg": "SVG ini memuat unsur yang tidak aman dan tidak bisa disimpan.",
+      "full": "Pustaka Saya sudah penuh. Hapus beberapa prop dulu.",
+      "assetMissing": "Aset proyek tidak ditemukan.",
+      "needsDescription": "Beri deskripsi singkat (mis. \"kapal layar kayu\") agar prop ini bisa dicari."
+    },
+    "render": {
+      "ffmpegMissing": "Komponen ffmpeg tidak ditemukan, jadi video belum bisa diekspor. Pasang ulang aplikasi atau hubungi dukungan.",
+      "empty": "Proyek ini belum punya adegan untuk diekspor.",
+      "busy": "Proyek ini sedang diekspor. Tunggu selesai atau batalkan dulu.",
+      "cancelled": "Ekspor dibatalkan.",
+      "failed": "Ekspor gagal. Coba lagi; bila berulang, kurangi jumlah pekerja render di Pengaturan.",
+      "badLocation": "Lokasi simpan tidak dikenal. Pilih lokasi lagi.",
+      "fileMissing": "Berkas hasil ekspor sudah tidak ada di lokasinya.",
+      "cannotWrite": "Folder tujuan tidak bisa dipakai. Pilih lokasi lain."
+    }
+  },
+  "player": {
+    "region": "Pratinjau video, adegan {{index}} dari {{total}}: {{name}}",
+    "empty": "Belum ada adegan untuk dipratinjau."
+  },
+  "settings": {
+    "resetNotice": "Pengaturan direset",
+    "resetNoticeDetail": "Berkas pengaturan rusak. Salinannya disimpan di folder data aplikasi.",
+    "sections": {
+      "label": "Bagian pengaturan",
+      "ai": "AI",
+      "voice": "Suara",
+      "render": "Render",
+      "appearance": "Tampilan & Aksesibilitas",
+      "storage": "Penyimpanan",
+      "usage": "Pemakaian",
+      "privacy": "Privasi",
+      "about": "Tentang"
+    },
+    "soon": "Tersedia setelah fiturnya selesai ({{milestone}}).",
+    "soonLabel": "Segera hadir",
+    "ai": {
+      "provider": "Penyedia aktif",
+      "claude": "Claude (Anthropic)",
+      "claudeDesc": "Satu-satunya penyedia yang bisa dipakai saat ini.",
+      "other": "Gemini dan penyedia kustom menyusul.",
+      "keyHeading": "API key Claude",
+      "keyConnected": "Terhubung: key tersimpan terenkripsi di perangkat ini.",
+      "keyMissing": "Belum ada key tersimpan.",
+      "replace": "Ganti key",
+      "remove": "Hapus key",
+      "removeTitle": "Hapus API key?",
+      "removeBody": "Key dihapus dari perangkat ini. Kamu perlu memasukkannya lagi untuk membuat video.",
+      "removeConfirm": "Hapus",
+      "removeCancel": "Batal",
+      "removed": "Key dihapus.",
+      "newKey": "API key baru",
+      "testSave": "Uji & simpan",
+      "testing": "Menghubungi Claude…",
+      "saved": "Key baru terhubung dan tersimpan.",
+      "cancelReplace": "Batal",
+      "parallel": "Permintaan paralel maksimum",
+      "parallelDesc": "Makin tinggi makin cepat tetapi lebih mudah kena batas kecepatan penyedia.",
+      "critic": "Evaluasi visual (CRITIC)",
+      "criticDesc": "AI meninjau frame hasil untuk merapikan kedalaman, teks, dan komposisi secara otomatis.",
+      "criticPlaceholder": "Pilih mode CRITIC",
+      "criticOff": "Mati (tanpa peninjauan)",
+      "criticFast": "Cepat (adegan pembuka saja)",
+      "criticFull": "Penuh (semua adegan + verifikasi ulang)"
+    },
+    "appearance": {
+      "theme": "Tema",
+      "themeSystem": "Ikuti sistem",
+      "themeLight": "Terang",
+      "themeDark": "Gelap",
+      "themeHc": "Kontras tinggi",
+      "scale": "Skala UI",
+      "scaleUnit": "%",
+      "reducedMotion": "Kurangi gerak",
+      "motionSystem": "Ikuti sistem",
+      "motionOn": "Selalu kurangi",
+      "motionOff": "Jangan kurangi",
+      "language": "Bahasa aplikasi",
+      "languagePlaceholder": "Pilih bahasa",
+      "applied": "Diterapkan langsung."
+    },
+    "storage": {
+      "projectsDir": "Folder proyek",
+      "outputDir": "Folder hasil render",
+      "note": "Mengganti folder menyusul."
+    },
+    "privacy": {
+      "telemetry": "Telemetri anonim",
+      "off": "Mati. Aplikasi ini tidak mengirim data pemakaian apa pun ke mana pun.",
+      "keys": "API key hanya disimpan terenkripsi di perangkat ini dan hanya dikirim ke penyedia AI yang kamu pilih."
+    },
+    "about": {
+      "version": "Versi {{version}}",
+      "license": "Lisensi pihak ketiga tercantum di berkas THIRD_PARTY_NOTICES.md pada paket aplikasi."
+    },
+    "errors": {
+      "save": "Pengaturan belum bisa disimpan.",
+      "removeKey": "Key belum bisa dihapus."
+    }
+  },
+  "estimate": {
+    "line": "Perkiraan: ±{{cost}} token AI · {{time}}",
+    "lineNoPrice": "Perkiraan: harga model ini belum diketahui · {{time}}",
+    "range": "kisaran {{low}}–{{high}}",
+    "priceDate": "Harga per {{date}}; angka hanya perkiraan.",
+    "minutesSingle": "±{{n}} menit",
+    "minutesRange": "±{{low}}–{{high}} menit",
+    "underMinute": "< 1 menit",
+    "loading": "Menghitung perkiraan…",
+    "error": "Perkiraan biaya belum tersedia."
+  },
+  "nav": {
+    "primary": "Navigasi utama",
+    "home": "Beranda",
+    "projects": "Proyek",
+    "themes": "Tema",
+    "brandKit": "Brand Kit",
+    "academy": "Akademi",
+    "plans": "Paket",
+    "settings": "Pengaturan",
+    "collapse": "Ciutkan navigasi",
+    "expand": "Bentangkan navigasi"
+  },
+  "a11y": {
+    "skipToMain": "Lewati ke konten utama",
+    "opened": "Membuka {{title}}"
+  },
+  "screen": {
+    "comingSoon": "Layar ini sedang disiapkan.",
+    "home": {
+      "title": "Beranda"
+    },
+    "projects": {
+      "title": "Proyek"
+    },
+    "themes": {
+      "title": "Tema"
+    },
+    "brandKit": {
+      "title": "Brand Kit"
+    },
+    "academy": {
+      "title": "Akademi"
+    },
+    "plans": {
+      "title": "Paket"
+    },
+    "settings": {
+      "title": "Pengaturan"
+    },
+    "storyboard": {
+      "title": "Storyboard"
+    },
+    "studio": {
+      "title": "Studio"
+    }
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "body": "Alamat ini tidak ada di aplikasi.",
+    "back": "Kembali ke Beranda"
+  },
+  "routeError": {
+    "title": "Layar ini mengalami masalah",
+    "body": "Pekerjaanmu aman. Coba muat ulang layar ini.",
+    "reload": "Muat ulang"
+  },
+  "toast": {
+    "region": "Notifikasi",
+    "close": "Tutup notifikasi"
+  },
+  "onboarding": {
+    "title": "Selamat datang",
+    "loading": "Menyiapkan aplikasi…",
+    "stepOf": "Langkah {{current}} dari {{total}}",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "skip": "Lewati untuk sekarang",
+    "start": "Mulai membuat video",
+    "welcome": {
+      "heading": "Selamat datang di Gerak Studio",
+      "body": "Ubah ide jadi video motion graphic. Siapkan dulu AI-nya, tidak sampai tiga menit.",
+      "languageLabel": "Bahasa aplikasi",
+      "id": "Indonesia",
+      "en": "English"
+    },
+    "connect": {
+      "heading": "Hubungkan AI",
+      "providerLabel": "Penyedia AI",
+      "claude": "Claude (Anthropic)",
+      "claudeDesc": "Direkomendasikan. Menulis storyboard dan menganimasikan adegan.",
+      "gemini": "Gemini (Google)",
+      "custom": "Penyedia kustom",
+      "soon": "Segera hadir",
+      "keyLabel": "API key Claude",
+      "keyDesc": "Tempel key dari akun Anthropic-mu.",
+      "showKey": "Tampilkan key",
+      "howTo": "Cara mendapatkan API key",
+      "opensBrowser": "(membuka browser)",
+      "privacy": "Key disimpan terenkripsi di perangkat ini dan hanya dikirim ke Anthropic.",
+      "testSave": "Uji & simpan",
+      "testing": "Menghubungi Claude…",
+      "connected": "Terhubung ke Claude. Key tersimpan aman di perangkat ini.",
+      "insecureAck": "Saya mengerti perlindungannya lemah dan tetap ingin menyimpan key",
+      "needKey": "Tempel API key dulu.",
+      "hint": "Periksa key-nya, lalu coba lagi."
+    },
+    "voice": {
+      "heading": "Suara (opsional)",
+      "body": "Narasi suara bisa disiapkan nanti di Pengaturan, bagian Suara. Untuk sekarang video dibuat tanpa suara."
+    },
+    "finish": {
+      "heading": "Siap membuat video pertama",
+      "body": "Tulis ide videomu di Beranda. Aplikasi membuat storyboard dulu supaya kamu bisa memeriksanya sebelum animasi dibuat."
+    }
+  },
+  "home": {
+    "heading": "Mau bikin video apa hari ini?",
+    "promptLabel": "Ide videomu",
+    "promptPlaceholder": "Mis. Jelaskan kenapa langit berwarna biru untuk anak SD",
+    "hint": "Ctrl+Enter untuk membuat storyboard",
+    "counter": "{{count}} dari {{max}} karakter",
+    "create": "Buat storyboard",
+    "creating": "Membuat storyboard…",
+    "emptyBrief": "Tulis ide videomu dulu.",
+    "chip": "{{ratio}} · {{seconds}} dtk · {{theme}}",
+    "editOptions": "Ubah opsi video",
+    "optionsTitle": "Opsi video",
+    "options": {
+      "ratio": "Rasio video",
+      "ratio169": "16:9 YouTube",
+      "ratio916": "9:16 Shorts/Reels",
+      "ratio11": "1:1 Feed",
+      "ratio45": "4:5 Feed",
+      "duration": "Durasi (dtk)",
+      "theme": "Tema",
+      "audience": "Audiens",
+      "audiencePlaceholder": "Pilih atau ketik audiens",
+      "language": "Bahasa video",
+      "languagePlaceholder": "Pilih bahasa",
+      "subtitle": "Takarir (subtitle)",
+      "aud": {
+        "umum": "Umum",
+        "anakSd": "Anak SD",
+        "remaja": "Remaja",
+        "profesional": "Profesional"
+      },
+      "lang": {
+        "id": "Indonesia",
+        "en": "English"
+      }
+    },
+    "templates": {
+      "heading": "Mulai dari contoh",
+      "science": {
+        "title": "Fakta sains untuk anak",
+        "brief": "Jelaskan kenapa langit berwarna biru untuk anak SD, gaya ceria dan mudah dipahami."
+      },
+      "promo": {
+        "title": "Promo produk 15 detik",
+        "brief": "Buat promo singkat 15 detik untuk sebuah produk baru: tunjukkan masalahnya, solusinya, lalu ajakan membeli."
+      },
+      "history": {
+        "title": "Sejarah singkat",
+        "brief": "Ceritakan sejarah singkat kerajaan Sriwijaya dalam satu menit, dengan suasana sinematik."
+      },
+      "tips": {
+        "title": "Tips cepat (kinetic type)",
+        "brief": "Tiga tips cepat agar tidur lebih nyenyak, disajikan dengan teks bergerak yang tegas."
+      },
+      "numbers": {
+        "title": "Laporan angka (infografis)",
+        "brief": "Ringkas laporan penjualan kuartal ini dengan angka utama dan grafik sederhana."
+      }
+    },
+    "recent": {
+      "heading": "Proyek terbaru",
+      "empty": "Proyek kamu akan muncul di sini.",
+      "seeAll": "Lihat semua",
+      "meta": "{{ratio}} · {{seconds}} dtk"
+    },
+    "errors": {
+      "createFailed": "Proyek belum bisa dibuat. Coba lagi."
+    }
+  },
+  "theme": {
+    "flat-2d": "Flat 2D",
+    "kinetic-type": "Kinetic Type",
+    "kids-cartoon": "Kartun Anak",
+    "isometric-3d": "Isometrik 3D",
+    "lowpoly-3d": "Low-poly 3D",
+    "infographic": "Infografis",
+    "corporate": "Korporat",
+    "whiteboard": "Papan Tulis",
+    "retro-neon": "Retro Neon",
+    "paper-history": "Kertas Sejarah",
+    "cinematic-story": "Cerita Sinematik",
+    "kawaii-explainer": "Kawaii Penjelas"
+  },
+  "storyboard": {
+    "back": "Kembali ubah brief",
+    "createAnimation": "Buat animasi",
+    "creatingAnimation": "Membuat animasi…",
+    "regenerateAll": "Buat ulang semua",
+    "addScene": "Tambah adegan",
+    "summary": "{{count}} adegan · {{seconds}} dtk",
+    "titleLabel": "Judul proyek",
+    "loading": "Memuat storyboard…",
+    "empty": "Belum ada adegan. Tambahkan adegan atau buat ulang dari brief.",
+    "loadFailed": "Storyboard tidak bisa dibuka.",
+    "saving": "Menyimpan…",
+    "saved": "Tersimpan",
+    "saveFailed": "Gagal menyimpan",
+    "writing": "Menulis adegan {{number}}…",
+    "working": "AI sedang bekerja pada storyboard. Pengeditan dikunci sebentar.",
+    "regenerating": "Menulis ulang adegan {{number}}…",
+    "card": {
+      "label": "Adegan {{number}}",
+      "title": "Judul adegan",
+      "narration": "Narasi",
+      "onScreen": "Teks di layar",
+      "visual": "Deskripsi visual",
+      "duration": "Durasi (dtk)",
+      "menu": "Aksi adegan {{number}}",
+      "handle": "Pindahkan adegan {{number}}",
+      "handleHint": "Alt+↑ atau Alt+↓ untuk memindahkan",
+      "words": "{{words}} kata ≈ {{seconds}} dtk",
+      "tooLong": "Narasi mungkin terlalu panjang: {{words}} kata ≈ {{seconds}} dtk, durasi {{duration}} dtk.",
+      "stale": "Animasi perlu dibuat ulang",
+      "error": "Animasi gagal; coba buat ulang"
+    },
+    "menu": {
+      "regenerate": "Buat ulang adegan ini",
+      "duplicate": "Duplikat",
+      "delete": "Hapus",
+      "insertAfter": "Sisipkan adegan setelahnya",
+      "moveUp": "Pindah ke atas",
+      "moveDown": "Pindah ke bawah"
+    },
+    "moved": "Adegan “{{title}}” dipindah ke posisi {{position}} dari {{total}}.",
+    "deleted": "Adegan “{{title}}” dihapus.",
+    "added": "Adegan baru ditambahkan.",
+    "duplicated": "Adegan “{{title}}” diduplikat.",
+    "newScene": {
+      "title": "Adegan baru",
+      "visual": "Deskripsikan visual adegan ini."
+    },
+    "confirmAll": {
+      "title": "Buat ulang semua adegan?",
+      "bodyScenes": "Storyboard dibuat ulang dari brief dan animasi yang sudah ada akan dibuang.",
+      "bodyNoScenes": "Storyboard dibuat ulang dari brief; teks yang sudah kamu edit akan diganti.",
+      "confirm": "Buat ulang",
+      "cancel": "Batal"
+    },
+    "errors": {
+      "planFailed": "Storyboard belum bisa dibuat ulang.",
+      "generateFailed": "Animasi belum bisa dimulai.",
+      "regenerateFailed": "Adegan belum bisa ditulis ulang."
+    }
+  },
+  "projects": {
+    "searchLabel": "Cari proyek",
+    "searchPlaceholder": "Ketik judul proyek",
+    "aspectLabel": "Rasio",
+    "aspectAll": "Semua rasio",
+    "sortLabel": "Urutkan",
+    "sortPlaceholder": "Urutan",
+    "sort": {
+      "updated": "Terakhir diubah",
+      "created": "Terbaru dibuat",
+      "title": "Judul (A–Z)",
+      "duration": "Durasi terpanjang"
+    },
+    "view": "Tampilan",
+    "viewGrid": "Kartu",
+    "viewList": "Daftar",
+    "count": "{{count}} proyek",
+    "loading": "Memuat proyek…",
+    "loadFailed": "Daftar proyek tidak bisa dimuat.",
+    "empty": {
+      "title": "Belum ada proyek",
+      "body": "Proyek yang kamu buat akan muncul di sini.",
+      "action": "Buat video"
+    },
+    "noResults": {
+      "title": "Tidak ada yang cocok",
+      "body": "Coba kata kunci lain atau hapus filter.",
+      "action": "Hapus filter"
+    },
+    "meta": "{{ratio}} · {{seconds}} dtk · diubah {{when}}",
+    "listLabel": "Daftar proyek",
+    "open": "Buka proyek",
+    "menu": "Aksi proyek {{title}}",
+    "menuItems": {
+      "open": "Buka",
+      "rename": "Ganti nama",
+      "duplicate": "Duplikat",
+      "delete": "Hapus"
+    },
+    "rename": {
+      "title": "Ganti nama proyek",
+      "label": "Judul proyek",
+      "save": "Simpan",
+      "cancel": "Batal"
+    },
+    "deleted": "Proyek “{{title}}” dihapus",
+    "undo": "Batalkan",
+    "closeToast": "Tutup",
+    "errors": {
+      "delete": "Proyek belum bisa dihapus.",
+      "rename": "Nama belum bisa diganti.",
+      "duplicate": "Proyek belum bisa diduplikat."
+    }
+  },
+  "studio": {
+    "loading": "Membuka Studio…",
+    "loadFailed": "Proyek tidak bisa dibuka di Studio.",
+    "back": "Pustaka",
+    "unsaved": "Belum tersimpan",
+    "soon": "Segera hadir di tahap berikutnya.",
+    "undo": "Batalkan",
+    "redo": "Ulangi",
+    "undoLabel": "Batalkan: {{label}}",
+    "redoLabel": "Ulangi: {{label}}",
+    "history": {
+      "label": "Riwayat perubahan"
+    },
+    "panels": {
+      "label": "Panel samping",
+      "toggle": "Sembunyikan panel samping"
+    },
+    "chat": {
+      "label": "Chat AI",
+      "title": "Chat AI",
+      "placeholder": "Minta perubahan, mis. \"perbesar judul\"",
+      "hint": "Ctrl+Enter untuk kirim",
+      "inputLabel": "Pesan untuk AI",
+      "send": "Kirim",
+      "stop": "Hentikan",
+      "log": "Percakapan dengan AI",
+      "empty": "Minta perubahan dengan kalimat biasa. AI mengubah adegan yang sedang kamu lihat dan menjelaskan apa yang diubahnya.",
+      "you": "Kamu",
+      "assistant": "AI",
+      "thinking": "Sedang berpikir…",
+      "editingElement": "Mengedit: Adegan {{scene}} · {{name}}",
+      "editingScene": "Mengedit: Adegan {{scene}} · {{name}} (tanpa elemen terpilih)",
+      "noContext": "Belum ada adegan untuk diedit.",
+      "suggestionsLabel": "Saran cepat",
+      "suggestions": {
+        "faster": "Percepat tempo",
+        "background": "Ganti warna latar",
+        "captions": "Tambah subtitle",
+        "bigger": "Perbesar",
+        "bouncier": "Animasi lebih memantul",
+        "icon": "Ganti ikon"
+      },
+      "suggestionTexts": {
+        "faster": "Percepat tempo animasi adegan ini",
+        "background": "Ganti warna latar adegan ini",
+        "captions": "Tambahkan subtitle",
+        "bigger": "Perbesar elemen yang dipilih",
+        "bouncier": "Buat animasi elemen yang dipilih lebih memantul",
+        "icon": "Ganti ikon yang dipilih dengan ikon lain yang cocok"
+      },
+      "changeLabel": "Chat: {{text}}",
+      "undoLabel": "Batalkan perubahan chat pada {{name}}",
+      "applied": "Diterapkan: {{count}} perubahan pada {{name}}",
+      "appliedNoName": "Diterapkan: {{count}} perubahan",
+      "undo": "Batalkan",
+      "view": "Lihat",
+      "undone": "Dibatalkan",
+      "regenTitle": "Buat ulang adegan?",
+      "regenBody": "Adegan itu akan dianimasikan ulang dari storyboard; hasil lamanya diganti. Ini memakai token AI.",
+      "regenConfirm": "Buat ulang",
+      "regenCancel": "Jangan",
+      "regenWaiting": "Menunggu konfirmasi untuk membuat ulang adegan.",
+      "regenConfirmed": "Dikonfirmasi: adegan dibuat ulang.",
+      "regenDismissed": "Tidak jadi dibuat ulang.",
+      "regenerating": "Membuat ulang adegan…",
+      "regenDone": "Adegan sudah dibuat ulang.",
+      "errors": {
+        "generic": "Permintaan ini belum berhasil. Coba lagi dengan kalimat lain.",
+        "cancelled": "Dihentikan.",
+        "apply": "Perubahan dari AI tidak bisa diterapkan ke adegan sekarang. Dokumen tidak diubah.",
+        "undo": "Perubahan ini tidak bisa dibatalkan karena adegan sudah berubah. Pakai Batalkan (Ctrl+Z)."
+      }
+    },
+    "preview": {
+      "label": "Pratinjau",
+      "title": "Pratinjau",
+      "canvas": "Kanvas pratinjau. Spasi memutar, panah menggeser frame.",
+      "transport": "Kendali pemutaran",
+      "play": "Putar",
+      "pause": "Jeda",
+      "prevScene": "Adegan sebelumnya",
+      "nextScene": "Adegan berikutnya",
+      "loop": "Ulangi adegan",
+      "safeArea": "Tampilkan area aman",
+      "zoom": "Zoom",
+      "zoomFit": "Muat",
+      "position": "Posisi",
+      "positionText": "Adegan {{scene}} dari {{scenes}} · {{time}} / {{total}}",
+      "reducedMotion": "Gerak dikurangi: pratinjau tidak diputar otomatis. Tekan Putar bila perlu."
+    },
+    "inspector": {
+      "label": "Inspector",
+      "title": "Inspector",
+      "tabs": "Bagian Inspector",
+      "project": "Proyek",
+      "scene": "Adegan",
+      "element": "Elemen",
+      "style": "Gaya",
+      "noScene": "Belum ada adegan.",
+      "projectTitle": "Judul proyek",
+      "theme": "Tema",
+      "aspect": "Ukuran video",
+      "fps": "Frame per detik",
+      "fixedAfterCreate": "Ukuran dan fps ditetapkan saat proyek dibuat.",
+      "captions": "Takarir",
+      "captionPosition": "Posisi takarir",
+      "captionPositions": {
+        "bottom": "Bawah",
+        "center": "Tengah",
+        "top": "Atas"
+      },
+      "general": "Umum",
+      "sceneName": "Nama adegan",
+      "sceneDuration": "Durasi adegan (dtk)",
+      "secUnit": "dtk",
+      "frameUnit": "fr",
+      "lockDuration": "Kunci durasi (tidak ikut panjang suara)",
+      "background": "Latar",
+      "backgroundColor": "Warna latar",
+      "transitionIn": "Transisi masuk",
+      "transitionType": "Jenis transisi",
+      "transitionDuration": "Durasi transisi (dtk)",
+      "direction": "Arah",
+      "directions": {
+        "left": "Kiri",
+        "right": "Kanan",
+        "up": "Atas",
+        "down": "Bawah"
+      },
+      "transitions": {
+        "cut": "Potong",
+        "crossfade": "Pudar silang",
+        "slide": "Geser",
+        "wipe": "Sapu",
+        "zoom": "Zoom",
+        "circle-reveal": "Buka lingkaran",
+        "glitch": "Glitch",
+        "page-turn": "Balik halaman",
+        "whip-pan": "Whip pan",
+        "match-cut": "Match cut",
+        "ornament-wipe": "Sapu ornamen",
+        "ink-bleed": "Tinta meresap",
+        "dip-to-color": "Lewat warna"
+      },
+      "narration": "Narasi",
+      "narrationText": "Teks narasi",
+      "noNarration": "Adegan ini tidak punya kartu storyboard.",
+      "positionSection": "Posisi dan ukuran",
+      "timing": "Waktu tampil",
+      "enter": "Animasi masuk",
+      "exit": "Animasi keluar",
+      "preset": "Preset",
+      "presets": {
+        "fade": "Pudar",
+        "slide": "Geser",
+        "scale": "Skala",
+        "pop": "Muncul membal",
+        "blur": "Kabur",
+        "rotate": "Putar",
+        "flip": "Balik",
+        "wipe": "Sapu",
+        "mask-reveal": "Buka topeng",
+        "typewriter": "Mesin ketik",
+        "word-by-word": "Kata demi kata",
+        "char-cascade": "Huruf berjatuhan",
+        "draw-on": "Digambar",
+        "bounce": "Memantul",
+        "drop": "Jatuh",
+        "elastic": "Elastis",
+        "zoom-through": "Zoom menembus",
+        "glitch": "Glitch",
+        "none": "Tanpa animasi"
+      },
+      "animDuration": "Durasi animasi (frame)",
+      "easing": "Easing",
+      "curve": "Kurva easing {{easing}}",
+      "lockedNote": "Elemen ini terkunci. Buka kunci di daftar lapisan untuk mengubahnya.",
+      "fields": {
+        "x": "X",
+        "y": "Y",
+        "rotation": "Rotasi",
+        "scale": "Skala",
+        "opacity": "Opasitas",
+        "from": "Mulai (frame)",
+        "duration": "Durasi (frame)",
+        "fontSize": "Ukuran huruf",
+        "weight": "Ketebalan",
+        "align": "Rata teks",
+        "color": "Warna teks",
+        "fill": "Warna isi",
+        "stroke": "Warna garis",
+        "strokeWidth": "Tebal garis"
+      },
+      "aligns": {
+        "left": "Kiri",
+        "center": "Tengah",
+        "right": "Kanan"
+      },
+      "noStyle": "Elemen {{type}} belum punya properti gaya.",
+      "errors": {
+        "number": "Masukkan angka.",
+        "range": "Nilai harus antara {{min}} dan {{max}}.",
+        "empty": "Tidak boleh kosong.",
+        "hex": "Heks tidak valid. Contoh: #FF9A52"
+      },
+      "contrastOk": "Kontras {{ratio}}:1, lolos",
+      "contrastLow": "Kontras {{ratio}}:1, terlalu rendah",
+      "hex": "Warna (heks)",
+      "swatches": "Warna cepat",
+      "tokenColor": "Saat ini memakai token tema {{token}}. Memilih warna menggantinya dengan warna tetap.",
+      "tokenBackground": "Latar memakai token tema: kontras dihitung terhadap putih sebagai perkiraan.",
+      "actions": {
+        "projectTitle": "Ubah judul proyek",
+        "theme": "Ganti tema",
+        "captions": "Takarir",
+        "captionPosition": "Posisi takarir",
+        "sceneName": "Ubah nama {{name}}",
+        "sceneRecipe": "Recipe {{name}}",
+        "sceneLook": "Tampilan {{name}}",
+        "sceneAmbient": "Gerak ambient {{name}}",
+        "durationLock": "Kunci durasi {{name}}",
+        "background": "Warna latar {{name}}",
+        "transition": "Transisi {{name}}",
+        "narration": "Narasi {{name}}",
+        "element": "Ubah {{name}}",
+        "enter": "Animasi masuk {{name}}",
+        "exit": "Animasi keluar {{name}}",
+        "style": "{{what}} {{name}}"
+      },
+      "recipe": "Komposisi (recipe)",
+      "recipes": {
+        "hero-landscape-title": "Lanskap judul utama",
+        "object-spotlight": "Sorotan objek",
+        "big-number": "Angka besar",
+        "map-journey": "Perjalanan peta",
+        "versus-compare": "Perbandingan dua sisi",
+        "timeline-strip": "Linimasa poin",
+        "character-explain": "Penjelasan karakter",
+        "inscription-reveal": "Prasasti / kutipan",
+        "cutaway-diagram": "Diagram potongan",
+        "list-cards": "Daftar kartu",
+        "quote-kinetic": "Tipografi kinetik",
+        "outro-cta": "Penutup & ajakan"
+      },
+      "look": {
+        "section": "Tampilan (Look)",
+        "grain": "Grain film",
+        "vignette": "Vignette",
+        "bloom": "Bloom cahaya",
+        "textureKind": "Tekstur permukaan",
+        "textureOpacity": "Ketebalan tekstur",
+        "textures": {
+          "none": "Tanpa tekstur",
+          "paper": "Kertas",
+          "parchment": "Perkamen",
+          "canvas": "Kanvas",
+          "concrete": "Beton"
+        }
+      },
+      "ambient": {
+        "section": "Gerak ambient",
+        "empty": "Belum ada gerak ambient di adegan ini.",
+        "presetLabel": "Preset ambient",
+        "add": "Tambah",
+        "intensity": "Intensitas {{name}}",
+        "remove": "Hapus {{name}}",
+        "presets": {
+          "water-shimmer": "Kilau air",
+          "waves-layered": "Ombak berlapis",
+          "clouds-drift": "Awan melayang",
+          "sway": "Ayunan lembut",
+          "bob": "Mengapung",
+          "breathe": "Bernapas",
+          "light-flicker": "Kerlip cahaya",
+          "god-rays": "Berkas sinar",
+          "birds": "Kawanan burung",
+          "particles-dust": "Partikel debu",
+          "particles-embers": "Bara api",
+          "particles-ash": "Abu vulkanik",
+          "particles-snow": "Salju",
+          "particles-fireflies": "Kunang-kunang",
+          "particles-stars": "Bintang berkelip",
+          "particles-petals": "Kelopak bunga",
+          "particles-bubbles": "Gelembung",
+          "particles-rain": "Hujan"
+        }
+      }
+    },
+    "layers": {
+      "label": "Daftar lapisan",
+      "title": "Lapisan",
+      "toggle": "Tampilkan lapisan",
+      "close": "Tutup lapisan",
+      "noScene": "Belum ada adegan.",
+      "empty": "Adegan ini belum punya elemen.",
+      "treeLabel": "Elemen adegan",
+      "actionsLabel": "Aksi lapisan",
+      "rename": "Ganti nama lapisan",
+      "forward": "Bawa ke depan",
+      "backward": "Kirim ke belakang",
+      "nameLabel": "Nama lapisan",
+      "hiddenState": "tersembunyi",
+      "lockedState": "terkunci",
+      "hide": "Sembunyikan {{name}}",
+      "lock": "Kunci {{name}}",
+      "announceHidden": "{{name}} disembunyikan",
+      "announceShown": "{{name}} ditampilkan",
+      "announceLocked": "{{name}} dikunci",
+      "announceUnlocked": "{{name}} dibuka kuncinya",
+      "announceOrder": "{{name}} di lapis {{pos}} dari {{count}} (dari belakang)",
+      "alreadyFront": "{{name}} sudah paling depan",
+      "alreadyBack": "{{name}} sudah paling belakang",
+      "actions": {
+        "hide": "Sembunyikan {{name}}",
+        "show": "Tampilkan {{name}}",
+        "lock": "Kunci {{name}}",
+        "unlock": "Buka kunci {{name}}",
+        "forward": "Bawa {{name}} ke depan",
+        "backward": "Kirim {{name}} ke belakang",
+        "rename": "Ganti nama {{name}}"
+      },
+      "types": {
+        "text": "Teks",
+        "illustration": "Gambar",
+        "shape": "Bentuk",
+        "image": "Foto",
+        "svg": "SVG",
+        "icon": "Ikon",
+        "particles": "Partikel",
+        "chart": "Grafik",
+        "lottie": "Lottie",
+        "route": "Rute",
+        "ornament": "Hiasan",
+        "face": "Wajah",
+        "group": "Grup",
+        "character": "Tokoh",
+        "caption": "Takarir",
+        "model3d": "3D"
+      }
+    },
+    "timeline": {
+      "label": "Timeline",
+      "title": "Timeline",
+      "scenes": "Adegan",
+      "scene": "Adegan {{number}}",
+      "summary": "{{count}} adegan · total {{total}}",
+      "duration": "{{sec}} dtk",
+      "locked": "Terkunci",
+      "warnings": "{{count}} peringatan",
+      "empty": "Belum ada adegan di timeline.",
+      "openStoryboard": "Buka Storyboard",
+      "announceTrim": "Durasi adegan {{number}}: {{sec}} detik",
+      "announceMove": "Adegan dipindah ke posisi {{pos}} dari {{count}}",
+      "removed": "Adegan {{number}} \"{{name}}\" dihapus",
+      "actions": {
+        "trim": "Atur durasi {{name}}",
+        "move": "Urutkan {{name}}",
+        "remove": "Hapus {{name}}"
+      }
+    },
+    "splitter": {
+      "chat": "Lebar panel Chat",
+      "inspector": "Lebar Inspector",
+      "panel": "Lebar panel samping",
+      "timeline": "Tinggi Timeline"
+    },
+    "canvas": {
+      "editText": "Teks elemen",
+      "selected": "Dipilih: {{name}}. Panah menggeser, plus dan minus mengubah ukuran, koma dan titik memutar, Enter mengedit teks, Escape melepas pilihan.",
+      "deselected": "Pilihan dilepas",
+      "actions": {
+        "move": "Pindahkan {{name}}",
+        "scale": "Ubah ukuran {{name}}",
+        "rotate": "Putar {{name}}",
+        "text": "Ubah teks {{name}}"
+      }
+    }
+  },
+  "export": {
+    "open": "Ekspor",
+    "title": "Ekspor video",
+    "quality": "Kualitas",
+    "presets": {
+      "draft": {
+        "label": "Draf",
+        "description": "Cepat dan kecil (⅔ ukuran), untuk memeriksa hasil."
+      },
+      "standard": {
+        "label": "Standar",
+        "description": "Ukuran proyek, kualitas bagus untuk dibagikan."
+      },
+      "high": {
+        "label": "Tinggi",
+        "description": "Ukuran proyek, kualitas terbaik; lebih lambat dan lebih besar."
+      }
+    },
+    "summaryTitle": "Ringkasan",
+    "summary": "{{width}} × {{height}} · {{fps}} fps · {{duration}} · ±{{size}} MB · {{time}}",
+    "approximate": "Semua angka perkiraan; hasil sebenarnya bergantung isi video dan kecepatan komputer.",
+    "estimating": "Menghitung perkiraan…",
+    "estimateFailed": "Perkiraan belum tersedia, tetapi ekspor tetap bisa dijalankan.",
+    "noScenes": "Proyek ini belum punya adegan untuk diekspor.",
+    "timeSeconds": "±{{n}} dtk",
+    "timeMinutes": "±{{n}} menit",
+    "warningsTitle": "Beberapa adegan punya peringatan",
+    "warningItem": "Adegan {{number}} ({{name}}): {{count}} peringatan",
+    "warningsNote": "Ekspor tetap bisa dilanjutkan; periksa adegan itu bila hasilnya kurang rapi.",
+    "location": "Lokasi simpan",
+    "locationDefault": "Folder \"renders\" di dalam proyek ini.",
+    "locationChosen": "{{file}} di {{folder}}",
+    "chooseLocation": "Pilih lokasi…",
+    "resume": "Lanjutkan ekspor sebelumnya ({{done}} dari {{total}} potongan sudah selesai)",
+    "cancel": "Batal",
+    "start": "Mulai ekspor",
+    "queue": {
+      "title": "Antrean ekspor",
+      "rendering": "Merender",
+      "progress": "{{pct}}% {{remaining}}",
+      "remainingSeconds": "sisa ±{{n}} dtk",
+      "remainingMinutes": "sisa ±{{n}} menit",
+      "cancel": "Batalkan",
+      "done": "Video siap",
+      "play": "Putar",
+      "reveal": "Tampilkan di folder",
+      "dismiss": "Singkirkan",
+      "cancelled": "Ekspor dibatalkan.",
+      "again": "Ekspor lagi",
+      "retry": "Coba lagi",
+      "announceProgress": "Mengekspor {{title}}: {{pct}} persen",
+      "announceDone": "Video siap: {{title}}",
+      "announceFailed": "Ekspor {{title}} gagal"
+    }
+  }
+}

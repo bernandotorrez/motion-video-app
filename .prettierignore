@@ -1,0 +1,10 @@
+node_modules
+dist
+out
+release
+coverage
+.turbo
+pnpm-lock.yaml
+design
+docs
+tests/fixtures

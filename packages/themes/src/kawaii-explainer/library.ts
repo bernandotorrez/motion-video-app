@@ -1,0 +1,262 @@
+import { makeKit, makeOrnament, makeProp, part, pSpec } from '../_svg/svgHelpers';
+
+export const KAWAII_PROPS = [
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/moon',
+    desc: 'Bulan bulat pastel lembut siap ditempeli wajah berkedip & berbicara',
+    idTags: ['bulan', 'langit', 'malam', 'luar-angkasa', 'sains', 'antariksa'],
+    enTags: ['moon', 'night', 'space', 'science', 'celestial'],
+    parts: [pSpec('glow', [0.5, 0.5], 'bob'), pSpec('moon-body', [0.5, 0.5], 'sway')],
+    body: [
+      part('glow', '<circle cx="100" cy="100" r="84" fill="var(--p-accent)" opacity="0.22"/>', '0.5,0.5'),
+      part('moon-body', '<circle cx="100" cy="100" r="64" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><circle cx="72" cy="70" r="10" fill="var(--p-surface)" opacity="0.45"/><circle cx="130" cy="128" r="12" fill="var(--p-primary)" opacity="0.22"/><circle cx="66" cy="126" r="7" fill="var(--p-primary)" opacity="0.2"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/sun',
+    desc: 'Matahari hangat dengan sinar kelopak membulat yang berputar pelan',
+    idTags: ['matahari', 'siang', 'panas', 'energi', 'cahaya'],
+    enTags: ['sun', 'day', 'energy', 'light', 'warm'],
+    parts: [pSpec('rays', [0.5, 0.5], 'spin'), pSpec('core', [0.5, 0.5], 'bob')],
+    body: [
+      part('rays', '<circle cx="100" cy="24" r="10" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="100" cy="176" r="10" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="24" cy="100" r="10" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="176" cy="100" r="10" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="46" cy="46" r="9" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="154" cy="46" r="9" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="46" cy="154" r="9" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="154" cy="154" r="9" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.5'),
+      part('core', '<circle cx="100" cy="100" r="52" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><ellipse cx="82" cy="74" rx="14" ry="8" fill="var(--p-surface)" opacity="0.5"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/earth',
+    desc: 'Planet Bumi imut berbenua mint dan awan lembut mengitari garis edar',
+    idTags: ['bumi', 'planet', 'dunia', 'alam', 'sains'],
+    enTags: ['earth', 'planet', 'world', 'science', 'globe'],
+    parts: [pSpec('globe', [0.5, 0.5], 'bob'), pSpec('cloud-orbit', [0.5, 0.5], 'sway')],
+    body: [
+      part('globe', '<circle cx="100" cy="100" r="62" fill="var(--p-sky, #9CD6F7)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><path d="M62 78 Q86 64 96 86 Q110 104 82 118 Q58 106 62 78 Z" fill="var(--p-accent2)" stroke="var(--p-outline, #2A2145)" stroke-width="3.5"/><path d="M118 82 Q144 76 146 112 Q132 136 112 124 Z" fill="var(--p-accent2)" stroke="var(--p-outline, #2A2145)" stroke-width="3.5"/>', '0.5,0.5'),
+      part('cloud-orbit', '<rect x="122" y="128" width="44" height="18" rx="9" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="3.5"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/planet-ring',
+    desc: 'Planet bercincin pastel miring untuk fakta astronomi',
+    idTags: ['planet', 'saturnus', 'cincin', 'angkasa', 'astronomi'],
+    enTags: ['planet', 'saturn', 'ring', 'space', 'astronomy'],
+    parts: [pSpec('sphere', [0.5, 0.5], 'bob'), pSpec('ring', [0.5, 0.5], 'sway')],
+    body: [
+      part('sphere', '<circle cx="100" cy="100" r="48" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><circle cx="82" cy="80" r="10" fill="var(--p-surface)" opacity="0.38"/>', '0.5,0.5'),
+      part('ring', '<ellipse cx="100" cy="104" rx="84" ry="22" transform="rotate(-18 100 104)" fill="none" stroke="var(--p-accent)" stroke-width="11"/><ellipse cx="100" cy="104" rx="84" ry="22" transform="rotate(-18 100 104)" fill="none" stroke="var(--p-outline, #2A2145)" stroke-width="3.5"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/rocket',
+    desc: 'Roket mini mungil siap meluncur dengan api pendorong berkedip',
+    idTags: ['roket', 'angkasa', 'cepat', 'peluncuran', 'sains'],
+    enTags: ['rocket', 'space', 'launch', 'fast', 'science'],
+    parts: [pSpec('hull', [0.5, 0.6], 'bob'), pSpec('flame', [0.5, 0.1], 'flicker')],
+    body: [
+      part('flame', '<path d="M84 142 Q100 186 116 142 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><path d="M92 142 Q100 166 108 142 Z" fill="var(--p-surface)"/>', '0.5,0.1'),
+      part('hull', '<polygon points="62,116 74,144 48,144" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><polygon points="138,116 152,144 126,144" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><path d="M100 24 Q138 64 128 142 L72 142 Q62 64 100 24 Z" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><circle cx="100" cy="84" r="18" fill="var(--p-sky, #9CD6F7)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.6'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/cat-cup',
+    desc: 'Cangkir minuman hangat bertelinga kucing dengan uap menari lembut',
+    idTags: ['kopi', 'cangkir', 'kucing', 'minuman', 'santai'],
+    enTags: ['coffee', 'cup', 'mug', 'cat', 'cozy'],
+    parts: [pSpec('cup', [0.5, 0.8], 'bob'), pSpec('steam', [0.5, 0.9], 'sway')],
+    body: [
+      part('steam', '<path d="M82 54 Q74 38 86 26" fill="none" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><path d="M116 54 Q124 38 112 26" fill="none" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.9'),
+      part('cup', '<path d="M144 92 Q172 92 172 118 Q172 142 144 142" fill="none" stroke="var(--p-outline, #2A2145)" stroke-width="8"/><polygon points="64,76 74,50 92,76" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><polygon points="136,76 126,50 108,76" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><rect x="52" y="76" width="96" height="82" rx="22" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/>', '0.5,0.8'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/boba-tea',
+    desc: 'Gelas boba susu manis dengan sedotan dan mutiara tapioka di dasar',
+    idTags: ['boba', 'minuman', 'teh', 'manis', 'jajan'],
+    enTags: ['boba', 'tea', 'drink', 'sweet', 'milk-tea'],
+    parts: [pSpec('straw', [0.5, 0.9], 'sway'), pSpec('cup', [0.5, 0.7], 'bob')],
+    body: [
+      part('straw', '<rect x="94" y="20" width="14" height="58" rx="6" transform="rotate(10 100 60)" fill="var(--p-accent2)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.9'),
+      part('cup', '<polygon points="62,64 138,64 128,168 72,168" fill="var(--p-bg2)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="54" y="54" width="92" height="16" rx="8" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="84" cy="152" r="7" fill="var(--p-outline, #2A2145)"/><circle cx="102" cy="156" r="7" fill="var(--p-outline, #2A2145)"/><circle cx="118" cy="150" r="7" fill="var(--p-outline, #2A2145)"/>', '0.5,0.7'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/brain',
+    desc: 'Otak merah muda cerah melambangkan berpikir, ide, dan psikologi',
+    idTags: ['otak', 'pikiran', 'ide', 'belajar', 'psikologi', 'pintar'],
+    enTags: ['brain', 'mind', 'thinking', 'idea', 'psychology'],
+    parts: [pSpec('brain', [0.5, 0.6], 'bob')],
+    body: part('brain', '<path d="M52 108 Q36 88 54 66 Q68 42 100 48 Q132 42 146 66 Q164 88 148 108 Q154 138 124 146 Q100 156 76 146 Q46 138 52 108 Z" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><path d="M100 54 L100 144" stroke="var(--p-outline, #2A2145)" stroke-width="3.5" opacity="0.5"/><path d="M68 84 Q80 76 88 88" fill="none" stroke="var(--p-surface)" stroke-width="4"/>', '0.5,0.6'),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/lightbulb',
+    desc: 'Bola lampu ide menyala dengan pancaran sinar kecil',
+    idTags: ['lampu', 'ide', 'solusi', 'kreatif', 'listrik'],
+    enTags: ['lightbulb', 'idea', 'bright', 'creative', 'electric'],
+    parts: [pSpec('rays', [0.5, 0.5], 'flicker'), pSpec('bulb', [0.5, 0.8], 'bob')],
+    body: [
+      part('rays', '<line x1="100" y1="14" x2="100" y2="28" stroke="var(--p-accent)" stroke-width="6"/><line x1="36" y1="44" x2="48" y2="54" stroke="var(--p-accent)" stroke-width="6"/><line x1="164" y1="44" x2="152" y2="54" stroke="var(--p-accent)" stroke-width="6"/>', '0.5,0.5'),
+      part('bulb', '<path d="M62 84 A38 38 0 1 1 138 84 Q138 112 120 128 L80 128 Q62 112 62 84 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="82" y="130" width="36" height="24" rx="8" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><rect x="88" y="154" width="24" height="10" rx="5" fill="var(--p-accent2)"/>', '0.5,0.8'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/clock',
+    desc: 'Jam weker meja bulat dengan dua lonceng dan jarum berputar',
+    idTags: ['jam', 'waktu', 'alarm', 'disiplin', 'pagi'],
+    enTags: ['clock', 'alarm', 'time', 'morning', 'schedule'],
+    parts: [pSpec('bells', [0.5, 0.5], 'bob'), pSpec('hand', [0.5, 0.5], 'spin')],
+    body: [
+      part('bells', '<circle cx="58" cy="46" r="18" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><circle cx="142" cy="46" r="18" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><circle cx="100" cy="108" r="58" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/>', '0.5,0.5'),
+      part('hand', '<line x1="100" y1="108" x2="100" y2="72" stroke="var(--p-primary)" stroke-width="6"/><line x1="100" y1="108" x2="128" y2="108" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><circle cx="100" cy="108" r="7" fill="var(--p-outline, #2A2145)"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/magnifying-glass',
+    desc: 'Kaca pembesar penelitian berlensa biru bening',
+    idTags: ['kaca', 'pembesar', 'cari', 'fakta', 'riset', 'detektif'],
+    enTags: ['magnifying', 'glass', 'search', 'research', 'clue'],
+    parts: [pSpec('lens', [0.4, 0.4], 'sway')],
+    body: part('lens', '<line x1="126" y1="126" x2="168" y2="168" stroke="var(--p-primary)" stroke-width="18"/><line x1="126" y1="126" x2="168" y2="168" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="88" cy="88" r="52" fill="var(--p-sky, #9CD6F7)" stroke="var(--p-outline, #2A2145)" stroke-width="6"/><path d="M64 68 Q78 56 96 62" fill="none" stroke="var(--p-surface)" stroke-width="5"/>', '0.4,0.4'),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/telescope',
+    desc: 'Teleskop bintang berwarna pastel untuk mengamati bulan dan langit malam',
+    idTags: ['teleskop', 'bintang', 'bulan', 'mengamati', 'sains'],
+    enTags: ['telescope', 'stars', 'moon', 'observe', 'astronomy'],
+    parts: [pSpec('tripod', [0.5, 0.9], 'bob'), pSpec('tube', [0.45, 0.55], 'sway')],
+    body: [
+      part('tripod', '<line x1="100" y1="104" x2="62" y2="174" stroke="var(--p-outline, #2A2145)" stroke-width="7"/><line x1="100" y1="104" x2="138" y2="174" stroke="var(--p-outline, #2A2145)" stroke-width="7"/><line x1="100" y1="104" x2="100" y2="174" stroke="var(--p-primary)" stroke-width="6"/>', '0.5,0.9'),
+      part('tube', '<g transform="rotate(-24 100 84)"><rect x="46" y="64" width="108" height="36" rx="10" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="138" y="58" width="22" height="48" rx="8" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/></g>', '0.45,0.55'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/cloud-dream',
+    desc: 'Awan empuk lembut mengembang untuk elemen atmosfer atau dialog',
+    idTags: ['awan', 'langit', 'mimpi', 'cuaca', 'lembut'],
+    enTags: ['cloud', 'sky', 'dream', 'weather', 'fluffy'],
+    parts: [pSpec('cloud', [0.5, 0.6], 'bob')],
+    aspect: 1.35, width: 230, height: 170,
+    body: part('cloud', '<path d="M46 130 Q24 130 24 108 Q24 88 46 86 Q56 54 90 54 Q118 46 140 68 Q170 64 182 88 Q204 92 204 112 Q204 130 180 130 Z" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/>', '0.5,0.6'),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/star-buddy',
+    desc: 'Bintang lima sudut membulat yang ceria sebagai poin daftar atau sorotan',
+    idTags: ['bintang', 'poin', 'hadiah', 'sukses', 'langit'],
+    enTags: ['star', 'buddy', 'highlight', 'badge', 'sky'],
+    parts: [pSpec('star', [0.5, 0.5], 'bob')],
+    body: part('star', '<polygon points="100,24 122,72 174,78 134,114 146,166 100,138 54,166 66,114 26,78 78,72" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/>', '0.5,0.5'),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/book-open',
+    desc: 'Buku catatan terbuka berhalaman lembut yang siap membalik',
+    idTags: ['buku', 'baca', 'belajar', 'cerita', 'edukasi'],
+    enTags: ['book', 'study', 'read', 'learning', 'education'],
+    parts: [pSpec('cover', [0.5, 0.8], 'bob'), pSpec('page', [0.5, 0.9], 'flap')],
+    body: [
+      part('cover', '<path d="M28 56 Q64 46 100 60 Q136 46 172 56 L172 152 Q136 140 100 154 Q64 140 28 152 Z" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="24" y="146" width="152" height="14" rx="6" fill="var(--p-accent2)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.8'),
+      part('page', '<path d="M100 60 Q126 38 156 48 L156 140 Q126 130 100 150 Z" fill="var(--p-bg2)" stroke="var(--p-outline, #2A2145)" stroke-width="3.5"/>', '0.5,0.9'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/backpack',
+    desc: 'Tas sekolah mungil berwarna cerah untuk topik pendidikan',
+    idTags: ['tas', 'sekolah', 'belajar', 'ransel', 'perjalanan'],
+    enTags: ['backpack', 'school', 'bag', 'education', 'travel'],
+    parts: [pSpec('bag', [0.5, 0.8], 'bob'), pSpec('flap', [0.5, 0.2], 'sway')],
+    body: [
+      part('bag', '<rect x="52" y="54" width="96" height="114" rx="24" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="68" y="106" width="64" height="44" rx="12" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/>', '0.5,0.8'),
+      part('flap', '<path d="M52 78 Q100 104 148 78 L144 54 Q100 44 56 54 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/>', '0.5,0.2'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/camera-mini',
+    desc: 'Kamera foto saku lucu dengan kilat cahaya',
+    idTags: ['kamera', 'foto', 'video', 'rekam', 'lensa'],
+    enTags: ['camera', 'photo', 'lens', 'record', 'flash'],
+    parts: [pSpec('body', [0.5, 0.6], 'bob'), pSpec('flash', [0.5, 0.5], 'flicker')],
+    body: [
+      part('body', '<rect x="34" y="64" width="132" height="92" rx="18" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="54" y="46" width="40" height="18" rx="6" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="100" cy="110" r="28" fill="var(--p-sky, #9CD6F7)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/>', '0.5,0.6'),
+      part('flash', '<circle cx="144" cy="84" r="9" fill="var(--p-accent)"/>', '0.5,0.5'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/rainbow-arc',
+    desc: 'Pelangi tiga pita warna pastel melengkung manis',
+    idTags: ['pelangi', 'warna', 'cahaya', 'hujan', 'langit'],
+    enTags: ['rainbow', 'colors', 'light', 'sky', 'pastel'],
+    parts: [pSpec('arc', [0.5, 0.85], 'bob')],
+    aspect: 1.4, width: 220, height: 160,
+    body: part('arc', '<path d="M30 138 A80 80 0 0 1 190 138" fill="none" stroke="var(--p-primary)" stroke-width="18"/><path d="M48 138 A62 62 0 0 1 172 138" fill="none" stroke="var(--p-accent)" stroke-width="18"/><path d="M66 138 A44 44 0 0 1 154 138" fill="none" stroke="var(--p-accent2)" stroke-width="18"/>', '0.5,0.85'),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/leaf-sprout',
+    desc: 'Tunas daun hijau tumbuh melambangkan ekologi dan pertumbuhan',
+    idTags: ['daun', 'tanaman', 'tumbuh', 'hijau', 'alam'],
+    enTags: ['leaf', 'sprout', 'plant', 'grow', 'nature'],
+    parts: [pSpec('stem', [0.5, 0.95], 'bob'), pSpec('leaves', [0.5, 0.85], 'sway')],
+    body: [
+      part('stem', '<path d="M100 172 Q98 118 100 84" stroke="var(--p-accent2)" stroke-width="9" fill="none"/>', '0.5,0.95'),
+      part('leaves', '<path d="M100 94 Q54 44 40 84 Q56 112 100 94 Z" fill="var(--p-accent2)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/><path d="M100 108 Q146 58 160 98 Q144 126 100 108 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4.5"/>', '0.5,0.85'),
+    ].join(''),
+  }),
+  makeProp('kawaii-explainer', {
+    id: 'kawaii/bell-chime',
+    desc: 'Lonceng kecil notifikasi/fakta penting yang berayun pelan',
+    idTags: ['lonceng', 'ingat', 'penting', 'suara', 'bunyi'],
+    enTags: ['bell', 'chime', 'alert', 'important', 'sound'],
+    parts: [pSpec('bell', [0.5, 0.15], 'sway')],
+    body: part('bell', '<path d="M58 134 Q60 54 100 50 Q140 54 142 134 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><rect x="48" y="130" width="104" height="16" rx="8" fill="var(--p-primary)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="100" cy="156" r="11" fill="var(--p-outline, #2A2145)"/>', '0.5,0.15'),
+  }),
+];
+
+export const KAWAII_KITS = [
+  makeKit('kawaii-explainer', {
+    id: 'kawaii/space-pastel',
+    desc: 'Latar antariksa pastel dengan bintang berkelip, nebula lembut, dan cincin orbit untuk sains langit',
+    idTags: ['angkasa', 'langit', 'bulan', 'bintang', 'malam', 'kit'],
+    enTags: ['space', 'pastel', 'sky', 'moon', 'stars', 'kit'],
+    parts: [pSpec('sky', [0.5, 0.5], 'bob'), pSpec('clouds', [0.5, 0.7], 'sway'), pSpec('near', [0.5, 0.9], 'bob')],
+    body: [
+      part('sky', '<rect x="0" y="0" width="360" height="240" fill="var(--p-sky, #DFF2FF)" opacity="0.4"/><circle cx="64" cy="48" r="16" fill="var(--p-accent)" opacity="0.35"/><circle cx="290" cy="64" r="24" fill="var(--p-primary)" opacity="0.22"/><circle cx="132" cy="42" r="4" fill="var(--p-accent)"/><circle cx="222" cy="36" r="4" fill="var(--p-accent)"/>', '0.5,0.5'),
+      part('clouds', '<ellipse cx="88" cy="158" rx="90" ry="26" fill="var(--p-surface)" opacity="0.65"/><ellipse cx="272" cy="148" rx="84" ry="22" fill="var(--p-surface)" opacity="0.65"/>', '0.5,0.7'),
+      part('near', '<path d="M0 198 Q90 170 180 194 Q270 212 360 186 L360 240 L0 240 Z" fill="var(--p-bg2)"/>', '0.5,0.9'),
+    ].join(''),
+  }),
+  makeKit('kawaii-explainer', {
+    id: 'kawaii/hill-meadow',
+    desc: 'Perbukitan pastel cerah berlapis dengan awan empuk dan lembah hijau mint',
+    idTags: ['bukit', 'alam', 'langit', 'awan', 'padang', 'kit'],
+    enTags: ['hill', 'meadow', 'pastel', 'clouds', 'nature', 'kit'],
+    parts: [pSpec('sky', [0.5, 0.3], 'bob'), pSpec('far', [0.5, 0.85], 'bob'), pSpec('near', [0.5, 0.9], 'sway')],
+    body: [
+      part('sky', '<circle cx="80" cy="54" r="18" fill="var(--p-surface)" opacity="0.9"/><ellipse cx="264" cy="56" rx="44" ry="18" fill="var(--p-surface)"/>', '0.5,0.3'),
+      part('far', '<path d="M0 164 Q90 120 180 156 Q270 116 360 158 L360 240 L0 240 Z" fill="var(--p-accent2)" opacity="0.55"/>', '0.5,0.85'),
+      part('near', '<path d="M0 192 Q110 154 210 186 Q290 210 360 176 L360 240 L0 240 Z" fill="var(--p-accent2)"/>', '0.5,0.9'),
+    ].join(''),
+  }),
+];
+
+export const KAWAII_ORNAMENTS = [
+  makeOrnament('kawaii-explainer', {
+    id: 'kawaii/label-tag',
+    desc: 'Tag pita stiker kertas dengan tali peniti untuk callout fakta ringkas',
+    idTags: ['tag', 'stiker', 'label', 'fakta', 'ornamen'],
+    enTags: ['tag', 'label', 'sticker', 'callout', 'ornament'],
+    parts: [pSpec('ornament', [0.15, 0.5], 'sway')],
+    body: part('ornament', '<polygon points="24,80 56,42 216,42 216,118 56,118" fill="var(--p-surface)" stroke="var(--p-outline, #2A2145)" stroke-width="5"/><circle cx="60" cy="80" r="8" fill="var(--p-primary)"/>', '0.15,0.5'),
+  }),
+  makeOrnament('kawaii-explainer', {
+    id: 'kawaii/sparkle-burst',
+    desc: 'Percikan kilau empat sudut gaya kawaii untuk aksen kata kunci',
+    idTags: ['kilau', 'bintang', 'aksen', 'sparks', 'ornamen'],
+    enTags: ['sparkle', 'glint', 'burst', 'ornament'],
+    parts: [pSpec('ornament', [0.5, 0.5], 'flicker')],
+    body: part('ornament', '<path d="M120 26 Q128 72 174 80 Q128 88 120 134 Q112 88 66 80 Q112 72 120 26 Z" fill="var(--p-accent)" stroke="var(--p-outline, #2A2145)" stroke-width="4"/><circle cx="48" cy="46" r="8" fill="var(--p-primary)"/><circle cx="190" cy="116" r="6" fill="var(--p-accent2)"/>', '0.5,0.5'),
+  }),
+  makeOrnament('kawaii-explainer', {
+    id: 'kawaii/doodle-frame',
+    desc: 'Bingkai garis putus-putus membulat bergaya buku sketsa',
+    idTags: ['bingkai', 'sketsa', 'doodle', 'garis', 'ornamen'],
+    enTags: ['frame', 'doodle', 'sketch', 'border', 'ornament'],
+    parts: [pSpec('ornament', [0.5, 0.5], 'bob')],
+    body: part('ornament', '<rect x="18" y="18" width="204" height="124" rx="22" fill="none" stroke="var(--p-outline, #2A2145)" stroke-width="4.5" stroke-dasharray="14 10"/>', '0.5,0.5'),
+  }),
+];

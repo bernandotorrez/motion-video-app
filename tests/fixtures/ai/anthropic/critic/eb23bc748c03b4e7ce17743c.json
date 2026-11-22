@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-22T12:05:25.581Z",
+  "synthetic": true,
+  "provider": "anthropic",
+  "stage": "critic",
+  "variant": "default",
+  "request": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 4096,
+      "stream": true,
+      "system": [
+        {
+          "type": "text",
+          "text": "You are the visual quality CRITIC for a motion-graphics video studio. You inspect three keyframe PNG renders (at 25%, 60%, and 95% of a single scene) along with the scene's JSON structure.\n\nScore each dimension from 1 (poor) to 5 (excellent) and give a concise reason:\n1. composition: clear focal point, balanced 30/50/20 framing, headline & text safely inside bounds without overlapping the hero focal point.\n2. depth: at least 3 visual depth layers (far backdrop + gradient/radialGlow, mid scenery/secondary props, foreground hero illustration/vignette/particles).\n3. readability: crisp title hierarchy (keyword emphasis / strong contrast against backdrop), readable font size, clean hold.\n4. themeFit: faithful to \"Kids Cartoon\" palette tokens ($bg=#BDE7FF, $surface=#FFFFFF, $ink=#2B2350, $primary=#FF5E5B, $accent=#FFD23F, $accent2=#3BB273), fonts ($display=Baloo 2, $body=Fredoka), Do (use thick outlines; overshoot every entrance; keep sentences short), Don't (use thin lines; use dark or scary imagery; use linear easing).\n5. polish: cohesive visual craft — rich vector illustrations, subtle ambient motion, zero cheap/generic emptiness or clashing clutter.\n\nDECISION RULE:\n- Compute the average of the 5 scores.\n- If average >= 3.5: set \"verdict\": \"pass\", \"issues\": [], \"patch\": [].\n- If average < 3.5: set \"verdict\": \"improve\", list concise concrete \"issues\" (e.g. \"tambah lapisan gunung jauh\", \"judul terlalu kecil\", \"hero prop terlalu ke kiri\"), and provide the minimal valid RFC 6902 ID-path JSON Patch (\"patch\") inside `/scenes/@<sceneId>/...` to fix them in one round!\n\nPATCH FORMAT (RFC 6902 with ID selectors):\nEach patch operation has {\"op\": \"add\"|\"replace\"|\"remove\"|\"move\"|\"copy\"|\"test\", \"path\": string, \"from\"?: string, \"valueJson\"?: string}.\n- Paths MUST start with `/scenes/@<sceneId>/...` using `@id` selectors for elements (e.g. `/scenes/@s1/elements/-` to append a backdrop/ambient particle/illustration, `/scenes/@s1/elements/@title/style/size`, `/scenes/@s1/ambient/-`, `/scenes/@s1/elements/@hero/transform/x`).\n- \"valueJson\" is valid JSON TEXT (e.g. `\"120\"` or `{\"id\":\"depth-hill\",...}`).\n\nELEMENT CATALOG (valid types & property limits):\nShared types:\nKeyframes = { x?: KeyframePoint[](1..64), y?: KeyframePoint[](1..64), scale?: KeyframePoint[](1..64), rotation?: KeyframePoint[](1..64), opacity?: KeyframePoint[](1..64), width?: KeyframePoint[](1..64), height?: KeyframePoint[](1..64), color?: KeyframePoint[](1..64), fill?: KeyframePoint[](1..64), drawProgress?: KeyframePoint[](1..64), blur?: KeyframePoint[](1..64), value?: KeyframePoint[](1..64) }\nAnimation = { preset: fade|slide|scale|pop|blur|rotate|flip|wipe|mask-reveal|typewriter|word-by-word|char-cascade|draw-on|bounce|drop|elastic|zoom-through|glitch|none|pulse|wiggle|shake|float|spin|highlight-sweep|underline|count-up|heartbeat, at?: int(0..36000), duration: int(1..3600), easing?: linear|easeInQuad|easeOutQuad|easeInOutQuad|easeInCubic|easeOutCubic|easeInOutCubic|easeOutQuart|easeInOutQuart|easeOutExpo|easeInOutExpo|easeOutBack|easeInOutBack|easeOutElastic|easeOutBounce|easeInOutSine|spring-soft|spring-snappy|spring-bouncy | string, params?: Params }\nMotionStyle = { vibe: Vibe, presetId?: string(..60), beatSync?: { cuts: boolean, emphasis: boolean, pulse: boolean } }\nKeyframePoint = { frame: int(0..36000), value: number | string, easing?: linear|easeInQuad|easeOutQuad|easeInOutQuad|easeInCubic|easeOutCubic|easeInOutCubic|easeOutQuart|easeInOutQuart|easeOutExpo|easeInOutExpo|easeOutBack|easeInOutBack|easeOutElastic|easeOutBounce|easeInOutSine|spring-soft|spring-snappy|spring-bouncy | string }\nTransform = { x: number(-5000..5000), y: number(-5000..5000), width?: number(0..5000), height?: number(0..5000), rotation?: number(-3600..3600), scale?: number(0..50), anchor?: [number(0..1), number(0..1)], opacity?: number(0..1) }\nVibe = { energy: number(0..100), mood: number(0..100), tempo: number(0..100), camera: number(0..100), density: number(0..100), texture: number(0..100) }\nElementShadow = { kind: contact|drop|long, opacity: number(0..1), blur: number(0..200), offset?: [number(-5000..5000), number(-5000..5000)] }\nParams = { direction?: left|right|up|down, distance?: number(0..5000), amount?: number(0..1000), angle?: number(-3600..3600), scaleFrom?: number(0..50), frequency?: number(0..60) }\nFields every element has:\nid: string, name: string(1..80), from: int(0..36000), duration?: int(1..36000), transform: Transform, depth?: number(0..1), shadow?: ElementShadow, enter?: Animation, exit?: Animation, emphasis?: Animation[](..8), keyframes?: Keyframes, motionStyle?: MotionStyle, locked?: boolean, hidden?: boolean, a11yLabel?: string(..300)\nElements (\"type\" is the discriminator):\ntext: { text: string(1..2000), style: { font: string(1..80), size: number(1..1000), weight: int(100..900), color: string, align: left|center|right, lineHeight?: number(0.5..3), letterSpacing?: number(-50..200), stroke?: { color: string, width: number(0..100) }, shadow?: { color: string, blur: number(0..200), offsetX: number(-5000..5000), offsetY: number(-5000..5000) }, highlightColor?: string }, treatment?: gold-metal|ink-serif|chunky-sticker|poster-shadow|neon-tube|clean-bold|handwritten|label-tag, emphasisStyle?: { scale: number(1..4), treatment: gold-metal|ink-serif|chunky-sticker|poster-shadow|neon-tube|clean-bold|handwritten|label-tag }, split?: none|word|char|line, maxWidth?: number(0..5000) }\nillustration: { source: { libraryId: string(1..120) } | { assetId: string } | { request: string(3..300) }, palette?: ({ name: string(1..40), color: string })[](..16), partMotion?: ({ part: string, preset: sway|bob|spin|flap|blink|flicker|wave, amplitude: number(0..360), speed: number(0..20), phase?: number(-100..100) })[](..16), drawOn?: boolean, rimLight?: boolean }\nface: { attachTo: string, anchor: [number(0..1), number(0..1)], expression: happy|excited|curious|surprised|wink|worried|cool, eyes?: dot|oval|happy-arc|star, mouth?: smile|open|o|talk-cycle|flat, brows?: boolean, cheeks?: boolean, accessory?: sunglasses|hat|none, talking?: boolean }\nornament: { libraryId: string(1..120), drawOn?: boolean, color?: string }\nroute: { points: ([number(-5000..5000), number(-5000..5000)])[](2..64), style: dashed|dotted|solid, progress?: number(0..1), traveler?: string, color?: string, strokeWidth?: number(0.5..100) }\nshape: { shape: rect|circle|ellipse|line|arrow|polygon|star|blob, fill?: string, stroke?: string, strokeWidth?: number(0..100), radius?: number(0..1000), points?: ([number(-5000..5000), number(-5000..5000)])[](3..64), drawProgress?: number(0..1) }\nimage: { assetId: string, fit: cover|contain, radius?: number(0..1000), filter?: none|grayscale|sepia|blur }\nsvg: { markup?: string(1..8192), assetId?: string(1..120), colorize?: string, drawOn?: boolean }\nicon: { set: phosphor|tabler, iconName: string, color?: string, weight?: thin|light|regular|bold|fill|duotone }\nlottie: { assetId?: string(1..120), libraryId?: string(1..120), speed?: number(0..8), loop?: boolean, colorMap?: ({ from: color, to: string })[](..16) }\nchart: { chartType: bar|line|donut|pie|counter|progress, data: ({ label: string(..60), value: number, color?: string })[](1..24), unit?: string(..20), showValues?: boolean, growFrom?: start|center|end }\nmodel3d: { primitive?: cube|sphere|cylinder|cone|torus|plane|text3d, libraryId?: string(1..120), assetId?: string(1..120), material: toon|soft-pbr|matte|glossy|wireframe|emissive, position3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)], rotation3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)], scale3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)] }\nparticles: { preset: confetti|snow|sparkles|bubbles|stars|dust, count: int(1..500), colors: string[](1..8) }\ncharacter: { libraryId: string(1..120), pose?: string(..60), expression?: happy|excited|curious|surprised|wink|worried|cool, lookAt?: [number(-5000..5000), number(-5000..5000)], talking?: boolean }\ncaption: { trackRef: \"main\", style: { preset: clean|bold-pop|karaoke|boxed|kids, position: bottom|center|top, maxWordsPerLine: int(1..12), font: string(1..80), color: string, highlightColor: string, bg?: string } }\ngroup: { layout?: free|row|column|grid, gap?: number(0..1000), stagger?: int(0..120), children: Element[]  // any element above except group (one level only) }\n\nANIMATION PRESETS & EASINGS:\nEnter/exit presets: fade, slide, scale, pop, blur, rotate, flip, wipe, mask-reveal, typewriter, word-by-word, char-cascade, draw-on, bounce, drop, elastic, zoom-through, glitch, none.\nEmphasis presets (loop on a visible element): pulse, wiggle, shake, float, spin, highlight-sweep, underline, count-up, heartbeat.\nEasings: linear, easeInQuad, easeOutQuad, easeInOutQuad, easeInCubic, easeOutCubic, easeInOutCubic, easeOutQuart, easeInOutQuart, easeOutExpo, easeInOutExpo, easeOutBack, easeInOutBack, easeOutElastic, easeOutBounce, easeInOutSine, spring-soft, spring-snappy, spring-bouncy, or cubic-bezier(x1,y1,x2,y2) with x1 and x2 in 0..1.\nParams: direction (left|right|up|down), distance, amount, angle, scaleFrom, frequency (Hz; above 3 Hz is flagged as unsafe flashing).\n- params.direction is the side an element enters FROM and the side it exits TO.\n- Default easings: enter easeOutCubic, exit easeInCubic, emphasis easeInOutCubic. Prefer easeOutExpo/easeOutBack for hero entrances.\n- Emphasis starts after enter finishes; exit ends at the end of the element (or scene). exit.at (frames relative to from) overrides the exit start.\n- keyframes use frames RELATIVE TO THE SCENE START and ABSOLUTE values (not deltas); after a keyframe its value overrides presets.\n- `==word==` inside text marks the emphasized keyword; `**word**` is bold.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate scene \"s1\" (theme \"Kids Cartoon\") from its three rendered keyframes (25%, 60%, 95%) below.\n\nSCENE JSON:\n```json\n{\"id\":\"s1\",\"name\":\"Adegan Pembuka\",\"recipe\":\"title-hero\",\"durationInFrames\":150,\"background\":{\"kind\":\"solid\",\"color\":\"$bg\"},\"elements\":[{\"id\":\"title\",\"name\":\"Judul\",\"type\":\"text\",\"from\":0,\"transform\":{\"x\":0,\"y\":-320},\"text\":\"Kenapa Langit ==Biru==?\",\"style\":{\"font\":\"$display\",\"size\":60,\"weight\":700,\"color\":\"$ink\",\"align\":\"center\"}}]}\n```\n\nInspect every attached frame carefully and return `CriticOutput` JSON (`scores`, `reasons`, `verdict`, `issues`, `patch`). All patch paths MUST target `/scenes/@s1/...`."
+            },
+            {
+              "type": "text",
+              "text": "Keyframe 25%:"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+              }
+            },
+            {
+              "type": "text",
+              "text": "Keyframe 60%:"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+              }
+            },
+            {
+              "type": "text",
+              "text": "Keyframe 95%:"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+              }
+            }
+          ]
+        }
+      ],
+      "output_config": {
+        "effort": "medium",
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "scores": {
+                "type": "object",
+                "properties": {
+                  "composition": {
+                    "type": "number"
+                  },
+                  "depth": {
+                    "type": "number"
+                  },
+                  "readability": {
+                    "type": "number"
+                  },
+                  "themeFit": {
+                    "type": "number"
+                  },
+                  "polish": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "composition",
+                  "depth",
+                  "readability",
+                  "themeFit",
+                  "polish"
+                ],
+                "additionalProperties": false
+              },
+              "reasons": {
+                "type": "object",
+                "properties": {
+                  "composition": {
+                    "type": "string"
+                  },
+                  "depth": {
+                    "type": "string"
+                  },
+                  "readability": {
+                    "type": "string"
+                  },
+                  "themeFit": {
+                    "type": "string"
+                  },
+                  "polish": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "composition",
+                  "depth",
+                  "readability",
+                  "themeFit",
+                  "polish"
+                ],
+                "additionalProperties": false
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "improve"
+                ]
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "patch": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "replace",
+                        "remove",
+                        "move",
+                        "copy",
+                        "test"
+                      ]
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "panjang 1–300"
+                    },
+                    "from": {
+                      "type": "string",
+                      "description": "panjang 1–300"
+                    },
+                    "valueJson": {
+                      "type": "string",
+                      "description": "panjang ≤ 20000"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "scores",
+              "reasons",
+              "verdict",
+              "issues",
+              "patch"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_synthetic\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-5-5\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":1800,\"output_tokens\":1,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"{\\\"scores\\\":{\\\"composition\\\":3,\\\"depth\\\":2,\\\"readabilit\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"y\\\":3,\\\"themeFit\\\":4,\\\"polish\\\":2},\\\"reasons\\\":{\\\"compos\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ition\\\":\\\"Adegan terlalu kosong di area tengah.\\\",\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"depth\\\":\\\"Hanya ada 1 layer teks; belum ada lapisa\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"n jauh/tengah.\\\",\\\"readability\\\":\\\"Judul agak kecil \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"di kanvas 9:16.\\\",\\\"themeFit\\\":\\\"Palet tema sudah se\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"suai.\\\",\\\"polish\\\":\\\"Belum ada gerak ambient untuk m\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"enjaga kanvas tetap hidup.\\\"},\\\"verdict\\\":\\\"improve\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\",\\\"issues\\\":[\\\"tambah lapisan ambient partikel lemb\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ut\\\",\\\"perbesar ukuran judul utama\\\"],\\\"patch\\\":[{\\\"op\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":\\\"add\\\",\\\"path\\\":\\\"/scenes/@s1/ambient/-\\\",\\\"valueJso\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"n\\\":\\\"{\\\\\\\"preset\\\\\\\":\\\\\\\"float-particles\\\\\\\",\\\\\\\"intensity\\\\\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":0.4,\\\\\\\"count\\\\\\\":20,\\\\\\\"color\\\\\\\":\\\\\\\"$accent\\\\\\\"}\\\"},{\\\"op\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":\\\"add\\\",\\\"path\\\":\\\"/scenes/@s1/elements/-\\\",\\\"valueJs\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"on\\\":\\\"{\\\\\\\"id\\\\\\\":\\\\\\\"bg-glow\\\\\\\",\\\\\\\"name\\\\\\\":\\\\\\\"Lapisan Lata\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"r\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"shape\\\\\\\",\\\\\\\"from\\\\\\\":0,\\\\\\\"transform\\\\\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"{\\\\\\\"x\\\\\\\":0,\\\\\\\"y\\\\\\\":120},\\\\\\\"shape\\\\\\\":\\\\\\\"circle\\\\\\\",\\\\\\\"size\\\\\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":{\\\\\\\"w\\\\\\\":520,\\\\\\\"h\\\\\\\":520},\\\\\\\"fill\\\\\\\":\\\\\\\"$surface\\\\\\\",\\\\\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"opacity\\\\\\\":0.5}\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/scenes\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"/@s1/elements/@title/style/size\\\",\\\"valueJson\\\":\\\"96\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":241}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+  }
+}

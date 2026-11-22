@@ -1,0 +1,9 @@
+/* Titik masuk CSS tunggal untuk renderer: Tailwind v4 + token desain + font lokal + lapisan dasar. */
+@import 'tailwindcss';
+@import './fonts.css';
+@import './tokens.css';
+@import './theme.css';
+@import './base.css';
+
+@source './';
+@source '../../../apps/desktop/src';

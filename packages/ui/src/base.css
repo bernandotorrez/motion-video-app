@@ -1,0 +1,153 @@
+/* Lapisan dasar aksesibel (docs/05, docs/07). Tidak berisi gaya komponen. */
+@layer base {
+  html {
+    /* Skala UI 90–150% dari Pengaturan: semua ukuran memakai rem sehingga ikut berskala. */
+    font-size: calc(16px * var(--ui-scale, 1));
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--gradient-canvas);
+    background-attachment: fixed;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+  }
+
+  /* Preflight Tailwind mereset kursor tombol ke panah. Kontrol yang aktif harus terlihat bisa diklik. */
+  :where(
+      button,
+      [role='button'],
+      [role='tab'],
+      [role='option'],
+      [role='menuitem'],
+      summary,
+      select,
+      a[href],
+      label[for],
+      input:is([type='checkbox'], [type='radio'], [type='range'], [type='file'])
+    ):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea):disabled,
+  :where([aria-disabled='true']) {
+    cursor: not-allowed;
+  }
+
+  /* Indikator fokus selalu terlihat (WCAG 2.4.7/2.4.11), kontras ≥ 3:1 di setiap tema. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-highlight);
+    color: var(--color-on-highlight);
+  }
+
+  /* Warna dekorasi lobi (bintang & ombak laut malam, docs/05 §1 & prototype.html). */
+  :root,
+  :root[data-theme='dark'] {
+    --lobby-star: #FFF1DE;
+    --lobby-wave-1: #0F3640;
+    --lobby-wave-2: #0A2A32;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --lobby-star: transparent;
+      --lobby-wave-1: #FCEBD5;
+      --lobby-wave-2: #F7DFC0;
+    }
+    :root:not([data-theme]) [data-gk-lobby-stars] {
+      display: none;
+    }
+  }
+  :root[data-theme='light'] {
+    --lobby-star: transparent;
+    --lobby-wave-1: #FCEBD5;
+    --lobby-wave-2: #F7DFC0;
+  }
+  :root[data-theme='light'] [data-gk-lobby-stars] {
+    display: none;
+  }
+  :root[data-theme='hc'] {
+    --lobby-star: transparent;
+    --lobby-wave-1: transparent;
+    --lobby-wave-2: transparent;
+  }
+
+  /* Animasi event-driven maskot Geri (1× saat muncul/event, mati di reduced-motion). */
+  @keyframes gk-geri-hop {
+    0% {
+      transform: translateY(10px) rotate(-8deg);
+      opacity: 0;
+    }
+    55% {
+      transform: translateY(-6px) rotate(6deg);
+      opacity: 1;
+    }
+    75% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  [data-gk-mascot][data-animate='true'] {
+    animation: gk-geri-hop 900ms var(--ease-bounce) 1 both;
+    transform-origin: 50% 80%;
+  }
+
+  /* Kurangi gerak: dari preferensi OS maupun dari pengaturan aplikasi (atribut data-reduced-motion). */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-reduced-motion='false']) [data-gk-mascot][data-animate='true'] {
+      animation: none !important;
+    }
+    :root:not([data-reduced-motion='false']) *,
+    :root:not([data-reduced-motion='false']) *::before,
+    :root:not([data-reduced-motion='false']) *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  :root[data-reduced-motion='true'] [data-gk-mascot][data-animate='true'] {
+    animation: none !important;
+  }
+  :root[data-reduced-motion='true'] *,
+  :root[data-reduced-motion='true'] *::before,
+  :root[data-reduced-motion='true'] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Mode kontras tinggi: dekorasi dimatikan, batas kontrol tebal. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* Di luar @layer base agar mengalahkan utilitas `block`/`inline-grid` Tailwind pada dekorasi. */
+:root[data-theme='hc'] [data-gk-mascot],
+:root[data-theme='hc'] [data-gk-lobby-backdrop],
+:root[data-theme='hc'] [data-gk-tile] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  [data-gk-mascot],
+  [data-gk-lobby-backdrop],
+  [data-gk-tile] {
+    display: none;
+  }
+}

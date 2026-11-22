@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-22T12:22:14.759Z",
+  "synthetic": true,
+  "provider": "anthropic",
+  "stage": "_",
+  "variant": "invalid",
+  "request": {
+    "method": "GET",
+    "path": "/v1/models?limit=1",
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"},\"request_id\":\"req_synthetic\"}"
+  }
+}

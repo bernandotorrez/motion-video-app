@@ -1,0 +1,91 @@
+/* GENERATED — jangan diedit. Sumber: design/tokens.json. Jalankan `pnpm tokens:build`. */
+
+/* Matikan palet, font, ukuran teks, radius, dan bayangan bawaan Tailwind: hanya token kita yang valid. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+}
+
+/* Warna dirujuk lewat variabel runtime agar ikut berganti saat tema berubah. */
+@theme inline {
+  --color-ui-canvas: var(--color-bg-canvas);
+  --color-ui-surface: var(--color-bg-surface);
+  --color-ui-raised: var(--color-bg-raised);
+  --color-ui-overlay: var(--color-bg-overlay);
+  --color-ui-cream: var(--color-bg-cream);
+  --color-ui-line: var(--color-border-subtle);
+  --color-ui-line-strong: var(--color-border-strong);
+  --color-ui-shadow-hard: var(--color-shadow-hard);
+  --color-ui-ink: var(--color-text-primary);
+  --color-ui-ink-2: var(--color-text-secondary);
+  --color-ui-ink-muted: var(--color-text-muted);
+  --color-ui-ink-on-cream: var(--color-text-on-cream);
+  --color-ui-ink-muted-on-cream: var(--color-text-muted-on-cream);
+  --color-ui-accent: var(--color-accent);
+  --color-ui-accent-hover: var(--color-accent-hover);
+  --color-ui-on-accent: var(--color-on-accent);
+  --color-ui-accent-text: var(--color-accent-text);
+  --color-ui-highlight: var(--color-highlight);
+  --color-ui-on-highlight: var(--color-on-highlight);
+  --color-ui-annotation: var(--color-annotation);
+  --color-ui-sticker: var(--color-sticker);
+  --color-ui-focus: var(--color-focus);
+  --color-ui-success: var(--color-success);
+  --color-ui-warning: var(--color-warning);
+  --color-ui-danger: var(--color-danger);
+  --color-ui-on-danger: var(--color-on-danger);
+  --color-ui-track-vo: var(--color-track-vo);
+  --color-ui-track-music: var(--color-track-music);
+  --color-ui-track-sfx: var(--color-track-sfx);
+  --color-ui-track-caption: var(--color-track-caption);
+}
+
+@theme {
+  --font-display: "Baloo 2", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: Kalam, "Comic Sans MS", cursive;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 800;
+  --text-h1: 1.625rem;
+  --text-h1--line-height: 2rem;
+  --text-h1--font-weight: 800;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.625rem;
+  --text-h2--font-weight: 700;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.375rem;
+  --text-h3--font-weight: 700;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 500;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.625rem;
+  --text-body-lg--font-weight: 500;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--font-weight: 600;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 600;
+  --text-annotation: 1.125rem;
+  --text-annotation--line-height: 1.25rem;
+  --text-annotation--font-weight: 700;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+  --shadow-sticker: 0 4px 0 var(--color-shadow-hard);
+  --shadow-sticker-press: 0 1px 0 var(--color-shadow-hard);
+  --shadow-popover: 0 6px 0 var(--color-shadow-hard), 0 16px 32px rgb(0 0 0 / 0.35);
+  --shadow-dialog: 0 8px 0 var(--color-shadow-hard), 0 24px 64px rgb(0 0 0 / 0.5);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}

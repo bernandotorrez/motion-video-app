@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools
+
+# Versi dikunci di satu tempat (dokumen 02 §2: versi stabil terbaru yang saling kompatibel).
+# Catatan keputusan T-001 (21 Nov 2026):
+#  - typescript dikunci 6.0.x karena typescript-eslint 8.x mensyaratkan typescript < 6.1.
+#  - eslint dikunci 9.x karena eslint-plugin-jsx-a11y & eslint-plugin-import belum mendukung ESLint 10.
+catalog:
+  typescript: 6.0.3
+  vitest: 5.1.1
+  zod: 4.6.7
+  react: 19.3.1
+  react-dom: 19.3.1
+  '@types/node': 24.19.2
+  '@types/react': 19.3.0
+  '@types/react-dom': 19.3.0
+
+# Skrip pasca-pasang yang diizinkan (pnpm memblokir sisanya). Electron perlu mengunduh binary-nya.
+allowBuilds:
+  electron: true
+  better-sqlite3: true
+  esbuild: false # postinstall-nya hanya mengoptimalkan binary; tidak dibutuhkan

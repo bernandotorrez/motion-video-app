@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "e2e",
+    "visual",
+    "../playwright.config.ts",
+    "../playwright.visual.config.ts"
+  ]
+}

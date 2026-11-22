@@ -1,0 +1,307 @@
+{
+  "specVersion": 1,
+  "id": "p_cinema01",
+  "meta": {
+    "title": "Sriwijaya (sinematik)",
+    "brief": "Shorts 30 detik tentang Sriwijaya untuk anak SD",
+    "language": "id",
+    "audience": "anak SD",
+    "createdAt": "2026-11-21T10:00:00Z",
+    "updatedAt": "2026-11-21T10:05:00Z"
+  },
+  "settings": {
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "themeId": "cinematic-story",
+    "seed": 42
+  },
+  "storyboard": [
+    {
+      "id": "sb1",
+      "order": 0,
+      "title": "Pembuka",
+      "narration": "Tahukah kamu? Dulu ada kerajaan laut yang sangat kuat di Sumatra!",
+      "onScreenText": "Kerajaan Sriwijaya",
+      "visualIntent": "Kapal layar kartun berlayar di laut biru, judul besar memantul masuk",
+      "layoutHint": "title",
+      "targetDurationSec": 5,
+      "status": "ready"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "storyboardId": "sb1",
+      "name": "Pembuka",
+      "recipe": "hero-landscape-title",
+      "durationInFrames": 165,
+      "durationLocked": false,
+      "background": {
+        "kind": "gradient",
+        "stops": [
+          {
+            "color": "#0B1433",
+            "pos": 0
+          },
+          {
+            "color": "#1F2F66",
+            "pos": 0.7
+          },
+          {
+            "color": "#3A3F7A",
+            "pos": 1
+          }
+        ],
+        "angle": 180
+      },
+      "sceneKit": {
+        "kitId": "sea-night",
+        "variant": "calm"
+      },
+      "atmosphere": {
+        "color": "#2A3570",
+        "strength": 0.55,
+        "fog": true
+      },
+      "lighting": {
+        "preset": "night-moon",
+        "direction": 300
+      },
+      "camera": {
+        "keyframes": [
+          {
+            "frame": 0,
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          },
+          {
+            "frame": 165,
+            "x": 0,
+            "y": -20,
+            "zoom": 1.06
+          }
+        ]
+      },
+      "ambient": [
+        {
+          "preset": "particles-stars",
+          "intensity": 0.6,
+          "depth": 1
+        },
+        {
+          "preset": "waves-layered",
+          "intensity": 0.5
+        },
+        {
+          "preset": "water-shimmer",
+          "intensity": 0.7,
+          "region": {
+            "x": 0,
+            "y": 420,
+            "width": 400,
+            "height": 300
+          }
+        },
+        {
+          "preset": "bob",
+          "target": "ship",
+          "intensity": 0.4
+        }
+      ],
+      "elements": [
+        {
+          "id": "moon",
+          "type": "illustration",
+          "name": "Bulan",
+          "from": 0,
+          "depth": 0.95,
+          "transform": {
+            "x": 170,
+            "y": -560,
+            "width": 220
+          },
+          "source": {
+            "libraryId": "cine/moon-glow"
+          },
+          "enter": {
+            "preset": "fade",
+            "duration": 30,
+            "easing": "easeOutQuart"
+          }
+        },
+        {
+          "id": "ship",
+          "type": "illustration",
+          "name": "Kapal jong",
+          "from": 8,
+          "depth": 0.35,
+          "rimLight": true,
+          "transform": {
+            "x": -40,
+            "y": 260,
+            "width": 620
+          },
+          "source": {
+            "libraryId": "cine/jong-ship"
+          },
+          "partMotion": [
+            {
+              "part": "part-sail-front",
+              "preset": "sway",
+              "amplitude": 2.5,
+              "speed": 0.6
+            },
+            {
+              "part": "part-flag",
+              "preset": "wave",
+              "amplitude": 8,
+              "speed": 1.4,
+              "phase": 0.3
+            }
+          ],
+          "enter": {
+            "preset": "slide",
+            "duration": 40,
+            "easing": "easeOutExpo",
+            "params": {
+              "direction": "left",
+              "distance": 500
+            }
+          }
+        },
+        {
+          "id": "frame",
+          "type": "ornament",
+          "name": "Bingkai art-deco",
+          "from": 10,
+          "depth": 0,
+          "transform": {
+            "x": 0,
+            "y": -120,
+            "width": 900,
+            "height": 1500
+          },
+          "libraryId": "cine/deco-frame",
+          "drawOn": true,
+          "color": "#D9B45A",
+          "enter": {
+            "preset": "draw-on",
+            "duration": 36,
+            "easing": "easeInOutCubic"
+          }
+        },
+        {
+          "id": "crown",
+          "type": "ornament",
+          "name": "Mahkota",
+          "from": 30,
+          "depth": 0,
+          "transform": {
+            "x": 0,
+            "y": -620,
+            "width": 160
+          },
+          "libraryId": "cine/crown",
+          "color": "#E8C46A",
+          "enter": {
+            "preset": "pop",
+            "duration": 16,
+            "easing": "easeOutBack"
+          }
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "name": "Judul",
+          "from": 40,
+          "depth": 0,
+          "transform": {
+            "x": 0,
+            "y": -360,
+            "width": 880
+          },
+          "text": "Kerajaan yang namanya\n==HILANG==",
+          "split": "word",
+          "style": {
+            "font": "$display",
+            "size": 78,
+            "weight": 700,
+            "color": "#F4EBD0",
+            "align": "center",
+            "lineHeight": 1
+          },
+          "treatment": "ink-serif",
+          "emphasisStyle": {
+            "scale": 2,
+            "treatment": "gold-metal"
+          },
+          "enter": {
+            "preset": "word-by-word",
+            "duration": 24,
+            "easing": "easeOutQuart"
+          }
+        }
+      ],
+      "look": {
+        "grain": {
+          "amount": 0.35,
+          "size": 1.2,
+          "animated": true
+        },
+        "vignette": {
+          "strength": 0.55,
+          "softness": 0.6
+        },
+        "bloom": {
+          "threshold": 0.75,
+          "intensity": 0.4
+        }
+      },
+      "transitionIn": {
+        "type": "dip-to-color",
+        "duration": 12
+      }
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "sceneId": "s1",
+        "assetPath": "audio/vo/scene-s1.mp3",
+        "durationInFrames": 153,
+        "voiceId": "eleven:xxxx"
+      }
+    ],
+    "music": {
+      "assetPath": "audio/music/happy-ukulele.mp3",
+      "volume": 0.35,
+      "fadeInFrames": 15,
+      "fadeOutFrames": 45,
+      "ducking": true
+    },
+    "sfx": [
+      {
+        "id": "fx1",
+        "assetPath": "lib:sfx/pop",
+        "atFrame": 18,
+        "volume": 0.6
+      }
+    ],
+    "masterVolume": 1
+  },
+  "captions": {
+    "enabled": true,
+    "style": {
+      "preset": "kids",
+      "position": "bottom",
+      "maxWordsPerLine": 4,
+      "font": "$display",
+      "color": "#FFFFFF",
+      "highlightColor": "$accent"
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="240" height="200" role="img" aria-labelledby="t d"><title id="t">Geri mengantuk</title><desc id="d">Geri memejamkan mata dengan huruf z melayang.</desc>
+
+    <g id="part-tail" stroke-linecap="round" stroke="#FF9A52" stroke-width="5"><path d="M30 60 8 70" /><path d="M35 72 14 86" opacity=".8"/><path d="M44 82 30 98" opacity=".6"/></g>
+    <polygon id="part-body-shadow" points="64,18 74,40.25 98.24,42.88 80.17,59.25 85.16,83.12 64,71 42.84,83.12 47.83,59.25 29.76,42.88 54,40.25" fill="#FF9A52" stroke="#FF9A52" stroke-width="12" stroke-linejoin="round" transform="translate(3 4)"/>
+    <polygon id="part-body" points="64,18 74,40.25 98.24,42.88 80.17,59.25 85.16,83.12 64,71 42.84,83.12 47.83,59.25 29.76,42.88 54,40.25" fill="#FFD9A8" stroke="#FFD9A8" stroke-width="12" stroke-linejoin="round"/>
+    <g id="part-cheeks" fill="#FF8FB1" opacity=".85"><ellipse cx="50" cy="60" rx="5.5" ry="3.4"/><ellipse cx="78" cy="60" rx="5.5" ry="3.4"/></g>
+  
+<g fill="none" stroke="#0C2A33" stroke-width="2.6" stroke-linecap="round"><path d="M52 51 Q57 55 62 51"/><path d="M66 51 Q71 55 76 51"/><path d="M60 61 Q64 63 68 61"/></g>
+    <text x="96" y="30" font-family="Kalam, cursive" font-weight="700" font-size="16" fill="#6EE7C8">z</text><text x="106" y="18" font-family="Kalam, cursive" font-weight="700" font-size="12" fill="#6EE7C8">z</text>
+</svg>

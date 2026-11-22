@@ -1,0 +1,906 @@
+{
+  "app": {
+    "title": "Gerak Studio",
+    "ready": "App foundation is ready."
+  },
+  "error": {
+    "unknown": "An unexpected error occurred. Please try again.",
+    "ipc": {
+      "validation": "The data sent was invalid.",
+      "forbidden": "This request is not allowed.",
+      "unknownChannel": "Unknown command."
+    },
+    "secrets": {
+      "unavailable": "Secure storage isn't available on this device, so the key can't be saved.",
+      "insecure": "This device has no system keyring; the key would only get weak protection. Confirm to continue.",
+      "missing": "No key saved yet.",
+      "noTester": "There is no test for this provider yet.",
+      "testFailed": "The key couldn't be tested. Check your connection and try again.",
+      "invalidKey": "The provider rejected the key."
+    },
+    "project": {
+      "notFound": "Project not found.",
+      "fileMissing": "The project file is missing from its folder.",
+      "corrupt": "The project file is damaged and can't be opened.",
+      "tooNew": "This project was made with a newer version of the app. Please update Gerak Studio.",
+      "trashFailed": "The project folder couldn't be moved to the trash."
+    },
+    "asset": {
+      "unsupported": "This file type isn't supported. Use PNG, JPG, WebP, GIF, SVG, Lottie (.json), or a font.",
+      "tooLarge": "The file is too large.",
+      "unsafeSvg": "This SVG is unsafe or damaged, so it wasn't imported.",
+      "lottieExternal": "This Lottie animation loads images from the internet. Re-export it with embedded images.",
+      "notFile": "Pick a regular file, not a folder or shortcut.",
+      "readFailed": "The file couldn't be read."
+    },
+    "ai": {
+      "authInvalid": "The AI provider rejected your key. Please check it.",
+      "quotaExceeded": "The AI provider account is out of quota or credit.",
+      "rateLimited": "The AI provider is rate-limiting requests. Try again shortly.",
+      "networkOffline": "Can't reach the AI provider. Check your internet connection.",
+      "providerUnavailable": "The AI provider is having trouble. Try again later.",
+      "badRequest": "The AI provider rejected the request.",
+      "refusal": "The model declined this request. Change your brief and try again.",
+      "outputTruncated": "The AI answer was cut off.",
+      "cancelled": "Cancelled.",
+      "unknown": "Something went wrong calling the AI.",
+      "invalidOutput": "The AI answer didn't match the expected format. Please try again.",
+      "busy": "This project is being processed by AI. Wait for it to finish or cancel first.",
+      "hasScenes": "This project already has scenes. Re-planning will discard them; please confirm.",
+      "noBrief": "The brief is empty. Describe your video idea first.",
+      "noStoryboard": "There is no storyboard yet. Create a plan first.",
+      "storyboardMissing": "Storyboard scene not found.",
+      "providerNotReady": "This AI provider cannot generate videos yet. Choose Claude in Settings.",
+      "noScenes": "This project has no scenes to edit yet. Generate the animation first."
+    },
+    "library": {
+      "notSvg": "This file is not an SVG, so it cannot go into My Library.",
+      "tooLarge": "This SVG is too large for My Library (max 64 KB).",
+      "unsafeSvg": "This SVG contains unsafe elements and cannot be saved.",
+      "full": "My Library is full. Delete some props first.",
+      "assetMissing": "Project asset not found.",
+      "needsDescription": "Add a short description (e.g. \"wooden sailing boat\") so this prop can be found."
+    },
+    "render": {
+      "ffmpegMissing": "The ffmpeg component wasn't found, so the video can't be exported. Reinstall the app or contact support.",
+      "empty": "This project has no scenes to export yet.",
+      "busy": "This project is being exported. Wait for it to finish or cancel first.",
+      "cancelled": "Export cancelled.",
+      "failed": "Export failed. Try again; if it keeps happening, lower the number of render workers in Settings.",
+      "badLocation": "Unknown save location. Choose a location again.",
+      "fileMissing": "The exported file is no longer at its location.",
+      "cannotWrite": "The destination folder can't be used. Choose another location."
+    }
+  },
+  "player": {
+    "region": "Video preview, scene {{index}} of {{total}}: {{name}}",
+    "empty": "No scenes to preview yet."
+  },
+  "settings": {
+    "resetNotice": "Settings were reset",
+    "resetNoticeDetail": "The settings file was damaged. A copy was kept in the app data folder.",
+    "sections": {
+      "label": "Settings sections",
+      "ai": "AI",
+      "voice": "Voice",
+      "render": "Render",
+      "appearance": "Appearance & Accessibility",
+      "storage": "Storage",
+      "usage": "Usage",
+      "privacy": "Privacy",
+      "about": "About"
+    },
+    "soon": "Available once the feature is built ({{milestone}}).",
+    "soonLabel": "Coming soon",
+    "ai": {
+      "provider": "Active provider",
+      "claude": "Claude (Anthropic)",
+      "claudeDesc": "The only provider that can be used right now.",
+      "other": "Gemini and custom providers are coming.",
+      "keyHeading": "Claude API key",
+      "keyConnected": "Connected: the key is stored encrypted on this device.",
+      "keyMissing": "No key is stored yet.",
+      "replace": "Replace key",
+      "remove": "Remove key",
+      "removeTitle": "Remove the API key?",
+      "removeBody": "The key is removed from this device. You will need to enter it again to create videos.",
+      "removeConfirm": "Remove",
+      "removeCancel": "Cancel",
+      "removed": "Key removed.",
+      "newKey": "New API key",
+      "testSave": "Test & save",
+      "testing": "Contacting Claude…",
+      "saved": "The new key is connected and stored.",
+      "cancelReplace": "Cancel",
+      "parallel": "Maximum parallel requests",
+      "parallelDesc": "Higher is faster but more likely to hit provider rate limits.",
+      "critic": "Visual critic (CRITIC)",
+      "criticDesc": "AI reviews rendered keyframes to refine depth, readability, and composition.",
+      "criticPlaceholder": "Choose CRITIC mode",
+      "criticOff": "Off (no visual review)",
+      "criticFast": "Fast (opening scene only)",
+      "criticFull": "Full (all scenes + verify patch)"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "themeSystem": "Follow system",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "themeHc": "High contrast",
+      "scale": "UI scale",
+      "scaleUnit": "%",
+      "reducedMotion": "Reduce motion",
+      "motionSystem": "Follow system",
+      "motionOn": "Always reduce",
+      "motionOff": "Do not reduce",
+      "language": "App language",
+      "languagePlaceholder": "Choose a language",
+      "applied": "Applied immediately."
+    },
+    "storage": {
+      "projectsDir": "Projects folder",
+      "outputDir": "Render output folder",
+      "note": "Changing folders is coming."
+    },
+    "privacy": {
+      "telemetry": "Anonymous telemetry",
+      "off": "Off. This app does not send any usage data anywhere.",
+      "keys": "API keys are stored encrypted on this device and only sent to the AI provider you choose."
+    },
+    "about": {
+      "version": "Version {{version}}",
+      "license": "Third-party licenses are listed in THIRD_PARTY_NOTICES.md in the app package."
+    },
+    "errors": {
+      "save": "Settings could not be saved.",
+      "removeKey": "The key could not be removed."
+    }
+  },
+  "estimate": {
+    "line": "Estimate: ±{{cost}} in AI tokens · {{time}}",
+    "lineNoPrice": "Estimate: price for this model is unknown · {{time}}",
+    "range": "range {{low}}–{{high}}",
+    "priceDate": "Prices as of {{date}}; figures are estimates only.",
+    "minutesSingle": "±{{n}} min",
+    "minutesRange": "±{{low}}–{{high}} min",
+    "underMinute": "< 1 min",
+    "loading": "Calculating estimate…",
+    "error": "Cost estimate is not available."
+  },
+  "nav": {
+    "primary": "Main navigation",
+    "home": "Home",
+    "projects": "Projects",
+    "themes": "Themes",
+    "brandKit": "Brand Kit",
+    "academy": "Academy",
+    "plans": "Plans",
+    "settings": "Settings",
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation"
+  },
+  "a11y": {
+    "skipToMain": "Skip to main content",
+    "opened": "Opened {{title}}"
+  },
+  "screen": {
+    "comingSoon": "This screen is being prepared.",
+    "home": {
+      "title": "Home"
+    },
+    "projects": {
+      "title": "Projects"
+    },
+    "themes": {
+      "title": "Themes"
+    },
+    "brandKit": {
+      "title": "Brand Kit"
+    },
+    "academy": {
+      "title": "Academy"
+    },
+    "plans": {
+      "title": "Plans"
+    },
+    "settings": {
+      "title": "Settings"
+    },
+    "storyboard": {
+      "title": "Storyboard"
+    },
+    "studio": {
+      "title": "Studio"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address does not exist in the app.",
+    "back": "Back to Home"
+  },
+  "routeError": {
+    "title": "This screen ran into a problem",
+    "body": "Your work is safe. Try reloading this screen.",
+    "reload": "Reload"
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification"
+  },
+  "onboarding": {
+    "title": "Welcome",
+    "loading": "Getting the app ready…",
+    "stepOf": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip for now",
+    "start": "Start making videos",
+    "welcome": {
+      "heading": "Welcome to Gerak Studio",
+      "body": "Turn ideas into motion-graphic videos. Set up the AI first; it takes under three minutes.",
+      "languageLabel": "App language",
+      "id": "Indonesia",
+      "en": "English"
+    },
+    "connect": {
+      "heading": "Connect AI",
+      "providerLabel": "AI provider",
+      "claude": "Claude (Anthropic)",
+      "claudeDesc": "Recommended. Writes the storyboard and animates scenes.",
+      "gemini": "Gemini (Google)",
+      "custom": "Custom provider",
+      "soon": "Coming soon",
+      "keyLabel": "Claude API key",
+      "keyDesc": "Paste the key from your Anthropic account.",
+      "showKey": "Show key",
+      "howTo": "How to get an API key",
+      "opensBrowser": "(opens browser)",
+      "privacy": "The key is stored encrypted on this device and only sent to Anthropic.",
+      "testSave": "Test & save",
+      "testing": "Contacting Claude…",
+      "connected": "Connected to Claude. The key is stored safely on this device.",
+      "insecureAck": "I understand the protection is weak and still want to store the key",
+      "needKey": "Paste an API key first.",
+      "hint": "Check the key, then try again."
+    },
+    "voice": {
+      "heading": "Voice (optional)",
+      "body": "You can set up voice narration later in Settings, under Voice. For now videos are made without voice."
+    },
+    "finish": {
+      "heading": "Ready for your first video",
+      "body": "Write your video idea on Home. The app creates a storyboard first so you can review it before any animation is made."
+    }
+  },
+  "home": {
+    "heading": "What video do you want to make today?",
+    "promptLabel": "Your video idea",
+    "promptPlaceholder": "E.g. Explain why the sky is blue for elementary students",
+    "hint": "Ctrl+Enter to create the storyboard",
+    "counter": "{{count}} of {{max}} characters",
+    "create": "Create storyboard",
+    "creating": "Creating storyboard…",
+    "emptyBrief": "Write your video idea first.",
+    "chip": "{{ratio}} · {{seconds}} s · {{theme}}",
+    "editOptions": "Change video options",
+    "optionsTitle": "Video options",
+    "options": {
+      "ratio": "Video ratio",
+      "ratio169": "16:9 YouTube",
+      "ratio916": "9:16 Shorts/Reels",
+      "ratio11": "1:1 Feed",
+      "ratio45": "4:5 Feed",
+      "duration": "Duration (s)",
+      "theme": "Theme",
+      "audience": "Audience",
+      "audiencePlaceholder": "Choose or type an audience",
+      "language": "Video language",
+      "languagePlaceholder": "Choose a language",
+      "subtitle": "Captions (subtitles)",
+      "aud": {
+        "umum": "General",
+        "anakSd": "Elementary kids",
+        "remaja": "Teens",
+        "profesional": "Professionals"
+      },
+      "lang": {
+        "id": "Indonesian",
+        "en": "English"
+      }
+    },
+    "templates": {
+      "heading": "Start from an example",
+      "science": {
+        "title": "Science facts for kids",
+        "brief": "Explain why the sky is blue for elementary students, in a cheerful and easy style."
+      },
+      "promo": {
+        "title": "15-second product promo",
+        "brief": "Make a short 15-second promo for a new product: show the problem, the solution, then a call to buy."
+      },
+      "history": {
+        "title": "A short history",
+        "brief": "Tell the short history of the Srivijaya kingdom in one minute, with a cinematic mood."
+      },
+      "tips": {
+        "title": "Quick tips (kinetic type)",
+        "brief": "Three quick tips for better sleep, presented with bold moving text."
+      },
+      "numbers": {
+        "title": "Numbers report (infographic)",
+        "brief": "Summarize this quarter's sales report with the key figures and a simple chart."
+      }
+    },
+    "recent": {
+      "heading": "Recent projects",
+      "empty": "Your projects will appear here.",
+      "seeAll": "See all",
+      "meta": "{{ratio}} · {{seconds}} s"
+    },
+    "errors": {
+      "createFailed": "The project could not be created. Try again."
+    }
+  },
+  "theme": {
+    "flat-2d": "Flat 2D",
+    "kinetic-type": "Kinetic Type",
+    "kids-cartoon": "Kids Cartoon",
+    "isometric-3d": "Isometric 3D",
+    "lowpoly-3d": "Low-poly 3D",
+    "infographic": "Infographic",
+    "corporate": "Corporate",
+    "whiteboard": "Whiteboard",
+    "retro-neon": "Retro Neon",
+    "paper-history": "Paper History",
+    "cinematic-story": "Cinematic Story",
+    "kawaii-explainer": "Kawaii Explainer"
+  },
+  "storyboard": {
+    "back": "Back to edit brief",
+    "createAnimation": "Create animation",
+    "creatingAnimation": "Creating animation…",
+    "regenerateAll": "Regenerate all",
+    "addScene": "Add scene",
+    "summary": "{{count}} scenes · {{seconds}} s",
+    "titleLabel": "Project title",
+    "loading": "Loading storyboard…",
+    "empty": "No scenes yet. Add a scene or regenerate from the brief.",
+    "loadFailed": "The storyboard could not be opened.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "writing": "Writing scene {{number}}…",
+    "working": "AI is working on the storyboard. Editing is briefly locked.",
+    "regenerating": "Rewriting scene {{number}}…",
+    "card": {
+      "label": "Scene {{number}}",
+      "title": "Scene title",
+      "narration": "Narration",
+      "onScreen": "On-screen text",
+      "visual": "Visual description",
+      "duration": "Duration (s)",
+      "menu": "Scene {{number}} actions",
+      "handle": "Move scene {{number}}",
+      "handleHint": "Alt+↑ or Alt+↓ to move",
+      "words": "{{words}} words ≈ {{seconds}} s",
+      "tooLong": "The narration may be too long: {{words}} words ≈ {{seconds}} s, duration {{duration}} s.",
+      "stale": "Animation needs to be regenerated",
+      "error": "Animation failed; try regenerating"
+    },
+    "menu": {
+      "regenerate": "Regenerate this scene",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "insertAfter": "Insert scene after",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "moved": "Scene “{{title}}” moved to position {{position}} of {{total}}.",
+    "deleted": "Scene “{{title}}” deleted.",
+    "added": "New scene added.",
+    "duplicated": "Scene “{{title}}” duplicated.",
+    "newScene": {
+      "title": "New scene",
+      "visual": "Describe the visuals of this scene."
+    },
+    "confirmAll": {
+      "title": "Regenerate all scenes?",
+      "bodyScenes": "The storyboard is rebuilt from the brief and any existing animation is discarded.",
+      "bodyNoScenes": "The storyboard is rebuilt from the brief; text you edited will be replaced.",
+      "confirm": "Regenerate",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "planFailed": "The storyboard could not be regenerated.",
+      "generateFailed": "The animation could not be started.",
+      "regenerateFailed": "The scene could not be rewritten."
+    }
+  },
+  "projects": {
+    "searchLabel": "Search projects",
+    "searchPlaceholder": "Type a project title",
+    "aspectLabel": "Ratio",
+    "aspectAll": "All ratios",
+    "sortLabel": "Sort",
+    "sortPlaceholder": "Order",
+    "sort": {
+      "updated": "Last modified",
+      "created": "Newest created",
+      "title": "Title (A–Z)",
+      "duration": "Longest duration"
+    },
+    "view": "View",
+    "viewGrid": "Cards",
+    "viewList": "List",
+    "count": "{{count}} projects",
+    "loading": "Loading projects…",
+    "loadFailed": "The project list could not be loaded.",
+    "empty": {
+      "title": "No projects yet",
+      "body": "Projects you create will appear here.",
+      "action": "Create a video"
+    },
+    "noResults": {
+      "title": "Nothing matches",
+      "body": "Try another keyword or clear the filters.",
+      "action": "Clear filters"
+    },
+    "meta": "{{ratio}} · {{seconds}} s · modified {{when}}",
+    "listLabel": "Project list",
+    "open": "Open project",
+    "menu": "Actions for project {{title}}",
+    "menuItems": {
+      "open": "Open",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "delete": "Delete"
+    },
+    "rename": {
+      "title": "Rename project",
+      "label": "Project title",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "deleted": "Project “{{title}}” deleted",
+    "undo": "Undo",
+    "closeToast": "Close",
+    "errors": {
+      "delete": "The project could not be deleted.",
+      "rename": "The name could not be changed.",
+      "duplicate": "The project could not be duplicated."
+    }
+  },
+  "studio": {
+    "loading": "Opening Studio…",
+    "loadFailed": "This project can't be opened in Studio.",
+    "back": "Library",
+    "unsaved": "Not saved yet",
+    "soon": "Coming in a later step.",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoLabel": "Undo: {{label}}",
+    "redoLabel": "Redo: {{label}}",
+    "history": {
+      "label": "Change history"
+    },
+    "panels": {
+      "label": "Side panels",
+      "toggle": "Hide side panels"
+    },
+    "chat": {
+      "label": "AI chat",
+      "title": "AI chat",
+      "placeholder": "Ask for a change, e.g. \"make the title bigger\"",
+      "hint": "Ctrl+Enter to send",
+      "inputLabel": "Message to AI",
+      "send": "Send",
+      "stop": "Stop",
+      "log": "Conversation with AI",
+      "empty": "Ask for a change in plain words. The AI edits the scene you're looking at and explains what it changed.",
+      "you": "You",
+      "assistant": "AI",
+      "thinking": "Thinking…",
+      "editingElement": "Editing: Scene {{scene}} · {{name}}",
+      "editingScene": "Editing: Scene {{scene}} · {{name}} (no element selected)",
+      "noContext": "No scene to edit yet.",
+      "suggestionsLabel": "Quick suggestions",
+      "suggestions": {
+        "faster": "Speed up",
+        "background": "Change background color",
+        "captions": "Add subtitles",
+        "bigger": "Make bigger",
+        "bouncier": "Bouncier animation",
+        "icon": "Change icon"
+      },
+      "suggestionTexts": {
+        "faster": "Speed up the animation of this scene",
+        "background": "Change the background color of this scene",
+        "captions": "Add subtitles",
+        "bigger": "Make the selected element bigger",
+        "bouncier": "Make the selected element's animation bouncier",
+        "icon": "Replace the selected icon with another fitting one"
+      },
+      "changeLabel": "Chat: {{text}}",
+      "undoLabel": "Undo chat change on {{name}}",
+      "applied": "Applied: {{count}} changes to {{name}}",
+      "appliedNoName": "Applied: {{count}} changes",
+      "undo": "Undo",
+      "view": "View",
+      "undone": "Undone",
+      "regenTitle": "Regenerate scene?",
+      "regenBody": "The scene will be animated again from the storyboard and its current result replaced. This uses AI tokens.",
+      "regenConfirm": "Regenerate",
+      "regenCancel": "Don't",
+      "regenWaiting": "Waiting for confirmation to regenerate the scene.",
+      "regenConfirmed": "Confirmed: the scene is being regenerated.",
+      "regenDismissed": "Not regenerated.",
+      "regenerating": "Regenerating scene…",
+      "regenDone": "The scene has been regenerated.",
+      "errors": {
+        "generic": "That request didn't work. Try rephrasing it.",
+        "cancelled": "Stopped.",
+        "apply": "The AI's change can't be applied to the scene as it is now. The document was not changed.",
+        "undo": "This change can't be undone because the scene has changed. Use Undo (Ctrl+Z)."
+      }
+    },
+    "preview": {
+      "label": "Preview",
+      "title": "Preview",
+      "canvas": "Preview canvas. Space plays, arrow keys step frames.",
+      "transport": "Playback controls",
+      "play": "Play",
+      "pause": "Pause",
+      "prevScene": "Previous scene",
+      "nextScene": "Next scene",
+      "loop": "Loop scene",
+      "safeArea": "Show safe area",
+      "zoom": "Zoom",
+      "zoomFit": "Fit",
+      "position": "Position",
+      "positionText": "Scene {{scene}} of {{scenes}} · {{time}} / {{total}}",
+      "reducedMotion": "Reduced motion: the preview never plays on its own. Press Play when you want it."
+    },
+    "inspector": {
+      "label": "Inspector",
+      "title": "Inspector",
+      "tabs": "Inspector sections",
+      "project": "Project",
+      "scene": "Scene",
+      "element": "Element",
+      "style": "Style",
+      "noScene": "No scenes yet.",
+      "projectTitle": "Project title",
+      "theme": "Theme",
+      "aspect": "Video size",
+      "fps": "Frames per second",
+      "fixedAfterCreate": "Size and fps are set when the project is created.",
+      "captions": "Captions",
+      "captionPosition": "Caption position",
+      "captionPositions": {
+        "bottom": "Bottom",
+        "center": "Center",
+        "top": "Top"
+      },
+      "general": "General",
+      "sceneName": "Scene name",
+      "sceneDuration": "Scene duration (s)",
+      "secUnit": "s",
+      "frameUnit": "fr",
+      "lockDuration": "Lock duration (ignore voice length)",
+      "background": "Background",
+      "backgroundColor": "Background color",
+      "transitionIn": "Transition in",
+      "transitionType": "Transition type",
+      "transitionDuration": "Transition duration (s)",
+      "direction": "Direction",
+      "directions": {
+        "left": "Left",
+        "right": "Right",
+        "up": "Up",
+        "down": "Down"
+      },
+      "transitions": {
+        "cut": "Cut",
+        "crossfade": "Crossfade",
+        "slide": "Slide",
+        "wipe": "Wipe",
+        "zoom": "Zoom",
+        "circle-reveal": "Circle reveal",
+        "glitch": "Glitch",
+        "page-turn": "Page turn",
+        "whip-pan": "Whip pan",
+        "match-cut": "Match cut",
+        "ornament-wipe": "Ornament wipe",
+        "ink-bleed": "Ink bleed",
+        "dip-to-color": "Dip to color"
+      },
+      "narration": "Narration",
+      "narrationText": "Narration text",
+      "noNarration": "This scene has no storyboard card.",
+      "positionSection": "Position and size",
+      "timing": "Timing",
+      "enter": "Enter animation",
+      "exit": "Exit animation",
+      "preset": "Preset",
+      "presets": {
+        "fade": "Fade",
+        "slide": "Slide",
+        "scale": "Scale",
+        "pop": "Pop",
+        "blur": "Blur",
+        "rotate": "Rotate",
+        "flip": "Flip",
+        "wipe": "Wipe",
+        "mask-reveal": "Mask reveal",
+        "typewriter": "Typewriter",
+        "word-by-word": "Word by word",
+        "char-cascade": "Character cascade",
+        "draw-on": "Draw on",
+        "bounce": "Bounce",
+        "drop": "Drop",
+        "elastic": "Elastic",
+        "zoom-through": "Zoom through",
+        "glitch": "Glitch",
+        "none": "No animation"
+      },
+      "animDuration": "Animation duration (frames)",
+      "easing": "Easing",
+      "curve": "Easing curve {{easing}}",
+      "lockedNote": "This element is locked. Unlock it in the layer list to change it.",
+      "fields": {
+        "x": "X",
+        "y": "Y",
+        "rotation": "Rotation",
+        "scale": "Scale",
+        "opacity": "Opacity",
+        "from": "Start (frames)",
+        "duration": "Duration (frames)",
+        "fontSize": "Font size",
+        "weight": "Weight",
+        "align": "Text align",
+        "color": "Text color",
+        "fill": "Fill color",
+        "stroke": "Stroke color",
+        "strokeWidth": "Stroke width"
+      },
+      "aligns": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "noStyle": "{{type}} elements have no style properties yet.",
+      "errors": {
+        "number": "Enter a number.",
+        "range": "Value must be between {{min}} and {{max}}.",
+        "empty": "Can't be empty.",
+        "hex": "Invalid hex. Example: #FF9A52"
+      },
+      "contrastOk": "Contrast {{ratio}}:1, passes",
+      "contrastLow": "Contrast {{ratio}}:1, too low",
+      "hex": "Color (hex)",
+      "swatches": "Quick colors",
+      "tokenColor": "Currently uses theme token {{token}}. Picking a color replaces it with a fixed color.",
+      "tokenBackground": "The background uses a theme token: contrast is estimated against white.",
+      "actions": {
+        "projectTitle": "Change project title",
+        "theme": "Change theme",
+        "captions": "Captions",
+        "captionPosition": "Caption position",
+        "sceneName": "Rename {{name}}",
+        "sceneRecipe": "Recipe of {{name}}",
+        "sceneLook": "Look of {{name}}",
+        "sceneAmbient": "Ambient motion of {{name}}",
+        "durationLock": "Lock duration of {{name}}",
+        "background": "Background of {{name}}",
+        "transition": "Transition of {{name}}",
+        "narration": "Narration of {{name}}",
+        "element": "Edit {{name}}",
+        "enter": "Enter animation of {{name}}",
+        "exit": "Exit animation of {{name}}",
+        "style": "{{what}} of {{name}}"
+      },
+      "recipe": "Shot recipe",
+      "recipes": {
+        "hero-landscape-title": "Hero landscape title",
+        "object-spotlight": "Object spotlight",
+        "big-number": "Big number",
+        "map-journey": "Map journey",
+        "versus-compare": "Versus comparison",
+        "timeline-strip": "Timeline strip",
+        "character-explain": "Character explainer",
+        "inscription-reveal": "Inscription reveal",
+        "cutaway-diagram": "Cutaway diagram",
+        "list-cards": "List cards",
+        "quote-kinetic": "Kinetic quote",
+        "outro-cta": "Outro & CTA"
+      },
+      "look": {
+        "section": "Look & finish",
+        "grain": "Film grain",
+        "vignette": "Vignette",
+        "bloom": "Bloom",
+        "textureKind": "Surface texture",
+        "textureOpacity": "Texture opacity",
+        "textures": {
+          "none": "None",
+          "paper": "Paper",
+          "parchment": "Parchment",
+          "canvas": "Canvas",
+          "concrete": "Concrete"
+        }
+      },
+      "ambient": {
+        "section": "Ambient motion",
+        "empty": "No ambient motion in this scene yet.",
+        "presetLabel": "Ambient preset",
+        "add": "Add",
+        "intensity": "Intensity of {{name}}",
+        "remove": "Remove {{name}}",
+        "presets": {
+          "water-shimmer": "Water shimmer",
+          "waves-layered": "Layered waves",
+          "clouds-drift": "Drifting clouds",
+          "sway": "Gentle sway",
+          "bob": "Floating bob",
+          "breathe": "Breathing",
+          "light-flicker": "Light flicker",
+          "god-rays": "God rays",
+          "birds": "Flock of birds",
+          "particles-dust": "Dust motes",
+          "particles-embers": "Embers",
+          "particles-ash": "Volcanic ash",
+          "particles-snow": "Snowfall",
+          "particles-fireflies": "Fireflies",
+          "particles-stars": "Twinkling stars",
+          "particles-petals": "Petals",
+          "particles-bubbles": "Bubbles",
+          "particles-rain": "Rain"
+        }
+      }
+    },
+    "layers": {
+      "label": "Layer list",
+      "title": "Layers",
+      "toggle": "Show layers",
+      "close": "Close layers",
+      "noScene": "No scenes yet.",
+      "empty": "This scene has no elements yet.",
+      "treeLabel": "Scene elements",
+      "actionsLabel": "Layer actions",
+      "rename": "Rename layer",
+      "forward": "Bring forward",
+      "backward": "Send backward",
+      "nameLabel": "Layer name",
+      "hiddenState": "hidden",
+      "lockedState": "locked",
+      "hide": "Hide {{name}}",
+      "lock": "Lock {{name}}",
+      "announceHidden": "{{name}} hidden",
+      "announceShown": "{{name}} shown",
+      "announceLocked": "{{name}} locked",
+      "announceUnlocked": "{{name}} unlocked",
+      "announceOrder": "{{name}} at layer {{pos}} of {{count}} (from the back)",
+      "alreadyFront": "{{name}} is already at the front",
+      "alreadyBack": "{{name}} is already at the back",
+      "actions": {
+        "hide": "Hide {{name}}",
+        "show": "Show {{name}}",
+        "lock": "Lock {{name}}",
+        "unlock": "Unlock {{name}}",
+        "forward": "Bring {{name}} forward",
+        "backward": "Send {{name}} backward",
+        "rename": "Rename {{name}}"
+      },
+      "types": {
+        "text": "Text",
+        "illustration": "Image",
+        "shape": "Shape",
+        "image": "Photo",
+        "svg": "SVG",
+        "icon": "Icon",
+        "particles": "Particles",
+        "chart": "Chart",
+        "lottie": "Lottie",
+        "route": "Route",
+        "ornament": "Ornament",
+        "face": "Face",
+        "group": "Group",
+        "character": "Character",
+        "caption": "Caption",
+        "model3d": "3D"
+      }
+    },
+    "timeline": {
+      "label": "Timeline",
+      "title": "Timeline",
+      "scenes": "Scenes",
+      "scene": "Scene {{number}}",
+      "summary": "{{count}} scenes · total {{total}}",
+      "duration": "{{sec}} s",
+      "locked": "Locked",
+      "warnings": "{{count}} warnings",
+      "empty": "No scenes on the timeline yet.",
+      "openStoryboard": "Open Storyboard",
+      "announceTrim": "Scene {{number}} duration: {{sec}} seconds",
+      "announceMove": "Scene moved to position {{pos}} of {{count}}",
+      "removed": "Scene {{number}} \"{{name}}\" deleted",
+      "actions": {
+        "trim": "Set duration of {{name}}",
+        "move": "Reorder {{name}}",
+        "remove": "Delete {{name}}"
+      }
+    },
+    "splitter": {
+      "chat": "Chat panel width",
+      "inspector": "Inspector width",
+      "panel": "Side panel width",
+      "timeline": "Timeline height"
+    },
+    "canvas": {
+      "editText": "Element text",
+      "selected": "Selected: {{name}}. Arrows move, plus and minus resize, comma and period rotate, Enter edits text, Escape clears the selection.",
+      "deselected": "Selection cleared",
+      "actions": {
+        "move": "Move {{name}}",
+        "scale": "Resize {{name}}",
+        "rotate": "Rotate {{name}}",
+        "text": "Edit text of {{name}}"
+      }
+    }
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export video",
+    "quality": "Quality",
+    "presets": {
+      "draft": {
+        "label": "Draft",
+        "description": "Fast and small (⅔ size), for checking the result."
+      },
+      "standard": {
+        "label": "Standard",
+        "description": "Project size, good quality for sharing."
+      },
+      "high": {
+        "label": "High",
+        "description": "Project size, best quality; slower and larger."
+      }
+    },
+    "summaryTitle": "Summary",
+    "summary": "{{width}} × {{height}} · {{fps}} fps · {{duration}} · ±{{size}} MB · {{time}}",
+    "approximate": "All figures are estimates; the real result depends on the video and your computer's speed.",
+    "estimating": "Estimating…",
+    "estimateFailed": "No estimate yet, but you can still export.",
+    "noScenes": "This project has no scenes to export yet.",
+    "timeSeconds": "±{{n}} s",
+    "timeMinutes": "±{{n}} min",
+    "warningsTitle": "Some scenes have warnings",
+    "warningItem": "Scene {{number}} ({{name}}): {{count}} warnings",
+    "warningsNote": "You can still export; check those scenes if the result looks off.",
+    "location": "Save location",
+    "locationDefault": "The \"renders\" folder inside this project.",
+    "locationChosen": "{{file}} in {{folder}}",
+    "chooseLocation": "Choose location…",
+    "resume": "Continue the previous export ({{done}} of {{total}} parts already done)",
+    "cancel": "Cancel",
+    "start": "Start export",
+    "queue": {
+      "title": "Export queue",
+      "rendering": "Rendering",
+      "progress": "{{pct}}% {{remaining}}",
+      "remainingSeconds": "about {{n}} s left",
+      "remainingMinutes": "about {{n}} min left",
+      "cancel": "Cancel",
+      "done": "Video ready",
+      "play": "Play",
+      "reveal": "Show in folder",
+      "dismiss": "Dismiss",
+      "cancelled": "Export cancelled.",
+      "again": "Export again",
+      "retry": "Try again",
+      "announceProgress": "Exporting {{title}}: {{pct}} percent",
+      "announceDone": "Video ready: {{title}}",
+      "announceFailed": "Exporting {{title}} failed"
+    }
+  }
+}
