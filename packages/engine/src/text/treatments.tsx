@@ -107,8 +107,10 @@ export function treatmentCss(i: TreatmentInput): TreatmentOutput {
         },
       };
     case 'poster-shadow': {
-      // Bayangan panjang 45°: 32 langkah 0,0125em, padat (tanpa alfa) agar tidak menumpuk menjadi kabur.
-      const shadow = Array.from({ length: 32 }, (_, k) => `${r4((k + 1) * 0.0125)}em ${r4((k + 1) * 0.0125)}em 0 ${i.outline}`).join(', ');
+      // Bayangan panjang 45°: di blok penuh 32 langkah (0,4em); pada kata inline dibatasi 8 langkah (0,12em) agar tidak menabrak kata sebelah.
+      const steps = inline ? 8 : 32;
+      const step = inline ? 0.015 : 0.0125;
+      const shadow = Array.from({ length: steps }, (_, k) => `${r4((k + 1) * step)}em ${r4((k + 1) * step)}em 0 ${i.outline}`).join(', ');
       return { css: { textShadow: shadow, ...(inline ? { display: 'inline-block' } : {}) } };
     }
     case 'neon-tube': {

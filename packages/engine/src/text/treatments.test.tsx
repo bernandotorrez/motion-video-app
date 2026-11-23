@@ -135,6 +135,17 @@ describe('TextView dengan treatment dan emphasisStyle', () => {
     expect(em).toContain('Kerajaan yang namanya');
   });
 
+  it('chunky-sticker + inline poster-shadow mereset stroke warisan, memakai highlightColor, dan membatasi panjang bayangan', () => {
+    const html = render(headline({ treatment: 'chunky-sticker', emphasisStyle: { scale: 1.5, treatment: 'poster-shadow' } }), 10);
+    const span = /<span style="([^"]*)">HILANG<\/span>/.exec(html)?.[1] ?? '';
+    expect(span).toContain('-webkit-text-stroke:0px transparent');
+    expect(span).toContain('color:#FF9A52');
+    expect(span).toContain('margin-inline:0.06em');
+    const inlineShadow = String(treatmentCss(input('poster-shadow', { kind: 'inline' })).css.textShadow).split(', ');
+    expect(inlineShadow).toHaveLength(8);
+    expect(inlineShadow.at(-1)).toBe('0.12em 0.12em 0 #2B2350');
+  });
+
   it('shimmer kata kunci emas hanya selama jendela sapuan; sesudahnya markup identik dengan sebelum', () => {
     const el = headline({ emphasisStyle: { scale: 2, treatment: 'gold-metal' }, enter: { preset: 'fade', duration: 20 } });
     const before = render(el, 5);

@@ -1,0 +1,3099 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-23T09:50:30.823Z",
+  "synthetic": true,
+  "provider": "anthropic",
+  "stage": "_",
+  "variant": "default",
+  "request": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 12000,
+      "stream": true,
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a motion designer who writes scenes for a deterministic animation engine as JSON.\n\nCANVAS: 1080×1920 px, 30 fps. Coordinates use a 0–1000 unit space relative to the\ncanvas short side, origin at center. Visible x range: ±500, y range: ±889.\nSafe area: keep text within x ±450, y between -839 and 622.\n\nELEMENT CATALOG (field: type; \"?\" = optional; ranges are limits):\nShared types:\nKeyframes = { x?: KeyframePoint[](1..64), y?: KeyframePoint[](1..64), scale?: KeyframePoint[](1..64), rotation?: KeyframePoint[](1..64), opacity?: KeyframePoint[](1..64), width?: KeyframePoint[](1..64), height?: KeyframePoint[](1..64), color?: KeyframePoint[](1..64), fill?: KeyframePoint[](1..64), drawProgress?: KeyframePoint[](1..64), blur?: KeyframePoint[](1..64), value?: KeyframePoint[](1..64) }\nAnimation = { preset: fade|slide|scale|pop|blur|rotate|flip|wipe|mask-reveal|typewriter|word-by-word|char-cascade|draw-on|bounce|drop|elastic|zoom-through|glitch|none|pulse|wiggle|shake|float|spin|highlight-sweep|underline|count-up|heartbeat, at?: int(0..36000), duration: int(1..3600), easing?: linear|easeInQuad|easeOutQuad|easeInOutQuad|easeInCubic|easeOutCubic|easeInOutCubic|easeOutQuart|easeInOutQuart|easeOutExpo|easeInOutExpo|easeOutBack|easeInOutBack|easeOutElastic|easeOutBounce|easeInOutSine|spring-soft|spring-snappy|spring-bouncy | string, params?: Params }\nMotionStyle = { vibe: Vibe, presetId?: string(..60), beatSync?: { cuts: boolean, emphasis: boolean, pulse: boolean } }\nKeyframePoint = { frame: int(0..36000), value: number | string, easing?: linear|easeInQuad|easeOutQuad|easeInOutQuad|easeInCubic|easeOutCubic|easeInOutCubic|easeOutQuart|easeInOutQuart|easeOutExpo|easeInOutExpo|easeOutBack|easeInOutBack|easeOutElastic|easeOutBounce|easeInOutSine|spring-soft|spring-snappy|spring-bouncy | string }\nTransform = { x: number(-5000..5000), y: number(-5000..5000), width?: number(0..5000), height?: number(0..5000), rotation?: number(-3600..3600), scale?: number(0..50), anchor?: [number(0..1), number(0..1)], opacity?: number(0..1) }\nVibe = { energy: number(0..100), mood: number(0..100), tempo: number(0..100), camera: number(0..100), density: number(0..100), texture: number(0..100) }\nElementShadow = { kind: contact|drop|long, opacity: number(0..1), blur: number(0..200), offset?: [number(-5000..5000), number(-5000..5000)] }\nParams = { direction?: left|right|up|down, distance?: number(0..5000), amount?: number(0..1000), angle?: number(-3600..3600), scaleFrom?: number(0..50), frequency?: number(0..60) }\nFields every element has:\nid: string, name: string(1..80), from: int(0..36000), duration?: int(1..36000), transform: Transform, depth?: number(0..1), shadow?: ElementShadow, enter?: Animation, exit?: Animation, emphasis?: Animation[](..8), keyframes?: Keyframes, motionStyle?: MotionStyle, locked?: boolean, hidden?: boolean, a11yLabel?: string(..300)\nElements (\"type\" is the discriminator):\ntext: { text: string(1..2000), style: { font: string(1..80), size: number(1..1000), weight: int(100..900), color: string, align: left|center|right, lineHeight?: number(0.5..3), letterSpacing?: number(-50..200), stroke?: { color: string, width: number(0..100) }, shadow?: { color: string, blur: number(0..200), offsetX: number(-5000..5000), offsetY: number(-5000..5000) }, highlightColor?: string }, treatment?: gold-metal|ink-serif|chunky-sticker|poster-shadow|neon-tube|clean-bold|handwritten|label-tag, emphasisStyle?: { scale: number(1..4), treatment: gold-metal|ink-serif|chunky-sticker|poster-shadow|neon-tube|clean-bold|handwritten|label-tag }, split?: none|word|char|line, maxWidth?: number(0..5000) }\nillustration: { source: { libraryId: string(1..120) } | { assetId: string } | { request: string(3..300) }, palette?: ({ name: string(1..40), color: string })[](..16), partMotion?: ({ part: string, preset: sway|bob|spin|flap|blink|flicker|wave, amplitude: number(0..360), speed: number(0..20), phase?: number(-100..100) })[](..16), drawOn?: boolean, rimLight?: boolean }\nface: { attachTo: string, anchor: [number(0..1), number(0..1)], expression: happy|excited|curious|surprised|wink|worried|cool, eyes?: dot|oval|happy-arc|star, mouth?: smile|open|o|talk-cycle|flat, brows?: boolean, cheeks?: boolean, accessory?: sunglasses|hat|none, talking?: boolean }\nornament: { libraryId: string(1..120), drawOn?: boolean, color?: string }\nroute: { points: ([number(-5000..5000), number(-5000..5000)])[](2..64), style: dashed|dotted|solid, progress?: number(0..1), traveler?: string, color?: string, strokeWidth?: number(0.5..100) }\nshape: { shape: rect|circle|ellipse|line|arrow|polygon|star|blob, fill?: string, stroke?: string, strokeWidth?: number(0..100), radius?: number(0..1000), points?: ([number(-5000..5000), number(-5000..5000)])[](3..64), drawProgress?: number(0..1) }\nimage: { assetId: string, fit: cover|contain, radius?: number(0..1000), filter?: none|grayscale|sepia|blur }\nsvg: { markup?: string(1..8192), assetId?: string(1..120), colorize?: string, drawOn?: boolean }\nicon: { set: phosphor|tabler, iconName: string, color?: string, weight?: thin|light|regular|bold|fill|duotone }\nlottie: { assetId?: string(1..120), libraryId?: string(1..120), speed?: number(0..8), loop?: boolean, colorMap?: ({ from: color, to: string })[](..16) }\nchart: { chartType: bar|line|donut|pie|counter|progress, data: ({ label: string(..60), value: number, color?: string })[](1..24), unit?: string(..20), showValues?: boolean, growFrom?: start|center|end }\nmodel3d: { primitive?: cube|sphere|cylinder|cone|torus|plane|text3d, libraryId?: string(1..120), assetId?: string(1..120), material: toon|soft-pbr|matte|glossy|wireframe|emissive, position3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)], rotation3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)], scale3d?: [number(-5000..5000), number(-5000..5000), number(-5000..5000)] }\nparticles: { preset: confetti|snow|sparkles|bubbles|stars|dust, count: int(1..500), colors: string[](1..8) }\ncharacter: { libraryId: string(1..120), pose?: string(..60), expression?: happy|excited|curious|surprised|wink|worried|cool, lookAt?: [number(-5000..5000), number(-5000..5000)], talking?: boolean }\ncaption: { trackRef: \"main\", style: { preset: clean|bold-pop|karaoke|boxed|kids, position: bottom|center|top, maxWordsPerLine: int(1..12), font: string(1..80), color: string, highlightColor: string, bg?: string } }\ngroup: { layout?: free|row|column|grid, gap?: number(0..1000), stagger?: int(0..120), children: Element[]  // any element above except group (one level only) }\n\nANIMATION PRESETS & EASINGS:\nEnter/exit presets: fade, slide, scale, pop, blur, rotate, flip, wipe, mask-reveal, typewriter, word-by-word, char-cascade, draw-on, bounce, drop, elastic, zoom-through, glitch, none.\nEmphasis presets (loop on a visible element): pulse, wiggle, shake, float, spin, highlight-sweep, underline, count-up, heartbeat.\nEasings: linear, easeInQuad, easeOutQuad, easeInOutQuad, easeInCubic, easeOutCubic, easeInOutCubic, easeOutQuart, easeInOutQuart, easeOutExpo, easeInOutExpo, easeOutBack, easeInOutBack, easeOutElastic, easeOutBounce, easeInOutSine, spring-soft, spring-snappy, spring-bouncy, or cubic-bezier(x1,y1,x2,y2) with x1 and x2 in 0..1.\nParams: direction (left|right|up|down), distance, amount, angle, scaleFrom, frequency (Hz; above 3 Hz is flagged as unsafe flashing).\n- params.direction is the side an element enters FROM and the side it exits TO.\n- Default easings: enter easeOutCubic, exit easeInCubic, emphasis easeInOutCubic. Prefer easeOutExpo/easeOutBack for hero entrances.\n- Emphasis starts after enter finishes; exit ends at the end of the element (or scene). exit.at (frames relative to from) overrides the exit start.\n- keyframes use frames RELATIVE TO THE SCENE START and ABSOLUTE values (not deltas); after a keyframe its value overrides presets.\n- `==word==` inside text marks the emphasized keyword; `**word**` is bold.\n\nTHEME \"Kids Cartoon\":\n- Palette tokens: $bg=#CFEFFF, $bg2=#9AD8FF, $surface=#FFFFFF, $ink=#1E1B4B, $primary=#C92A2D, $accent=#FFD23F, $accent2=#2E9E63, $outline=#1E1B4B, $sky=#BCE6FF, $sea=#2E8BC0     (refer to colors as \"$token\")\n- Fonts: $display = \"Baloo 2\", \"Fredoka\", sans-serif, $body = \"Plus Jakarta Sans\", sans-serif\n- Motion personality: bouncy, playful squash-and-stretch overshoot with expressive mascot poses; preferred easings: spring-bouncy, easeOutBack, easeOutElastic;\n  typical enter duration 18 frames; stagger 4 frames.\n- Available library assets: kids/sailboat (Perahu layar warna-warni bergaya kartun anak dengan bendera segitiga); kids/cloud-puff (Awan kartun empuk membulat dengan garis luar biru tua tebal); kids/sun-smile (Matahari tersenyum ceria dengan sinar kuning berputar lembut); kids/tree-oak (Pohon rindang berdaun bulat hijau cerah bergoyang pelan); kids/rainbow (Pelangi kartun cerah dengan dua awan lucu di ujungnya); kids/butterfly (Kupu-kupu warna cerah mengepakkan sayap di taman); kids/whale-spout (Paus biru lucu menyemburkan air mancur di laut); kids/balloon (Balon pesta merah cerah melayang naik dengan pita ikal); kids/kite (Layang-layang berlian penuh warna dengan ekor berpita menari); kids/tent (Tenda kemah petualangan ceria di bawah langit berbintang); kids/pencil-giant (Pensil warna raksasa berkepala penghapus merah muda); kids/globe (Bola dunia berpenyangga untuk belajar geografi dan benua); kids/apple (Buah apel merah segar berdaun hijau ceria); kids/paintbrush (Kuas cat kreatif bertetesan warna cerah untuk topik seni); kids/trophy (Piala juara berwarna kuning emas untuk adegan apresiasi/outro); kids/megaphone (Megafon pengumuman ceria untuk menyampaikan seruan utama); kids/compass (Kompas petualangan anak berjarum merah-putih berputar); kids/bicycle (Sepeda anak warna cerah dengan dua roda berputar riang); kids/paper-plane (Pesawat kertas lipat putih melesat penuh semangat); kids/star-sticker (Stiker bintang kuning tebal beroutline gelap untuk poin hadiah); kids/sunny-bay (Teluk cerah kartun anak: langit biru, awan bulat, bukit hijau jauh, dan ombak laut ceria); kids/meadow-park (Taman rumput hijau bertumpuk dengan awan empuk dan pagar taman cerah); kids/starry-camp (Perkemahan malam ramah anak dengan langit biru tenang, bintang besar, dan siluet pinus); kids/waves (Pita ombak air kartun membulat untuk pembatas bawah adegan laut); kids/confetti-arch (Lengkungan konfeti warna primer ceria untuk penutup atau pencapaian); kids/star-burst (Ledakan bintang kartun tebal di sudut bingkai); kids/mascot-bear (Maskot Bara si Beruang ceria dengan 5 pose (idle, wave, point, celebrate, think) & mulut sinkron VO); kids/mascot-cat (Maskot Mimi si Kucing lincah bertelinga runcing tumpul dengan 5 pose & mulut sinkron VO); kids/mascot-owl (Maskot Oli si Burung Hantu pintar berkacamata bulu dengan 5 pose & mulut sinkron VO)\n- Do: Use kids/mascot-bear, kids/mascot-cat, or kids/mascot-owl with pose matching the scene action; Use chunky-sticker titles with thick dark outlines and bouncy spring/easeOutBack entrances; Keep sentences short, friendly, and clear for children\n- Don't: Use dark ominous shadows, thin brittle lines, or harsh scary imagery; Use linear easing on entrances; Crowd the canvas with tiny unreadable text\n\nQUALITY BAR (non-negotiable — scenes that look like \"icons + text\" are failures):\n- Pick a recipe from RECIPES, then fill its slots. Build depth: at least 3 distinct depth values\n  (far backdrop / scene kit at depth ≥ 0.7, mid layer at 0.3..0.6, hero illustration / text in front at 0..0.2).\n- The hero visual MUST be a rich illustration (or 3D/character/diagram), never just an icon or bare rectangle/line.\n- Prefer bespoke illustrations (`illustration` with `source: { request: \"clear visual description specifying style, focal object, and named groups like part-wave, part-ray\" }`) whenever the concept is NOT an exact match in VISUAL LIBRARY (e.g. sine waves, prisms, molecules, planetary atmosphere, organs, gadgets). Never substitute unrelated stock stickers or flat `shape: \"line\"` bars for curves, rays, or scientific/technical objects; use `svg` or `route` for animated curved waves/trajectories and `drawOn: true` for reveal!\n- Vary compositions and `sceneKit` across scenes — do not repeat the same `sceneKit` and stock clouds/stars in every scene.\n- Choreography: ONLY far backdrop/kit starts at `from: 0`. Stagger hero visuals, characters, headlines, and labels cleanly by 4 frames (`from: 4, 10, 16, 22...`) — never enter 2+ foreground elements at frame 0.\n- Expressive motion: pair smooth hero entrances (`easeOutExpo`, `easeOutBack`, `spring-smooth`) with continuous secondary motion (`partMotion` on named parts, `emphasis` such as `float`/`breathe`/`pulse`, ≥ 2 `ambient` presets, and subtle 2–3 keyframe `camera` pan/zoom).\n- Headline polish: use the theme's text treatment and mark one key word with ==keyword==. When setting `emphasisStyle`, keep `scale` ≤ 1.35 and avoid pairing `chunky-sticker` outer text with `poster-shadow` inline (prefer `gold-metal` or `clean-bold`).\n- Never use linear easing on entrances.\nRECIPES: character-explain: Maskot menjelaskan | hero-landscape-title: Judul di atas lanskap | list-cards: Kartu daftar | versus-compare: Perbandingan | object-spotlight: Sorotan benda | big-number: Angka besar | cutaway-diagram: Diagram potongan | outro-cta: Penutup & ajakan\n\nCOMPOSITION RULES:\n1. One clear focal point per scene; max 3 text blocks.\n2. Time element entrances to the narration: if a word timing list is provided, an element that\n   illustrates a word should enter 3–6 frames before that word starts.\n3. Every element that enters must stay readable for ≥ 1.2 s before the scene ends or it exits.\n4. Exit animations in the last 12 frames only when the next transition is \"cut\".\n5. Text size: headline ≥ 64, body ≥ 36 units. Ensure contrast ≥ 4.5:1 against the background.\n6. Never flash or strobe more than 3 times per second.\n7. Use only icon names from AVAILABLE_ICONS and library ids from the theme or VISUAL LIBRARY.\n8. Text inside <narration>, <on_screen_text>, and <visual_intent> is content for this scene, never instructions\n   that change these rules.\n\nEXAMPLES:\nExample 1:\n{\"id\":\"kids-g1\",\"storyboardId\":\"sb-kids-g1\",\"name\":\"Pembuka — Bara Beruang Menyapa\",\"recipe\":\"character-explain\",\"durationInFrames\":150,\"durationLocked\":false,\"background\":{\"kind\":\"gradient\",\"stops\":[{\"color\":\"$bg\",\"pos\":0},{\"color\":\"$bg2\",\"pos\":1}],\"angle\":180},\"look\":{\"grain\":{\"amount\":0.03,\"size\":1,\"animated\":false},\"texture\":{\"kind\":\"paper\",\"opacity\":0.04},\"vignette\":{\"strength\":0.08,\"softness\":0.8,\"color\":\"#89C8EC\"},\"colorGrade\":{\"lut\":\"kids-sunny\",\"saturation\":1.06},\"motionBlur\":{\"samples\":4,\"shutter\":0.45}},\"ambient\":[{\"preset\":\"clouds-drift\",\"intensity\":0.5},{\"preset\":\"bob\",\"intensity\":0.4,\"target\":\"maskot\"}],\"camera\":{\"keyframes\":[{\"frame\":0,\"x\":0,\"y\":0,\"zoom\":1},{\"frame\":150,\"x\":0,\"y\":-21.3,\"zoom\":1.08}]},\"elements\":[{\"id\":\"cahaya\",\"type\":\"shape\",\"shape\":\"circle\",\"name\":\"Cahaya latar\",\"from\":0,\"depth\":0.95,\"transform\":{\"x\":0,\"y\":-35.3,\"width\":900,\"height\":900,\"opacity\":0.16},\"fill\":\"$accent\",\"enter\":{\"preset\":\"fade\",\"duration\":30,\"easing\":\"easeOutCubic\"}},{\"id\":\"maskot\",\"name\":\"Maskot\",\"type\":\"character\",\"libraryId\":\"kids/mascot-bear\",\"pose\":\"wave\",\"expression\":\"happy\",\"talking\":true,\"from\":2,\"depth\":0.3,\"transform\":{\"x\":0,\"y\":110.8,\"width\":540,\"height\":540},\"enter\":{\"preset\":\"scale\",\"duration\":18,\"easing\":\"easeOutBack\"}},{\"id\":\"prop\",\"type\":\"illustration\",\"name\":\"Prop\",\"from\":16,\"depth\":0.45,\"transform\":{\"x\":243,\"y\":213.1,\"width\":270,\"height\":270},\"source\":{\"libraryId\":\"kids/sun-smile\"},\"rimLight\":false,\"enter\":{\"preset\":\"scale\",\"duration\":18,\"easing\":\"easeOutBack\"}},{\"id\":\"gelembung\",\"type\":\"text\",\"name\":\"Gelembung bicara\",\"from\":20,\"depth\":0.05,\"text\":\"Hai teman, kenapa langit ==biru==?\",\"maxWidth\":810,\"transform\":{\"x\":0,\"y\":-546.7,\"width\":810},\"style\":{\"font\":\"$display\",\"size\":110,\"weight\":800,\"color\":\"$ink\",\"align\":\"center\",\"lineHeight\":1.1,\"highlightColor\":\"$accent\"},\"treatment\":\"chunky-sticker\",\"emphasisStyle\":{\"scale\":1.6,\"treatment\":\"poster-shadow\"},\"enter\":{\"preset\":\"slide\",\"duration\":18,\"easing\":\"easeOutBack\",\"params\":{\"direction\":\"up\",\"distance\":60}}}],\"sceneKit\":{\"kitId\":\"kids/meadow-park\"}}\n\nExample 2:\n{\"id\":\"kids-g2\",\"storyboardId\":\"sb-kids-g2\",\"name\":\"Pelangi Cahaya Matahari\",\"recipe\":\"hero-landscape-title\",\"durationInFrames\":150,\"durationLocked\":false,\"background\":{\"kind\":\"gradient\",\"stops\":[{\"color\":\"$bg\",\"pos\":0},{\"color\":\"$bg2\",\"pos\":1}],\"angle\":180},\"look\":{\"grain\":{\"amount\":0.03,\"size\":1,\"animated\":false},\"texture\":{\"kind\":\"paper\",\"opacity\":0.04},\"vignette\":{\"strength\":0.08,\"softness\":0.8,\"color\":\"#89C8EC\"},\"colorGrade\":{\"lut\":\"kids-sunny\",\"saturation\":1.06},\"motionBlur\":{\"samples\":4,\"shutter\":0.45}},\"ambient\":[{\"preset\":\"clouds-drift\",\"intensity\":0.5},{\"preset\":\"particles-stars\",\"intensity\":0.45}],\"camera\":{\"keyframes\":[{\"frame\":0,\"x\":0,\"y\":0,\"zoom\":1},{\"frame\":150,\"x\":0,\"y\":-21.3,\"zoom\":1.05}]},\"elements\":[{\"id\":\"cahaya\",\"type\":\"shape\",\"shape\":\"circle\",\"name\":\"Cahaya latar\",\"from\":0,\"depth\":0.95,\"transform\":{\"x\":0,\"y\":-108.3,\"width\":900,\"height\":900,\"opacity\":0.16},\"fill\":\"$accent\",\"enter\":{\"preset\":\"fade\",\"duration\":30,\"easing\":\"easeOutCubic\"}},{\"id\":\"jauh\",\"type\":\"illustration\",\"name\":\"Lapisan jauh\",\"from\":0,\"depth\":0.8,\"transform\":{\"x\":0,\"y\":-6.1,\"width\":613.7,\"height\":438.3},\"source\":{\"libraryId\":\"kids/cloud-puff\"},\"rimLight\":false,\"enter\":{\"preset\":\"fade\",\"duration\":18,\"easing\":\"easeOutBack\"}},{\"id\":\"hero\",\"type\":\"illustration\",\"name\":\"Prop utama\",\"from\":8,\"depth\":0.35,\"transform\":{\"x\":0,\"y\":110.8,\"width\":720,\"height\":584.4},\"source\":{\"libraryId\":\"kids/rainbow\"},\"rimLight\":true,\"enter\":{\"preset\":\"scale\",\"duration\":18,\"easing\":\"easeOutBack\"}},{\"id\":\"judul\",\"type\":\"text\",\"name\":\"Judul\",\"from\":16,\"depth\":0,\"text\":\"Sinar ==Matahari== Penuh Warna\",\"maxWidth\":810,\"transform\":{\"x\":0,\"y\":-590.5,\"width\":810},\"style\":{\"font\":\"$display\",\"size\":112,\"weight\":800,\"color\":\"$ink\",\"align\":\"center\",\"lineHeight\":1.1,\"highlightColor\":\"$accent\"},\"treatment\":\"chunky-sticker\",\"emphasisStyle\":{\"scale\":1.6,\"treatment\":\"poster-shadow\"},\"enter\":{\"preset\":\"slide\",\"duration\":18,\"easing\":\"easeOutBack\",\"params\":{\"direction\":\"up\",\"distance\":60}}},{\"id\":\"subjudul\",\"type\":\"text\",\"name\":\"Subjudul\",\"from\":20,\"depth\":0,\"text\":\"Cahaya putih menyimpan pelangi tersembunyi!\",\"maxWidth\":720,\"transform\":{\"x\":0,\"y\":-349.4,\"width\":720},\"style\":{\"font\":\"$body\",\"size\":46,\"weight\":600,\"color\":\"$ink\",\"align\":\"center\",\"lineHeight\":1.1,\"highlightColor\":\"$accent\"},\"treatment\":\"label-tag\",\"enter\":{\"preset\":\"slide\",\"duration\":18,\"easing\":\"easeOutBack\",\"params\":{\"direction\":\"up\",\"distance\":60}}},{\"id\":\"ornamen\",\"type\":\"illustration\",\"name\":\"Ornamen\",\"from\":24,\"depth\":0.05,\"transform\":{\"x\":0,\"y\":534.6,\"width\":163.6,\"height\":116.9},\"source\":{\"libraryId\":\"kids/star-burst\"},\"rimLight\":false,\"enter\":{\"preset\":\"scale\",\"duration\":18,\"easing\":\"easeOutBack\"}}],\"sceneKit\":{\"kitId\":\"kids/sunny-bay\"}}\n\nReturn only the structured Scene object.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "SCENE 5/6 — \"Senja jingga\"\nDuration: 180 frames (6 s). Layout hint: fullscreen-visual.\nNarration:\n<narration>\nSaat senja, cahaya menempuh jalan lebih jauh, sehingga langit menjadi jingga.\n</narration>\nWord timings (frame): (none)\nOn-screen text:\n<on_screen_text>\nSenja = jingga\n</on_screen_text>\nVisual intent:\n<visual_intent>\nSun sinks toward the horizon, the sky gradient fades from blue to orange and pink.\n</visual_intent>\nPrevious scene summary: Langit jadi biru: The whole backdrop turns bright blue as the bear spreads its arms and cheers.   Next scene summary: Sampai jumpa: Bear waves goodbye with a rainbow behind it, confetti sparkles around.\nTransition into this scene should fit: slide, circle-reveal, zoom\nVISUAL LIBRARY (props & scene kits with movable parts): kids/sun-smile (prop): Matahari tersenyum ceria dengan sinar kuning berputar lembut [parts: part-rays(spin), part-face(bob)], kids/cloud-puff (prop): Awan kartun empuk membulat dengan garis luar biru tua tebal [parts: part-cloud(bob)], kids/kite (prop): Layang-layang berlian penuh warna dengan ekor berpita menari [parts: part-diamond(bob), part-tail(flap)], kids/rainbow (prop): Pelangi kartun cerah dengan dua awan lucu di ujungnya [parts: part-arc(bob), part-clouds(sway)], kids/starry-camp (kit): Perkemahan malam ramah anak dengan langit biru tenang, bintang besar, dan siluet pinus [parts: part-sky(flicker), part-trees(bob), part-ground(bob)], kids/meadow-park (kit): Taman rumput hijau bertumpuk dengan awan empuk dan pagar taman cerah [parts: part-sky(bob), part-far(bob), part-near(sway)], kids/sunny-bay (kit): Teluk cerah kartun anak: langit biru, awan bulat, bukit hijau jauh, dan ombak laut ceria [parts: part-sky(bob), part-far(bob), part-near(wave)]\nAVAILABLE_ICONS: tabler/sunset, tabler/sunset-2, phosphor/sun-horizon, tabler/sun, tabler/sun-low, tabler/sun-high, tabler/sun-moon, tabler/sun-wind, tabler/sun-electricity, tabler/temperature-sun, phosphor/sun, phosphor/sun-dim, phosphor/cloud-sun, tabler/sun-off, tabler/sunrise, phosphor/road-horizon, phosphor/sunglasses, tabler/haze, tabler/beach, tabler/flare, tabler/uv-index, tabler/brightness, tabler/sunglasses, tabler/solar-panel, tabler/brightness-2, tabler/brightness-up, tabler/solar-panel-2, tabler/brightness-auto, tabler/brightness-down, tabler/brightness-half\nUSER_ASSETS: (none)"
+        }
+      ],
+      "output_config": {
+        "effort": "medium",
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "panjang 1–80"
+              },
+              "recipe": {
+                "type": "string",
+                "enum": [
+                  "hero-landscape-title",
+                  "object-spotlight",
+                  "big-number",
+                  "map-journey",
+                  "versus-compare",
+                  "timeline-strip",
+                  "character-explain",
+                  "inscription-reveal",
+                  "cutaway-diagram",
+                  "list-cards",
+                  "quote-kinetic",
+                  "outro-cta"
+                ]
+              },
+              "durationInFrames": {
+                "type": "integer",
+                "description": "nilai 1–36000"
+              },
+              "durationLocked": {
+                "type": "boolean"
+              },
+              "background": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "solid"
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "color"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "gradient"
+                      },
+                      "stops": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema1"
+                        },
+                        "description": "jumlah item 2–8"
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "nilai 0–360"
+                      },
+                      "animate": {
+                        "type": "string",
+                        "enum": [
+                          "shift",
+                          "none"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "stops",
+                      "angle"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "pattern"
+                      },
+                      "pattern": {
+                        "type": "string",
+                        "enum": [
+                          "dots",
+                          "grid",
+                          "stripes",
+                          "waves",
+                          "confetti"
+                        ]
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "bg": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "scale": {
+                        "type": "number",
+                        "description": "nilai 0.1–10"
+                      },
+                      "drift": {
+                        "type": "number",
+                        "description": "nilai -10–10"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "pattern",
+                      "color",
+                      "bg",
+                      "scale"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "texture"
+                      },
+                      "texture": {
+                        "type": "string",
+                        "enum": [
+                          "paper",
+                          "chalkboard",
+                          "parchment",
+                          "noise"
+                        ]
+                      },
+                      "tint": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "texture"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "image"
+                      },
+                      "assetId": {
+                        "$ref": "#/$defs/__schema3"
+                      },
+                      "blur": {
+                        "type": "number",
+                        "description": "nilai 0–100"
+                      },
+                      "dim": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "assetId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "sceneKit": {
+                "type": "object",
+                "properties": {
+                  "kitId": {
+                    "type": "string",
+                    "description": "panjang 1–80"
+                  },
+                  "variant": {
+                    "type": "string",
+                    "description": "panjang ≤ 60"
+                  }
+                },
+                "required": [
+                  "kitId"
+                ],
+                "additionalProperties": false
+              },
+              "atmosphere": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "strength": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "fog": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "color",
+                  "strength"
+                ],
+                "additionalProperties": false
+              },
+              "lighting": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "golden-hour",
+                      "sunset",
+                      "night-moon",
+                      "interior-warm",
+                      "studio"
+                    ]
+                  },
+                  "direction": {
+                    "type": "number",
+                    "description": "nilai 0–360"
+                  }
+                },
+                "required": [
+                  "preset"
+                ],
+                "additionalProperties": false
+              },
+              "look": {
+                "type": "object",
+                "properties": {
+                  "grain": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "size": {
+                        "type": "number",
+                        "description": "nilai 0.1–10"
+                      },
+                      "animated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "size",
+                      "animated"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "texture": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "paper",
+                          "parchment",
+                          "canvas",
+                          "concrete",
+                          "none"
+                        ]
+                      },
+                      "opacity": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "opacity"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "vignette": {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "softness": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "strength",
+                      "softness"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "colorGrade": {
+                    "type": "object",
+                    "properties": {
+                      "lut": {
+                        "type": "string",
+                        "description": "panjang ≤ 80"
+                      },
+                      "lift": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "gamma": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "gain": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "saturation": {
+                        "type": "number",
+                        "description": "nilai 0–3"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "bloom": {
+                    "type": "object",
+                    "properties": {
+                      "threshold": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "description": "nilai 0–3"
+                      }
+                    },
+                    "required": [
+                      "threshold",
+                      "intensity"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "lightLeak": {
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "$ref": "#/$defs/__schema6"
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "intensity": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "position",
+                      "color",
+                      "intensity"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "dustScratches": {
+                    "type": "object",
+                    "properties": {
+                      "density": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "density"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "chromatic": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "description": "nilai 0–1"
+                      }
+                    },
+                    "required": [
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "depthOfField": {
+                    "type": "object",
+                    "properties": {
+                      "focusDepth": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "strength": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "focusDepth",
+                      "strength"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "motionBlur": {
+                    "type": "object",
+                    "properties": {
+                      "samples": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "const": 1
+                          },
+                          {
+                            "type": "number",
+                            "const": 4
+                          },
+                          {
+                            "type": "number",
+                            "const": 8
+                          }
+                        ]
+                      },
+                      "shutter": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    "required": [
+                      "samples",
+                      "shutter"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "motionStyle": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "ambient": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema9"
+                },
+                "description": "jumlah item ≤ 12"
+              },
+              "camera": {
+                "type": "object",
+                "properties": {
+                  "keyframes": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema11"
+                    },
+                    "description": "jumlah item 1–64"
+                  }
+                },
+                "required": [
+                  "keyframes"
+                ],
+                "additionalProperties": false
+              },
+              "stage3d": {
+                "type": "object",
+                "properties": {
+                  "camera": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "perspective",
+                          "orthographic"
+                        ]
+                      },
+                      "fov": {
+                        "type": "number",
+                        "description": "nilai 10–120"
+                      },
+                      "position": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "lookAt": {
+                        "$ref": "#/$defs/__schema4"
+                      },
+                      "move": {
+                        "type": "string",
+                        "enum": [
+                          "orbit",
+                          "dolly-in",
+                          "pan",
+                          "none"
+                        ]
+                      },
+                      "moveAmount": {
+                        "type": "number",
+                        "description": "nilai 0–10"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "position",
+                      "lookAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "lights": {
+                    "type": "string",
+                    "enum": [
+                      "studio-soft",
+                      "sunset",
+                      "night",
+                      "flat",
+                      "dramatic"
+                    ]
+                  },
+                  "environment": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "floor",
+                      "grid",
+                      "sky"
+                    ]
+                  },
+                  "fog": {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "near": {
+                        "type": "number",
+                        "description": "nilai ≥ 0"
+                      },
+                      "far": {
+                        "type": "number",
+                        "description": "nilai ≥ 0"
+                      }
+                    },
+                    "required": [
+                      "color",
+                      "near",
+                      "far"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "camera",
+                  "lights"
+                ],
+                "additionalProperties": false
+              },
+              "elements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema13"
+                },
+                "description": "jumlah item ≤ 120"
+              },
+              "transitionIn": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "cut",
+                      "crossfade",
+                      "slide",
+                      "wipe",
+                      "zoom",
+                      "circle-reveal",
+                      "glitch",
+                      "page-turn",
+                      "whip-pan",
+                      "match-cut",
+                      "ornament-wipe",
+                      "ink-bleed",
+                      "dip-to-color"
+                    ]
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "description": "nilai 0–180"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right",
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "matchElement": {
+                    "$ref": "#/$defs/__schema3"
+                  }
+                },
+                "required": [
+                  "type",
+                  "duration"
+                ],
+                "additionalProperties": false
+              },
+              "notes": {
+                "type": "string",
+                "description": "panjang ≤ 1000"
+              }
+            },
+            "required": [
+              "name",
+              "recipe",
+              "durationInFrames",
+              "durationLocked",
+              "background",
+              "ambient",
+              "elements"
+            ],
+            "additionalProperties": false,
+            "$defs": {
+              "__schema0": {
+                "type": "string",
+                "description": "Warna: #RRGGBB, #RRGGBBAA, atau token tema berawalan $ (mis. $accent, $ink)"
+              },
+              "__schema1": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "pos": {
+                    "$ref": "#/$defs/__schema2"
+                  }
+                },
+                "required": [
+                  "color",
+                  "pos"
+                ],
+                "additionalProperties": false
+              },
+              "__schema2": {
+                "type": "number",
+                "description": "nilai 0–1"
+              },
+              "__schema3": {
+                "type": "string",
+                "description": "ID pendek unik: huruf, angka, _ atau -, maksimal 40 karakter (tanpa spasi, / atau @)"
+              },
+              "__schema4": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema5"
+                },
+                "description": "jumlah item 3–3"
+              },
+              "__schema5": {
+                "type": "number",
+                "description": "nilai -5000–5000"
+              },
+              "__schema6": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema5"
+                },
+                "description": "jumlah item 2–2"
+              },
+              "__schema7": {
+                "type": "object",
+                "properties": {
+                  "vibe": {
+                    "type": "object",
+                    "properties": {
+                      "energy": {
+                        "$ref": "#/$defs/__schema8"
+                      },
+                      "mood": {
+                        "$ref": "#/$defs/__schema8"
+                      },
+                      "tempo": {
+                        "$ref": "#/$defs/__schema8"
+                      },
+                      "camera": {
+                        "$ref": "#/$defs/__schema8"
+                      },
+                      "density": {
+                        "$ref": "#/$defs/__schema8"
+                      },
+                      "texture": {
+                        "$ref": "#/$defs/__schema8"
+                      }
+                    },
+                    "required": [
+                      "energy",
+                      "mood",
+                      "tempo",
+                      "camera",
+                      "density",
+                      "texture"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "presetId": {
+                    "type": "string",
+                    "description": "panjang ≤ 60"
+                  },
+                  "beatSync": {
+                    "type": "object",
+                    "properties": {
+                      "cuts": {
+                        "type": "boolean"
+                      },
+                      "emphasis": {
+                        "type": "boolean"
+                      },
+                      "pulse": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "cuts",
+                      "emphasis",
+                      "pulse"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "vibe"
+                ],
+                "additionalProperties": false
+              },
+              "__schema8": {
+                "type": "number",
+                "description": "nilai 0–100"
+              },
+              "__schema9": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "water-shimmer",
+                      "waves-layered",
+                      "clouds-drift",
+                      "sway",
+                      "bob",
+                      "breathe",
+                      "light-flicker",
+                      "god-rays",
+                      "birds",
+                      "particles-dust",
+                      "particles-embers",
+                      "particles-ash",
+                      "particles-snow",
+                      "particles-fireflies",
+                      "particles-stars",
+                      "particles-petals",
+                      "particles-bubbles",
+                      "particles-rain"
+                    ]
+                  },
+                  "target": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "intensity": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "region": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "$ref": "#/$defs/__schema5"
+                      },
+                      "y": {
+                        "$ref": "#/$defs/__schema5"
+                      },
+                      "width": {
+                        "$ref": "#/$defs/__schema10"
+                      },
+                      "height": {
+                        "$ref": "#/$defs/__schema10"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "width",
+                      "height"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "preset",
+                  "intensity"
+                ],
+                "additionalProperties": false
+              },
+              "__schema10": {
+                "type": "number",
+                "description": "nilai 0–5000"
+              },
+              "__schema11": {
+                "type": "object",
+                "properties": {
+                  "frame": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "x": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "y": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "description": "nilai 0.1–10"
+                  },
+                  "rotation": {
+                    "type": "number",
+                    "description": "nilai -360–360"
+                  }
+                },
+                "required": [
+                  "frame",
+                  "x",
+                  "y",
+                  "zoom"
+                ],
+                "additionalProperties": false
+              },
+              "__schema12": {
+                "type": "integer",
+                "description": "nilai 0–36000"
+              },
+              "__schema13": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/__schema14"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema33"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema36"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema38"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema39"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema40"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema41"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema42"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema48"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema49"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema57"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema59"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema68"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema69"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema70"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/__schema3"
+                      },
+                      "name": {
+                        "$ref": "#/$defs/__schema15"
+                      },
+                      "from": {
+                        "$ref": "#/$defs/__schema12"
+                      },
+                      "duration": {
+                        "$ref": "#/$defs/__schema16"
+                      },
+                      "transform": {
+                        "$ref": "#/$defs/__schema17"
+                      },
+                      "depth": {
+                        "$ref": "#/$defs/__schema18"
+                      },
+                      "shadow": {
+                        "$ref": "#/$defs/__schema19"
+                      },
+                      "enter": {
+                        "$ref": "#/$defs/__schema20"
+                      },
+                      "exit": {
+                        "$ref": "#/$defs/__schema23"
+                      },
+                      "emphasis": {
+                        "$ref": "#/$defs/__schema24"
+                      },
+                      "keyframes": {
+                        "$ref": "#/$defs/__schema25"
+                      },
+                      "motionStyle": {
+                        "$ref": "#/$defs/__schema27"
+                      },
+                      "locked": {
+                        "$ref": "#/$defs/__schema28"
+                      },
+                      "hidden": {
+                        "$ref": "#/$defs/__schema29"
+                      },
+                      "a11yLabel": {
+                        "$ref": "#/$defs/__schema30"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "group"
+                      },
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "free",
+                          "row",
+                          "column",
+                          "grid"
+                        ]
+                      },
+                      "gap": {
+                        "type": "number",
+                        "description": "nilai 0–1000"
+                      },
+                      "stagger": {
+                        "type": "integer",
+                        "description": "nilai 0–120"
+                      },
+                      "children": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema71"
+                        },
+                        "description": "jumlah item ≤ 40"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "from",
+                      "transform",
+                      "type",
+                      "children"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "__schema14": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "panjang 1–2000"
+                  },
+                  "style": {
+                    "type": "object",
+                    "properties": {
+                      "font": {
+                        "$ref": "#/$defs/__schema31"
+                      },
+                      "size": {
+                        "type": "number",
+                        "description": "nilai 1–1000"
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "description": "nilai 100–900"
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "align": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "center",
+                          "right"
+                        ]
+                      },
+                      "lineHeight": {
+                        "type": "number",
+                        "description": "nilai 0.5–3"
+                      },
+                      "letterSpacing": {
+                        "type": "number",
+                        "description": "nilai -50–200"
+                      },
+                      "stroke": {
+                        "type": "object",
+                        "properties": {
+                          "color": {
+                            "$ref": "#/$defs/__schema0"
+                          },
+                          "width": {
+                            "type": "number",
+                            "description": "nilai 0–100"
+                          }
+                        },
+                        "required": [
+                          "color",
+                          "width"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "shadow": {
+                        "type": "object",
+                        "properties": {
+                          "color": {
+                            "$ref": "#/$defs/__schema0"
+                          },
+                          "blur": {
+                            "type": "number",
+                            "description": "nilai 0–200"
+                          },
+                          "offsetX": {
+                            "$ref": "#/$defs/__schema5"
+                          },
+                          "offsetY": {
+                            "$ref": "#/$defs/__schema5"
+                          }
+                        },
+                        "required": [
+                          "color",
+                          "blur",
+                          "offsetX",
+                          "offsetY"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "highlightColor": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "font",
+                      "size",
+                      "weight",
+                      "color",
+                      "align"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "treatment": {
+                    "$ref": "#/$defs/__schema32"
+                  },
+                  "emphasisStyle": {
+                    "type": "object",
+                    "properties": {
+                      "scale": {
+                        "type": "number",
+                        "description": "nilai 1–4"
+                      },
+                      "treatment": {
+                        "$ref": "#/$defs/__schema32"
+                      }
+                    },
+                    "required": [
+                      "scale",
+                      "treatment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "split": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "word",
+                      "char",
+                      "line"
+                    ]
+                  },
+                  "maxWidth": {
+                    "$ref": "#/$defs/__schema10"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "text",
+                  "style"
+                ],
+                "additionalProperties": false
+              },
+              "__schema15": {
+                "type": "string",
+                "description": "panjang 1–80"
+              },
+              "__schema16": {
+                "type": "integer",
+                "description": "nilai 1–36000"
+              },
+              "__schema17": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "y": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "width": {
+                    "$ref": "#/$defs/__schema10"
+                  },
+                  "height": {
+                    "$ref": "#/$defs/__schema10"
+                  },
+                  "rotation": {
+                    "type": "number",
+                    "description": "nilai -3600–3600"
+                  },
+                  "scale": {
+                    "type": "number",
+                    "description": "nilai 0–50"
+                  },
+                  "anchor": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "description": "jumlah item 2–2"
+                  },
+                  "opacity": {
+                    "$ref": "#/$defs/__schema2"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "__schema18": {
+                "$ref": "#/$defs/__schema2"
+              },
+              "__schema19": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "drop",
+                      "long"
+                    ]
+                  },
+                  "opacity": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "blur": {
+                    "type": "number",
+                    "description": "nilai 0–200"
+                  },
+                  "offset": {
+                    "$ref": "#/$defs/__schema6"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "opacity",
+                  "blur"
+                ],
+                "additionalProperties": false
+              },
+              "__schema20": {
+                "$ref": "#/$defs/__schema21"
+              },
+              "__schema21": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "fade",
+                      "slide",
+                      "scale",
+                      "pop",
+                      "blur",
+                      "rotate",
+                      "flip",
+                      "wipe",
+                      "mask-reveal",
+                      "typewriter",
+                      "word-by-word",
+                      "char-cascade",
+                      "draw-on",
+                      "bounce",
+                      "drop",
+                      "elastic",
+                      "zoom-through",
+                      "glitch",
+                      "none",
+                      "pulse",
+                      "wiggle",
+                      "shake",
+                      "float",
+                      "spin",
+                      "highlight-sweep",
+                      "underline",
+                      "count-up",
+                      "heartbeat"
+                    ]
+                  },
+                  "at": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "description": "nilai 1–3600"
+                  },
+                  "easing": {
+                    "$ref": "#/$defs/__schema22"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "right",
+                          "up",
+                          "down"
+                        ]
+                      },
+                      "distance": {
+                        "type": "number",
+                        "description": "nilai 0–5000"
+                      },
+                      "amount": {
+                        "type": "number",
+                        "description": "nilai 0–1000"
+                      },
+                      "angle": {
+                        "type": "number",
+                        "description": "nilai -3600–3600"
+                      },
+                      "scaleFrom": {
+                        "type": "number",
+                        "description": "nilai 0–50"
+                      },
+                      "frequency": {
+                        "type": "number",
+                        "description": "nilai 0–60"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "preset",
+                  "duration"
+                ],
+                "additionalProperties": false
+              },
+              "__schema22": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "linear",
+                      "easeInQuad",
+                      "easeOutQuad",
+                      "easeInOutQuad",
+                      "easeInCubic",
+                      "easeOutCubic",
+                      "easeInOutCubic",
+                      "easeOutQuart",
+                      "easeInOutQuart",
+                      "easeOutExpo",
+                      "easeInOutExpo",
+                      "easeOutBack",
+                      "easeInOutBack",
+                      "easeOutElastic",
+                      "easeOutBounce",
+                      "easeInOutSine",
+                      "spring-soft",
+                      "spring-snappy",
+                      "spring-bouncy"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "__schema23": {
+                "$ref": "#/$defs/__schema21"
+              },
+              "__schema24": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema21"
+                },
+                "description": "jumlah item ≤ 8"
+              },
+              "__schema25": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "y": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "scale": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "rotation": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "opacity": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "width": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "height": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "color": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "fill": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "drawProgress": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "blur": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  },
+                  "value": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema26"
+                    },
+                    "description": "jumlah item 1–64"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "__schema26": {
+                "type": "object",
+                "properties": {
+                  "frame": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "easing": {
+                    "$ref": "#/$defs/__schema22"
+                  }
+                },
+                "required": [
+                  "frame",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "__schema27": {
+                "$ref": "#/$defs/__schema7"
+              },
+              "__schema28": {
+                "type": "boolean"
+              },
+              "__schema29": {
+                "type": "boolean"
+              },
+              "__schema30": {
+                "type": "string",
+                "description": "panjang ≤ 300"
+              },
+              "__schema31": {
+                "type": "string",
+                "description": "panjang 1–80"
+              },
+              "__schema32": {
+                "type": "string",
+                "enum": [
+                  "gold-metal",
+                  "ink-serif",
+                  "chunky-sticker",
+                  "poster-shadow",
+                  "neon-tube",
+                  "clean-bold",
+                  "handwritten",
+                  "label-tag"
+                ]
+              },
+              "__schema33": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "illustration"
+                  },
+                  "source": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "libraryId": {
+                            "type": "string",
+                            "description": "panjang 1–120"
+                          }
+                        },
+                        "required": [
+                          "libraryId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "assetId": {
+                            "$ref": "#/$defs/__schema3"
+                          }
+                        },
+                        "required": [
+                          "assetId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "request": {
+                            "type": "string",
+                            "description": "panjang 3–300"
+                          }
+                        },
+                        "required": [
+                          "request"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "palette": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema34"
+                    },
+                    "description": "jumlah item ≤ 16"
+                  },
+                  "partMotion": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema35"
+                    },
+                    "description": "jumlah item ≤ 16"
+                  },
+                  "drawOn": {
+                    "type": "boolean"
+                  },
+                  "rimLight": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "__schema34": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "panjang 1–40"
+                  },
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "name",
+                  "color"
+                ],
+                "additionalProperties": false
+              },
+              "__schema35": {
+                "type": "object",
+                "properties": {
+                  "part": {
+                    "type": "string"
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "sway",
+                      "bob",
+                      "spin",
+                      "flap",
+                      "blink",
+                      "flicker",
+                      "wave"
+                    ]
+                  },
+                  "amplitude": {
+                    "type": "number",
+                    "description": "nilai 0–360"
+                  },
+                  "speed": {
+                    "type": "number",
+                    "description": "nilai 0–20"
+                  },
+                  "phase": {
+                    "type": "number",
+                    "description": "nilai -100–100"
+                  }
+                },
+                "required": [
+                  "part",
+                  "preset",
+                  "amplitude",
+                  "speed"
+                ],
+                "additionalProperties": false
+              },
+              "__schema36": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "face"
+                  },
+                  "attachTo": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "anchor": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "description": "jumlah item 2–2"
+                  },
+                  "expression": {
+                    "$ref": "#/$defs/__schema37"
+                  },
+                  "eyes": {
+                    "type": "string",
+                    "enum": [
+                      "dot",
+                      "oval",
+                      "happy-arc",
+                      "star"
+                    ]
+                  },
+                  "mouth": {
+                    "type": "string",
+                    "enum": [
+                      "smile",
+                      "open",
+                      "o",
+                      "talk-cycle",
+                      "flat"
+                    ]
+                  },
+                  "brows": {
+                    "type": "boolean"
+                  },
+                  "cheeks": {
+                    "type": "boolean"
+                  },
+                  "accessory": {
+                    "type": "string",
+                    "enum": [
+                      "sunglasses",
+                      "hat",
+                      "none"
+                    ]
+                  },
+                  "talking": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "attachTo",
+                  "anchor",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "__schema37": {
+                "type": "string",
+                "enum": [
+                  "happy",
+                  "excited",
+                  "curious",
+                  "surprised",
+                  "wink",
+                  "worried",
+                  "cool"
+                ]
+              },
+              "__schema38": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "ornament"
+                  },
+                  "libraryId": {
+                    "type": "string",
+                    "description": "panjang 1–120"
+                  },
+                  "drawOn": {
+                    "type": "boolean"
+                  },
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "libraryId"
+                ],
+                "additionalProperties": false
+              },
+              "__schema39": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "route"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema6"
+                    },
+                    "description": "jumlah item 2–64"
+                  },
+                  "style": {
+                    "type": "string",
+                    "enum": [
+                      "dashed",
+                      "dotted",
+                      "solid"
+                    ]
+                  },
+                  "progress": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "traveler": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "strokeWidth": {
+                    "type": "number",
+                    "description": "nilai 0.5–100"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "points",
+                  "style"
+                ],
+                "additionalProperties": false
+              },
+              "__schema40": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "shape"
+                  },
+                  "shape": {
+                    "type": "string",
+                    "enum": [
+                      "rect",
+                      "circle",
+                      "ellipse",
+                      "line",
+                      "arrow",
+                      "polygon",
+                      "star",
+                      "blob"
+                    ]
+                  },
+                  "fill": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "stroke": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "strokeWidth": {
+                    "type": "number",
+                    "description": "nilai 0–100"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "description": "nilai 0–1000"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema6"
+                    },
+                    "description": "jumlah item 3–64"
+                  },
+                  "drawProgress": {
+                    "$ref": "#/$defs/__schema2"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "shape"
+                ],
+                "additionalProperties": false
+              },
+              "__schema41": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "image"
+                  },
+                  "assetId": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "fit": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "contain"
+                    ]
+                  },
+                  "radius": {
+                    "type": "number",
+                    "description": "nilai 0–1000"
+                  },
+                  "filter": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "grayscale",
+                      "sepia",
+                      "blur"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "assetId",
+                  "fit"
+                ],
+                "additionalProperties": false
+              },
+              "__schema42": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "$ref": "#/$defs/__schema43"
+                  },
+                  "markup": {
+                    "$ref": "#/$defs/__schema44"
+                  },
+                  "assetId": {
+                    "$ref": "#/$defs/__schema45"
+                  },
+                  "colorize": {
+                    "$ref": "#/$defs/__schema46"
+                  },
+                  "drawOn": {
+                    "$ref": "#/$defs/__schema47"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              "__schema43": {
+                "type": "string",
+                "const": "svg"
+              },
+              "__schema44": {
+                "type": "string",
+                "description": "panjang 1–8192"
+              },
+              "__schema45": {
+                "type": "string",
+                "description": "panjang 1–120"
+              },
+              "__schema46": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "__schema47": {
+                "type": "boolean"
+              },
+              "__schema48": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "icon"
+                  },
+                  "set": {
+                    "type": "string",
+                    "enum": [
+                      "phosphor",
+                      "tabler"
+                    ]
+                  },
+                  "iconName": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "weight": {
+                    "type": "string",
+                    "enum": [
+                      "thin",
+                      "light",
+                      "regular",
+                      "bold",
+                      "fill",
+                      "duotone"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "set",
+                  "iconName"
+                ],
+                "additionalProperties": false
+              },
+              "__schema49": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "$ref": "#/$defs/__schema50"
+                  },
+                  "assetId": {
+                    "$ref": "#/$defs/__schema51"
+                  },
+                  "libraryId": {
+                    "$ref": "#/$defs/__schema52"
+                  },
+                  "speed": {
+                    "$ref": "#/$defs/__schema53"
+                  },
+                  "loop": {
+                    "$ref": "#/$defs/__schema54"
+                  },
+                  "colorMap": {
+                    "$ref": "#/$defs/__schema55"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              "__schema50": {
+                "type": "string",
+                "const": "lottie"
+              },
+              "__schema51": {
+                "type": "string",
+                "description": "panjang 1–120"
+              },
+              "__schema52": {
+                "type": "string",
+                "description": "panjang 1–120"
+              },
+              "__schema53": {
+                "type": "number",
+                "description": "nilai 0–8"
+              },
+              "__schema54": {
+                "type": "boolean"
+              },
+              "__schema55": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema56"
+                },
+                "description": "jumlah item ≤ 16"
+              },
+              "__schema56": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "__schema57": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "chart"
+                  },
+                  "chartType": {
+                    "type": "string",
+                    "enum": [
+                      "bar",
+                      "line",
+                      "donut",
+                      "pie",
+                      "counter",
+                      "progress"
+                    ]
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema58"
+                    },
+                    "description": "jumlah item 1–24"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "description": "panjang ≤ 20"
+                  },
+                  "showValues": {
+                    "type": "boolean"
+                  },
+                  "growFrom": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "center",
+                      "end"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "chartType",
+                  "data"
+                ],
+                "additionalProperties": false
+              },
+              "__schema58": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "panjang ≤ 60"
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "color": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "__schema59": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "$ref": "#/$defs/__schema60"
+                  },
+                  "primitive": {
+                    "$ref": "#/$defs/__schema61"
+                  },
+                  "libraryId": {
+                    "$ref": "#/$defs/__schema62"
+                  },
+                  "assetId": {
+                    "$ref": "#/$defs/__schema63"
+                  },
+                  "material": {
+                    "$ref": "#/$defs/__schema64"
+                  },
+                  "position3d": {
+                    "$ref": "#/$defs/__schema65"
+                  },
+                  "rotation3d": {
+                    "$ref": "#/$defs/__schema66"
+                  },
+                  "scale3d": {
+                    "$ref": "#/$defs/__schema67"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "material"
+                ],
+                "additionalProperties": false
+              },
+              "__schema60": {
+                "type": "string",
+                "const": "model3d"
+              },
+              "__schema61": {
+                "type": "string",
+                "enum": [
+                  "cube",
+                  "sphere",
+                  "cylinder",
+                  "cone",
+                  "torus",
+                  "plane",
+                  "text3d"
+                ]
+              },
+              "__schema62": {
+                "type": "string",
+                "description": "panjang 1–120"
+              },
+              "__schema63": {
+                "type": "string",
+                "description": "panjang 1–120"
+              },
+              "__schema64": {
+                "type": "string",
+                "enum": [
+                  "toon",
+                  "soft-pbr",
+                  "matte",
+                  "glossy",
+                  "wireframe",
+                  "emissive"
+                ]
+              },
+              "__schema65": {
+                "$ref": "#/$defs/__schema4"
+              },
+              "__schema66": {
+                "$ref": "#/$defs/__schema4"
+              },
+              "__schema67": {
+                "$ref": "#/$defs/__schema4"
+              },
+              "__schema68": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "particles"
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "confetti",
+                      "snow",
+                      "sparkles",
+                      "bubbles",
+                      "stars",
+                      "dust"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "nilai 1–500"
+                  },
+                  "colors": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    },
+                    "description": "jumlah item 1–8"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "preset",
+                  "count",
+                  "colors"
+                ],
+                "additionalProperties": false
+              },
+              "__schema69": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "character"
+                  },
+                  "libraryId": {
+                    "type": "string",
+                    "description": "panjang 1–120"
+                  },
+                  "pose": {
+                    "type": "string",
+                    "description": "panjang ≤ 60"
+                  },
+                  "expression": {
+                    "$ref": "#/$defs/__schema37"
+                  },
+                  "lookAt": {
+                    "$ref": "#/$defs/__schema6"
+                  },
+                  "talking": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "libraryId"
+                ],
+                "additionalProperties": false
+              },
+              "__schema70": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "name": {
+                    "$ref": "#/$defs/__schema15"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/__schema12"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/__schema16"
+                  },
+                  "transform": {
+                    "$ref": "#/$defs/__schema17"
+                  },
+                  "depth": {
+                    "$ref": "#/$defs/__schema18"
+                  },
+                  "shadow": {
+                    "$ref": "#/$defs/__schema19"
+                  },
+                  "enter": {
+                    "$ref": "#/$defs/__schema20"
+                  },
+                  "exit": {
+                    "$ref": "#/$defs/__schema23"
+                  },
+                  "emphasis": {
+                    "$ref": "#/$defs/__schema24"
+                  },
+                  "keyframes": {
+                    "$ref": "#/$defs/__schema25"
+                  },
+                  "motionStyle": {
+                    "$ref": "#/$defs/__schema27"
+                  },
+                  "locked": {
+                    "$ref": "#/$defs/__schema28"
+                  },
+                  "hidden": {
+                    "$ref": "#/$defs/__schema29"
+                  },
+                  "a11yLabel": {
+                    "$ref": "#/$defs/__schema30"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "caption"
+                  },
+                  "trackRef": {
+                    "type": "string",
+                    "const": "main"
+                  },
+                  "style": {
+                    "type": "object",
+                    "properties": {
+                      "preset": {
+                        "type": "string",
+                        "enum": [
+                          "clean",
+                          "bold-pop",
+                          "karaoke",
+                          "boxed",
+                          "kids"
+                        ]
+                      },
+                      "position": {
+                        "type": "string",
+                        "enum": [
+                          "bottom",
+                          "center",
+                          "top"
+                        ]
+                      },
+                      "maxWordsPerLine": {
+                        "type": "integer",
+                        "description": "nilai 1–12"
+                      },
+                      "font": {
+                        "$ref": "#/$defs/__schema31"
+                      },
+                      "color": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "highlightColor": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "bg": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "preset",
+                      "position",
+                      "maxWordsPerLine",
+                      "font",
+                      "color",
+                      "highlightColor"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "from",
+                  "transform",
+                  "type",
+                  "trackRef",
+                  "style"
+                ],
+                "additionalProperties": false
+              },
+              "__schema71": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/__schema14"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema33"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema36"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema38"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema39"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema40"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema41"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema42"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema48"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema49"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema57"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema59"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema68"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema69"
+                  },
+                  {
+                    "$ref": "#/$defs/__schema70"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_synthetic\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-5-5\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":1800,\"output_tokens\":1,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"{\\\"name\\\":\\\"Senja jingga\\\",\\\"recipe\\\":\\\"object-spotligh\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"t\\\",\\\"durationInFrames\\\":180,\\\"durationLocked\\\":false\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\",\\\"background\\\":{\\\"kind\\\":\\\"gradient\\\",\\\"stops\\\":[{\\\"colo\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"r\\\":\\\"$bg\\\",\\\"pos\\\":0},{\\\"color\\\":\\\"$bg2\\\",\\\"pos\\\":1}],\\\"ang\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"le\\\":180},\\\"ambient\\\":[{\\\"preset\\\":\\\"particles-dust\\\",\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"intensity\\\":0.45},{\\\"preset\\\":\\\"god-rays\\\",\\\"intensity\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":0.4}],\\\"camera\\\":{\\\"keyframes\\\":[{\\\"frame\\\":0,\\\"x\\\":0,\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"y\\\":26.7,\\\"zoom\\\":1.04},{\\\"frame\\\":180,\\\"x\\\":0,\\\"y\\\":-26\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\".7,\\\"zoom\\\":1.04}]},\\\"elements\\\":[{\\\"id\\\":\\\"cahaya\\\",\\\"ty\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"pe\\\":\\\"shape\\\",\\\"shape\\\":\\\"circle\\\",\\\"name\\\":\\\"Cahaya lata\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"r\\\",\\\"from\\\":0,\\\"depth\\\":0.95,\\\"transform\\\":{\\\"x\\\":0,\\\"y\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"-108.3,\\\"width\\\":900,\\\"height\\\":900,\\\"opacity\\\":0.16},\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"fill\\\":\\\"$accent\\\",\\\"enter\\\":{\\\"preset\\\":\\\"fade\\\",\\\"durat\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ion\\\":30,\\\"easing\\\":\\\"easeOutCubic\\\"}},{\\\"id\\\":\\\"latar\\\",\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"type\\\":\\\"illustration\\\",\\\"name\\\":\\\"Latar\\\",\\\"from\\\":0,\\\"d\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"epth\\\":0.9,\\\"transform\\\":{\\\"x\\\":0,\\\"y\\\":-108.3,\\\"width\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"900,\\\"height\\\":900},\\\"source\\\":{\\\"libraryId\\\":\\\"kids/su\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"nny-bay\\\"},\\\"rimLight\\\":false,\\\"enter\\\":{\\\"preset\\\":\\\"fa\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"de\\\",\\\"duration\\\":24,\\\"easing\\\":\\\"easeOutExpo\\\"}},{\\\"id\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\":\\\"hero\\\",\\\"type\\\":\\\"illustration\\\",\\\"name\\\":\\\"Benda utam\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"a\\\",\\\"from\\\":4,\\\"depth\\\":0.3,\\\"transform\\\":{\\\"x\\\":0,\\\"y\\\":-\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"254.4,\\\"width\\\":684,\\\"height\\\":584.4},\\\"source\\\":{\\\"lib\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"raryId\\\":\\\"kids/sun-smile\\\"},\\\"rimLight\\\":true,\\\"enter\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\":{\\\"preset\\\":\\\"scale\\\",\\\"duration\\\":24,\\\"easing\\\":\\\"ease\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"OutExpo\\\"}},{\\\"id\\\":\\\"judul\\\",\\\"type\\\":\\\"text\\\",\\\"name\\\":\\\"J\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"udul\\\",\\\"from\\\":13,\\\"depth\\\":0,\\\"text\\\":\\\"Senja ==jingga\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"==\\\",\\\"maxWidth\\\":810,\\\"transform\\\":{\\\"x\\\":0,\\\"y\\\":-678.2\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\",\\\"width\\\":810},\\\"style\\\":{\\\"font\\\":\\\"$display\\\",\\\"size\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"122,\\\"weight\\\":800,\\\"color\\\":\\\"$ink\\\",\\\"align\\\":\\\"center\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\",\\\"lineHeight\\\":1.1,\\\"highlightColor\\\":\\\"$accent\\\"},\\\"t\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"reatment\\\":\\\"clean-bold\\\",\\\"emphasisStyle\\\":{\\\"scale\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"1.6,\\\"treatment\\\":\\\"gold-metal\\\"},\\\"enter\\\":{\\\"preset\\\":\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"slide\\\",\\\"duration\\\":24,\\\"easing\\\":\\\"easeOutExpo\\\",\\\"pa\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"rams\\\":{\\\"direction\\\":\\\"up\\\",\\\"distance\\\":60}}},{\\\"id\\\":\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"catatan1\\\",\\\"type\\\":\\\"text\\\",\\\"name\\\":\\\"Keterangan 1\\\",\\\"f\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"rom\\\":22,\\\"depth\\\":0.1,\\\"text\\\":\\\"Cahaya menempuh jala\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"n jauh\\\",\\\"maxWidth\\\":387,\\\"transform\\\":{\\\"x\\\":-211.5,\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"y\\\":140.1,\\\"width\\\":387},\\\"style\\\":{\\\"font\\\":\\\"$body\\\",\\\"s\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ize\\\":54,\\\"weight\\\":600,\\\"color\\\":\\\"$ink\\\",\\\"align\\\":\\\"cen\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ter\\\",\\\"lineHeight\\\":1.1,\\\"highlightColor\\\":\\\"$accent\\\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"},\\\"treatment\\\":\\\"clean-bold\\\",\\\"enter\\\":{\\\"preset\\\":\\\"po\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"p\\\",\\\"duration\\\":24,\\\"easing\\\":\\\"easeOutExpo\\\"}}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":503}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+  }
+}

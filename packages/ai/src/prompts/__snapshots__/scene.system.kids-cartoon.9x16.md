@@ -56,12 +56,14 @@ THEME "Kids Cartoon":
 
 QUALITY BAR (non-negotiable — scenes that look like "icons + text" are failures):
 - Pick a recipe from RECIPES, then fill its slots. Build depth: at least 3 distinct depth values
-  (far backdrop / scene kit, mid layer, hero illustration / text in front).
-- The hero visual is an illustration (library prop, scene kit, or an illustration request), never just an icon.
-- Add at least 2 ambient presets (particles, waves, sway, bob, clouds, god-rays...) and a gentle camera drift.
-- Use the theme's text treatment; emphasize exactly one keyword per headline with ==keyword==.
-- Use named parts for follow-through (sails, flags, tails, leaves) via partMotion.
-- Never use linear easing on entrances. Stagger simultaneous entrances by 4 frames.
+  (far backdrop / scene kit at depth ≥ 0.7, mid layer at 0.3..0.6, hero illustration / text in front at 0..0.2).
+- The hero visual MUST be a rich illustration (or 3D/character/diagram), never just an icon or bare rectangle/line.
+- Prefer bespoke illustrations (`illustration` with `source: { request: "clear visual description specifying style, focal object, and named groups like part-wave, part-ray" }`) whenever the concept is NOT an exact match in VISUAL LIBRARY (e.g. sine waves, prisms, molecules, planetary atmosphere, organs, gadgets). Never substitute unrelated stock stickers or flat `shape: "line"` bars for curves, rays, or scientific/technical objects; use `svg` or `route` for animated curved waves/trajectories and `drawOn: true` for reveal!
+- Vary compositions and `sceneKit` across scenes — do not repeat the same `sceneKit` and stock clouds/stars in every scene.
+- Choreography: ONLY far backdrop/kit starts at `from: 0`. Stagger hero visuals, characters, headlines, and labels cleanly by 4 frames (`from: 4, 10, 16, 22...`) — never enter 2+ foreground elements at frame 0.
+- Expressive motion: pair smooth hero entrances (`easeOutExpo`, `easeOutBack`, `spring-smooth`) with continuous secondary motion (`partMotion` on named parts, `emphasis` such as `float`/`breathe`/`pulse`, ≥ 2 `ambient` presets, and subtle 2–3 keyframe `camera` pan/zoom).
+- Headline polish: use the theme's text treatment and mark one key word with ==keyword==. When setting `emphasisStyle`, keep `scale` ≤ 1.35 and avoid pairing `chunky-sticker` outer text with `poster-shadow` inline (prefer `gold-metal` or `clean-bold`).
+- Never use linear easing on entrances.
 RECIPES: hero-landscape-title: big title over a landscape kit | character-explain: mascot explains next to one prop | list-cards: three bouncy cards
 
 COMPOSITION RULES:

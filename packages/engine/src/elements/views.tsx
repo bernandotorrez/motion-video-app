@@ -79,16 +79,32 @@ export function TextView({ el, s, style, frame }: ViewProps<'text'> & { frame: n
 
   const highlightBg = ctx.resolveColor(st.highlightColor ?? '$accent');
   const emphasis = el.emphasisStyle;
-  const emphasisCss = emphasis ? treat(emphasis.treatment, 'inline', baseColor) : undefined;
+  const keepsOwnColor = emphasis?.treatment === 'gold-metal' || emphasis?.treatment === 'neon-tube' || emphasis?.treatment === 'label-tag';
+  const emphasisColor = st.highlightColor && emphasis && !keepsOwnColor ? highlightBg : baseColor;
+  const emphasisCss = emphasis ? treat(emphasis.treatment, 'inline', emphasisColor) : undefined;
   const render = (unit: TextUnit, key: number, extra?: CSSProperties) => {
     // Kata kunci `==…==`: dengan `emphasisStyle` diperbesar + treatment kuat; tanpa itu = penanda (highlight) biasa.
     const emphasised = unit.highlight && emphasisCss !== undefined && emphasis !== undefined;
+    // Reset `-webkit-text-stroke` warisan blok (mis. `chunky-sticker`) agar bayangan kata inline tak mekar jadi blok pekat.
+    const resetStroke =
+      emphasised && emphasis.treatment !== 'chunky-sticker' && !st.stroke
+        ? { WebkitTextStroke: '0px transparent', paintOrder: 'normal' as const }
+        : {};
     return (
       <span
         key={key}
         style={{
           ...(unit.bold ? { fontWeight: 800 } : {}),
-          ...(emphasised ? { fontSize: `${emphasis.scale}em`, lineHeight: 1, ...emphasisCss.css } : {}),
+          ...(emphasised
+            ? {
+                fontSize: `${emphasis.scale}em`,
+                lineHeight: 1,
+                ...(emphasisColor !== baseColor ? { color: emphasisColor } : {}),
+                ...resetStroke,
+                ...emphasisCss.css,
+                ...(emphasis.scale > 1 ? { marginInline: '0.06em' } : {}),
+              }
+            : {}),
           ...(unit.highlight && !emphasised ? { backgroundColor: highlightBg, borderRadius: '0.2em', padding: '0 0.15em' } : {}),
           ...extra,
         }}
