@@ -389,6 +389,14 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
           scene = r.warnings.length > 0 ? { ...r.scene, validation: { warnings: [...(r.scene.validation?.warnings ?? []), ...r.warnings].map((w) => w.slice(0, 300)).slice(0, 50) } } : r.scene;
         }
         // Auto-fix deterministik hanya untuk adegan hasil AI; adegan cadangan sudah aman.
+        if (result.status === 'error') {
+          deps.log?.warn('[ai] adegan gagal dibuat', {
+            storyboardId: result.storyboardId,
+            reason: result.reason,
+            ...(result.error ? { code: result.error.code, status: result.error.status, detail: result.error.message.slice(0, 200) } : {}),
+            ...(result.issues?.length ? { firstIssue: `${result.issues[0]!.path}: ${result.issues[0]!.message}`.slice(0, 200) } : {}),
+          });
+        }
         const fixed = result.status === 'ready' ? autoFixDocument({ ...project, assets: [...project.assets, ...assets], storyboard: [sb], scenes: [scene] }, validation) : undefined;
         scene = fixed?.doc.scenes[0] ?? scene;
         deps.recordUsage({ projectId: req.projectId, provider: provider.id, model, inputTokens: result.usage.input, outputTokens: result.usage.output, cachedTokens: result.usage.cacheRead ?? 0, costUsdEstimate: costOf(result.usage, model, customPrice), task: 'animate' });

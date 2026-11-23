@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { toLLMJsonSchema } from '@gerak/scene-spec';
 import { AIError } from './errors';
-import { isAllowedProviderBaseUrl, noRedirectFetch, sanitizeExtraHeaders } from './http';
+import { isAllowedProviderBaseUrl, noRedirectFetch, parseStructuredText, sanitizeExtraHeaders } from './http';
 import { parseRetryAfter, withRetry, type RetryOptions } from './retry';
 import type {
   ChatRequest,
@@ -41,6 +41,16 @@ const CAPABILITIES: ProviderCapabilities = {
 
 /** Pesan 429 yang sebenarnya batas pengeluaran/kredit: menunggu tidak membantu. */
 const SPEND_CAP = /spend|usage limit|billing|credit|quota/i;
+
+/**
+ * Anthropic menolak `output_config.format` dengan 400 bila skema melampaui batas grammar compiler
+ * (mis. > 24 parameter opsional pada `LLMScene`) atau memakai fitur JSON Schema yang tak didukung.
+ */
+const SCHEMA_UNSUPPORTED =
+  /output_config|json_schema|too complex|compiled grammar|grammar.*(?:too )?large|optional parameters|oneOf|prefixItems|(?:schema|format).*(?:complex|large|unsupported|not supported|invalid)|(?:unsupported|not supported|invalid).*schema/i;
+
+const isSchemaRejection = (e: unknown): boolean =>
+  e instanceof AIError && e.code === 'BAD_REQUEST' && SCHEMA_UNSUPPORTED.test(e.message);
 
 export function mapAnthropicError(e: unknown): AIError {
   if (e instanceof AIError) return e;
@@ -96,6 +106,8 @@ export class AnthropicProvider implements LLMProvider {
   readonly capabilities = CAPABILITIES;
   private readonly client: Anthropic;
   private readonly retry: AnthropicProviderOptions['retry'];
+  /** Nama skema yang pernah ditolak compiler grammar Anthropic; permintaan berikutnya langsung memakai mode prompt JSON. */
+  private readonly unstrictSchemas = new Set<string>();
 
   constructor(options: AnthropicProviderOptions) {
     if (options.baseURL && !isAllowedProviderBaseUrl(options.baseURL)) {
@@ -155,40 +167,82 @@ export class AnthropicProvider implements LLMProvider {
     }, signal);
   }
 
+  private unstrictChat<T>(req: StructuredRequest<T>): ChatRequest {
+    const note: SystemBlock = {
+      text: `PENTING: Kembalikan HANYA satu objek JSON valid yang sesuai skema ${req.schemaName} (tanpa teks pembuka/penutup atau pagar kode markdown).`,
+    };
+    return { ...req, system: [...(req.system ?? []), note] };
+  }
+
   async structured<T>(req: StructuredRequest<T>, signal?: AbortSignal): Promise<StructuredResult> {
-    const schema = toLLMJsonSchema(req.schema, 'anthropic') as Record<string, unknown>;
-    const params = this.params(req, schema);
-    const message = await this.run(() => this.client.messages.stream(params, { signal }).finalMessage(), signal);
+    let usedStrict = !this.unstrictSchemas.has(req.schemaName);
+    const invoke = (strict: boolean) => {
+      const p = strict
+        ? this.params(req, toLLMJsonSchema(req.schema, 'anthropic') as Record<string, unknown>)
+        : this.params(this.unstrictChat(req));
+      return this.run(() => this.client.messages.stream(p, { signal }).finalMessage(), signal);
+    };
+
+    let message: Anthropic.Message;
+    try {
+      message = await invoke(usedStrict);
+    } catch (e) {
+      if (usedStrict && isSchemaRejection(e)) {
+        this.unstrictSchemas.add(req.schemaName);
+        usedStrict = false;
+        message = await invoke(false);
+      } else {
+        throw e;
+      }
+    }
 
     // Penolakan harus dicek SEBELUM membaca isi (docs/04 §1.1).
     if (message.stop_reason === 'refusal') throw new AIError('REFUSAL', 'Model menolak permintaan ini');
 
     const rawText = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-    let data: unknown;
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      data = undefined; // terpotong/tak valid: pipeline memutuskan (REPAIR), rawText disertakan
-    }
+    const data = parseStructuredText(rawText, usedStrict ? 'json_schema' : 'prompt_only');
     return { data, rawText, usage: toUsage(message.usage), stopReason: (message.stop_reason ?? 'end_turn') as StopReason };
   }
 
   stream(req: ChatRequest, signal?: AbortSignal): AsyncIterable<StreamChunk> {
-    return this.streamFrom(this.params(req), signal);
+    return this.streamFrom(() => this.params(req), undefined, undefined, signal);
   }
 
   streamStructured<T>(req: StructuredRequest<T>, signal?: AbortSignal): AsyncIterable<StreamChunk> {
-    const schema = toLLMJsonSchema(req.schema, 'anthropic') as Record<string, unknown>;
-    return this.streamFrom(this.params(req, schema), signal);
+    const useStrict = !this.unstrictSchemas.has(req.schemaName);
+    const primary = () =>
+      useStrict
+        ? this.params(req, toLLMJsonSchema(req.schema, 'anthropic') as Record<string, unknown>)
+        : this.params(this.unstrictChat(req));
+    const fallback = useStrict ? () => this.params(this.unstrictChat(req)) : undefined;
+    return this.streamFrom(primary, fallback, req.schemaName, signal);
   }
 
-  private async *streamFrom(params: Anthropic.MessageCreateParamsStreaming, signal?: AbortSignal): AsyncIterable<StreamChunk> {
-    // Percobaan ulang hanya sampai peristiwa pertama; setelah teks mengalir, kegagalan dilaporkan apa adanya.
-    const started = await this.run(async () => {
-      const stream = this.client.messages.stream(params, { signal });
-      const iterator = stream[Symbol.asyncIterator]();
-      return { stream, iterator, first: await iterator.next() };
-    }, signal);
+  private async *streamFrom(
+    buildParams: () => Anthropic.MessageCreateParamsStreaming,
+    fallbackParams: (() => Anthropic.MessageCreateParamsStreaming) | undefined,
+    schemaName: string | undefined,
+    signal?: AbortSignal,
+  ): AsyncIterable<StreamChunk> {
+    const startWith = (params: Anthropic.MessageCreateParamsStreaming) =>
+      this.run(async () => {
+        const stream = this.client.messages.stream(params, { signal });
+        const iterator = stream[Symbol.asyncIterator]();
+        return { stream, iterator, first: await iterator.next() };
+      }, signal);
+
+    // Percobaan ulang hanya sampai peristiwa pertama; bila grammar ditolak, degradasi ke mode prompt JSON.
+    let started: { stream: ReturnType<Anthropic['messages']['stream']>; iterator: AsyncIterator<Anthropic.MessageStreamEvent>; first: IteratorResult<Anthropic.MessageStreamEvent> };
+    try {
+      started = await startWith(buildParams());
+    } catch (e) {
+      if (fallbackParams && isSchemaRejection(e)) {
+        if (schemaName) this.unstrictSchemas.add(schemaName);
+        started = await startWith(fallbackParams());
+      } else {
+        throw e;
+      }
+    }
 
     const textOf = (event: Anthropic.MessageStreamEvent): StreamChunk | undefined =>
       event.type === 'content_block_delta' && event.delta.type === 'text_delta' ? { type: 'text', text: event.delta.text } : undefined;

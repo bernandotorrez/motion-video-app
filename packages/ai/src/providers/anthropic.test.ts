@@ -115,7 +115,7 @@ describe('structured — permintaan', () => {
     expect(calls[0]!.body!['messages']).toEqual([{ role: 'user', content: [{ type: 'text', text: 'nilai' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'QUJD' } }] }]);
   });
 
-  it('LLMScene (nyata) dikonversi ke JSON Schema Anthropic tanpa rekursi dan dikirim utuh', async () => {
+  it('LLMScene (nyata) dikonversi ke JSON Schema Anthropic tanpa oneOf/prefixItems/rekursi dan dikirim utuh', async () => {
     const { provider, calls } = make(() => sse());
     await provider.structured(req({ schema: LLMScene, schemaName: 'LLMScene' }));
     const text = JSON.stringify(calls[0]!.body);
@@ -123,6 +123,47 @@ describe('structured — permintaan', () => {
     expect(text).not.toContain('"minimum"');
     expect(text).not.toContain('"maxLength"');
     expect(text).not.toContain('"minItems"');
+    expect(text).not.toContain('"oneOf"');
+    expect(text).not.toContain('"prefixItems"');
+  });
+
+  it('400 penolakan kompleksitas grammar pada LLMScene otomatis jatuh ke mode prompt JSON, menjaga cache system[0], dan tidak memengaruhi skema kecil', async () => {
+    const { provider, calls } = make([
+      () => apiError(400, 'invalid_request_error', 'The compiled grammar is too large, which would cause performance issues.'),
+      () => sse({ text: ['```json\n{"a":9}\n```'] }),
+      () => sse({ text: ['{"a":10}'] }),
+      () => sse({ text: ['{"ok":true}'] }),
+    ]);
+    const r1 = await provider.structured(req({ schema: LLMScene, schemaName: 'LLMScene', effort: 'high' }));
+    expect(r1.data).toEqual({ a: 9 });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.body!['output_config']).toHaveProperty('format');
+    expect(calls[1]!.body!['output_config']).toEqual({ effort: 'high' });
+    // Blok system[0] tetap identik dengan cache_control agar prompt cache antar adegan tetap kena.
+    expect((calls[1]!.body!['system'] as unknown[])[0]).toEqual({ type: 'text', text: 'aturan statis', cache_control: { type: 'ephemeral' } });
+
+    // Permintaan LLMScene kedua langsung memakai mode prompt tanpa membuang satu panggilan 400 lagi.
+    const r2 = await provider.structured(req({ schema: LLMScene, schemaName: 'LLMScene' }));
+    expect(r2.data).toEqual({ a: 10 });
+    expect(calls).toHaveLength(3);
+    expect(calls[2]!.body).not.toHaveProperty('output_config');
+
+    // Skema kecil yang berbeda tetap memakai strict output_config.format.
+    await provider.structured(req({ schema: z.object({ ok: z.boolean() }), schemaName: 'Probe' }));
+    expect(calls).toHaveLength(4);
+    expect(calls[3]!.body!['output_config']).toHaveProperty('format');
+  });
+
+  it('streamStructured juga jatuh ke mode prompt JSON saat 400 penolakan kompleksitas skema', async () => {
+    const { provider, calls } = make([
+      () => apiError(400, 'invalid_request_error', 'Schema is too complex for compilation'),
+      () => sse({ text: ['{"a":1}'] }),
+    ]);
+    const chunks = [];
+    for await (const c of provider.streamStructured(req({ schema: LLMScene, schemaName: 'LLMScene', effort: 'medium' }))) chunks.push(c);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.body!['output_config']).toEqual({ effort: 'medium' });
+    expect(chunks.at(-1)).toMatchObject({ type: 'done' });
   });
 });
 

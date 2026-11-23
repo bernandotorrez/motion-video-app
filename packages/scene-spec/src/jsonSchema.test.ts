@@ -58,8 +58,12 @@ describe('toLLMJsonSchema', () => {
     const all = [...nodes(schema)];
 
     it('tanpa kata kunci yang tidak didukung structured outputs', () => {
-      const forbidden = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', 'propertyNames', '$schema'];
-      for (const n of all) for (const key of forbidden) expect(n, key).not.toHaveProperty(key);
+      const forbidden = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', 'propertyNames', '$schema', 'oneOf', 'prefixItems'];
+      for (const n of all) {
+        for (const key of forbidden) expect(n, key).not.toHaveProperty(key);
+        if ('items' in n) expect(typeof n['items']).not.toBe('boolean');
+        if ('type' in n) expect(Array.isArray(n['type'])).toBe(false);
+      }
     });
 
     it('setiap objek ber-properti memiliki additionalProperties:false dan tak ada additionalProperties lain', () => {
