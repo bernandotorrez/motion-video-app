@@ -30,6 +30,11 @@ describe('isAppNavigation', () => {
     expect(isAppNavigation('file:///app/out/renderer-lain/x.html', ctx)).toBe(false);
     expect(isAppNavigation('file:///app/out/renderer/../main/index.js', ctx)).toBe(false);
   });
+  it('mengizinkan file di dalam folder renderer meski path berisi spasi (%20)', () => {
+    const spaced = { appFileRoot: '/Applications/Gerak Studio.app/Contents/Resources/app/out/renderer' };
+    expect(isAppNavigation('file:///Applications/Gerak%20Studio.app/Contents/Resources/app/out/renderer/renderer/index.html', spaced)).toBe(true);
+    expect(isAppNavigation('file:///Applications/Gerak%20Studio.app/Contents/Resources/app/out/renderer/../main/index.js', spaced)).toBe(false);
+  });
   it('mengizinkan origin dev server hanya bila diset', () => {
     expect(isAppNavigation('http://localhost:5173/renderer/index.html', ctx)).toBe(true);
     expect(isAppNavigation('http://localhost:5173/', { appFileRoot: '/app/out/renderer' })).toBe(false);

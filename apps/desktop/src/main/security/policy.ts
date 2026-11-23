@@ -32,7 +32,7 @@ export function isAppNavigation(raw: string, ctx: NavigationContext): boolean {
     return false;
   }
   if (url.protocol === 'file:') {
-    const root = pathToFileURL(ctx.appFileRoot).pathname.replace(/\/?$/, '/');
+    const root = decodeURIComponent(pathToFileURL(ctx.appFileRoot).pathname).replace(/\/?$/, '/');
     const path = decodeURIComponent(url.pathname);
     return path.startsWith(root) && !path.includes('/../');
   }
