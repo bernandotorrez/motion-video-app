@@ -6,15 +6,17 @@ import { registerLogHandlers } from './ipc/log.ipc';
 import { resolveAIFetch } from './ai/aiFetch';
 import { registerCostEstimateHandlers } from './ai/costEstimate.ipc';
 import { registerPipelineHandlers } from './ai/pipeline.ipc';
+import { registerVoiceHandlers } from './tts/voice.ipc';
+import { registerBrandKitHandlers } from './brandKit/brandKit.ipc';
 import { registerRenderHandlers } from './render/render.ipc';
 import { registerThumbnailHandlers } from './thumbnails/thumbnails.ipc';
 import { initUserLibrary, registerLibraryHandlers } from './library/library.ipc';
 import { registerProviderTesters } from './ai/providerTesters';
 import { initAssets, registerAssetHandlers } from './assets/assets.ipc';
-import { initDatabase } from './db/db.ipc';
+import { initDatabase, registerUsageHandlers } from './db/db.ipc';
 import { initProjects, registerProjectHandlers } from './projects/projects.ipc';
 import { initSecrets, registerSecretsHandlers } from './secrets/secrets.ipc';
-import { initSettings, registerSettingsHandlers } from './settings/settings.ipc';
+import { initSettings, registerSettingsHandlers, settings } from './settings/settings.ipc';
 import { initLogging, logger } from './logging/logger';
 import { installAssetProtocol, registerAssetScheme } from './protocol/assetProtocol';
 import { registerAssetRoot } from './protocol/assetRoots';
@@ -55,13 +57,16 @@ if (!app.requestSingleInstanceLock()) {
     initSecrets();
     // Rekam/putar ulang AI (AI_RECORD/AI_REPLAY): hanya build non-produksi. Fixture ada di tests/fixtures/ai.
     const aiFetch = resolveAIFetch({ env: process.env, packaged: app.isPackaged, defaultDir: join(app.getAppPath(), '../../tests/fixtures/ai') });
-    registerProviderTesters({ fetch: aiFetch });
+    registerProviderTesters({ fetch: aiFetch, settings: () => settings().get() });
     registerSecretsHandlers();
     initUserLibrary();
     registerLibraryHandlers();
     registerPipelineHandlers({ fetch: aiFetch });
+    registerVoiceHandlers({ fetch: aiFetch });
+    registerBrandKitHandlers();
     registerRenderHandlers();
     registerThumbnailHandlers();
+    registerUsageHandlers();
     installAssetProtocol();
     // Hook uji E2E: hanya di build non-produksi.
     const e2eRoot = process.env['GERAK_E2E_ASSET_ROOT'];

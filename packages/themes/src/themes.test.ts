@@ -21,7 +21,8 @@ const ROOT = import.meta.dirname;
 
 describe('T-154 Alpha Style Guides & Asset Library', () => {
   it('ada tepat 3 tema Alpha dengan 60 prop, 8 scene kit, ornamen, 3 maskot, dan 3 LUT .cube', () => {
-    expect(listThemes()).toHaveLength(3);
+    expect(ALPHA_THEMES).toHaveLength(3);
+    expect(listThemes()).toHaveLength(12);
     const props = ALPHA_THEMES.flatMap((t) => t.library.props);
     const kits = ALPHA_THEMES.flatMap((t) => t.library.kits);
     const ornaments = ALPHA_THEMES.flatMap((t) => t.library.ornaments);

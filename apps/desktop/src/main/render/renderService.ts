@@ -1,8 +1,8 @@
-import { mkdir, rm, stat } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import { AppError, type AppErrorData, type RenderEstimateData, type SettingsData } from '@gerak/ipc-contract';
-import { newId, type ProjectDocumentData } from '@gerak/scene-spec';
-import { ffmpegMissing, runTool, spawnEncoder, type FfmpegPaths } from './ffmpeg';
+import { AppError, type AppErrorData, type ExportFormat, type RenderEstimateData, type SettingsData } from '@gerak/ipc-contract';
+import { buildTimelineCaptions, exportCaptionsSrt, exportCaptionsVtt, newId, reframeDocumentForAspect, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
+import { detectHardwareEncoder, ffmpegMissing, gifPaletteArgs, gifRenderArgs, pngSequenceArgs, runTool, spawnEncoder, webmTranscodeArgs, type FfmpegPaths } from './ffmpeg';
 import { inspectWorkDir, runRenderJob, type RenderJobDeps, type RenderWindowLike } from './renderJob';
 import { estimateRender, type RenderPreset } from './renderPlan';
 
@@ -35,6 +35,10 @@ export interface RenderServiceDeps {
 export interface StartRequest {
   projectId: string;
   preset?: RenderPreset | undefined;
+  format?: ExportFormat | undefined;
+  aspect?: VideoAspect | undefined;
+  aspects?: VideoAspect[] | undefined;
+  hardwareAccel?: boolean | undefined;
   outputToken?: string | undefined;
   resume?: boolean | undefined;
 }
@@ -44,6 +48,7 @@ export interface RenderService {
   estimate(req: { projectId: string; preset?: RenderPreset | undefined }): Promise<RenderEstimateData>;
   pickOutput(req: { projectId: string; preset?: RenderPreset | undefined }): Promise<{ token: string; fileName: string; folder: string } | null>;
   openFile(req: { path: string; action: 'open' | 'reveal' }): Promise<void>;
+  exportCaptions(req: { projectId: string; format: 'srt' | 'vtt' }): Promise<{ path: string; content: string; count: number }>;
   cancel(jobId: string): void;
   /** Menunggu semua ekspor selesai (tes). */
   whenIdle(): Promise<void>;
@@ -111,6 +116,19 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     else deps.revealPath?.(req.path);
   }
 
+  async function exportCaptions(req: { projectId: string; format: 'srt' | 'vtt' }) {
+    const doc = await deps.projects.open(req.projectId);
+    const folder = await deps.projects.folderOf(req.projectId);
+    const rendersDir = join(folder, 'renders');
+    await mkdir(rendersDir, { recursive: true });
+    const count = buildTimelineCaptions(doc.audio, doc.captions, doc.scenes).length;
+    const content = req.format === 'srt' ? exportCaptionsSrt(doc) : exportCaptionsVtt(doc);
+    const outPath = join(rendersDir, `${slug(doc.meta.title)}.${req.format}`);
+    await writeFile(outPath, content, 'utf8');
+    results.add(outPath);
+    return { path: outPath, content, count };
+  }
+
   async function start(req: StartRequest) {
     if ([...jobs.values()].some((j) => j.projectId === req.projectId)) throw new AppError('VALIDATION', 'error.render.busy');
     const tools = deps.ffmpeg();
@@ -120,17 +138,16 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     const folder = await deps.projects.folderOf(req.projectId);
     const settings = deps.settings();
     const preset = req.preset ?? settings.render.defaultPreset;
+    const format: ExportFormat = req.format ?? 'mp4';
+    const aspectList: VideoAspect[] = req.aspects && req.aspects.length > 0 ? [...new Set(req.aspects)] : [req.aspect ?? doc.settings.aspect];
     const jobId = newJobId();
     const chosen = req.outputToken === undefined ? undefined : picked.get(req.outputToken);
     if (req.outputToken !== undefined && chosen === undefined) throw new AppError('VALIDATION', 'error.render.badLocation');
-    const out = chosen ?? join(folder, 'renders', `${slug(doc.meta.title)}-${preset}-${stamp(now())}.mp4`);
-    const workDir = workDirOf(folder, preset);
-    // Folder tujuan bisa belum ada (dibuat lewat dialog simpan atau folder hasil bawaan); gagal membuatnya = galat jelas sebelum job.
-    await mkdir(dirname(out), { recursive: true }).catch(() => {
+    const baseStem = `${slug(doc.meta.title)}-${preset}-${stamp(now())}`;
+    const defaultRendersDir = chosen ? dirname(chosen) : join(folder, 'renders');
+    await mkdir(defaultRendersDir, { recursive: true }).catch(() => {
       throw new AppError('RENDER_FAILED', 'error.render.cannotWrite', true);
     });
-    // Ekspor baru (bukan lanjutan) tak boleh mewarisi sisa potongan lama.
-    if (!req.resume) await rm(workDir, { recursive: true, force: true });
     const jobDeps: RenderJobDeps = {
       createWindow: deps.createWindow,
       spawnEncoder: (args) => spawnEncoder(tools.ffmpeg, args),
@@ -140,22 +157,67 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     const done = (async () => {
       try {
         deps.emit.progress(jobId, 'render', 0);
-        const result = await runRenderJob(jobDeps, {
-          doc,
-          preset,
-          workers: settings.render.workers,
-          workDir,
-          out,
-          resume: req.resume === true,
-          signal: controller.signal,
-          onProgress: (p) => {
-            deps.emit.progress(jobId, 'render', p.framesTotal === 0 ? 0 : Math.round((p.framesDone / p.framesTotal) * 100));
-            deps.emit.delta(jobId, 'render', { framesDone: p.framesDone, framesTotal: p.framesTotal, chunksDone: p.chunksDone, chunksTotal: p.chunksTotal, ...(p.etaSeconds !== undefined ? { etaSeconds: p.etaSeconds } : {}) });
-          },
-        });
-        results.add(result.out);
-        deps.emit.done(jobId, { kind: 'render', path: result.out, frames: result.frames, elapsedMs: result.elapsedMs, resumed: result.resumed });
-        deps.notify?.({ kind: 'done', title: doc.meta.title, fileName: basename(result.out) });
+        const hardware = req.hardwareAccel ? await detectHardwareEncoder(tools.ffmpeg, process.platform) : undefined;
+        let primaryOut = '';
+        let totalRenderedFrames = 0;
+        let totalElapsedMs = 0;
+        let totalResumed = 0;
+
+        for (let idx = 0; idx < aspectList.length; idx += 1) {
+          const targetAspect = aspectList[idx]!;
+          const targetDoc = targetAspect === doc.settings.aspect ? doc : reframeDocumentForAspect(doc, targetAspect);
+          const aspectTag = aspectList.length > 1 ? `-${targetAspect.replace(':', 'x')}` : '';
+          const workDir = aspectList.length > 1 ? join(workDirOf(folder, preset), targetAspect.replace(':', 'x')) : workDirOf(folder, preset);
+          if (!req.resume) await rm(workDir, { recursive: true, force: true });
+
+          const chosenBase = chosen && aspectList.length === 1 ? chosen.slice(0, chosen.length - extname(chosen).length) : join(defaultRendersDir, `${baseStem}${aspectTag}`);
+          const mp4Out = format === 'mp4' ? (chosen && aspectList.length === 1 ? chosen : `${chosenBase}.mp4`) : join(workDir, 'intermediate.mp4');
+          const finalOut = format === 'mp4' ? mp4Out : format === 'png-sequence' ? `${chosenBase}-png` : `${chosenBase}.${format}`;
+
+          const result = await runRenderJob(jobDeps, {
+            doc: targetDoc,
+            preset,
+            workers: settings.render.workers,
+            workDir,
+            projectDir: folder,
+            out: mp4Out,
+            resume: req.resume === true,
+            hardware,
+            signal: controller.signal,
+            onProgress: (p) => {
+              const aspectFrac = p.framesTotal === 0 ? 0 : p.framesDone / p.framesTotal;
+              const pct = Math.round(((idx + aspectFrac) / aspectList.length) * 100);
+              deps.emit.progress(jobId, 'render', pct);
+              deps.emit.delta(jobId, 'render', { framesDone: p.framesDone, framesTotal: p.framesTotal, chunksDone: p.chunksDone, chunksTotal: p.chunksTotal, ...(p.etaSeconds !== undefined ? { etaSeconds: p.etaSeconds } : {}) });
+            },
+          });
+
+          if (format === 'webm') {
+            const hasAudio =
+              targetDoc.audio.voiceover.length > 0 || targetDoc.audio.music !== undefined || targetDoc.audio.sfx.length > 0;
+            await runTool(tools.ffmpeg, webmTranscodeArgs(mp4Out, finalOut, hasAudio));
+            await rm(mp4Out, { force: true });
+          } else if (format === 'gif') {
+            const palettePath = join(workDir, `palette-${idx}.png`);
+            await mkdir(workDir, { recursive: true });
+            await runTool(tools.ffmpeg, gifPaletteArgs(mp4Out, palettePath));
+            await runTool(tools.ffmpeg, gifRenderArgs(mp4Out, palettePath, finalOut));
+            await rm(mp4Out, { force: true });
+          } else if (format === 'png-sequence') {
+            await mkdir(finalOut, { recursive: true });
+            await runTool(tools.ffmpeg, pngSequenceArgs(mp4Out, join(finalOut, 'frame-%04d.png')));
+            await rm(mp4Out, { force: true });
+          }
+
+          if (idx === 0) primaryOut = finalOut;
+          results.add(finalOut);
+          totalRenderedFrames += result.frames;
+          totalElapsedMs += result.elapsedMs;
+          totalResumed += result.resumed;
+        }
+
+        deps.emit.done(jobId, { kind: 'render', path: primaryOut, frames: totalRenderedFrames, elapsedMs: totalElapsedMs, resumed: totalResumed });
+        deps.notify?.({ kind: 'done', title: doc.meta.title, fileName: basename(primaryOut) });
       } catch (e) {
         if (!(e instanceof AppError && e.code === 'CANCELLED')) deps.log?.warn('[render] ekspor gagal', e instanceof Error ? e.message.slice(0, 200) : 'error');
         deps.emit.error(jobId, toRenderError(e));
@@ -173,6 +235,7 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     estimate,
     pickOutput,
     openFile,
+    exportCaptions,
     cancel: (jobId) => jobs.get(jobId)?.controller.abort(),
     whenIdle: async () => {
       await Promise.all([...jobs.values()].map((j) => j.done));

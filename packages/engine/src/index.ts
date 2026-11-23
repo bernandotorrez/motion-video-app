@@ -19,3 +19,6 @@ export * from './route/index';
 export * from './ornament/index';
 export * from './text/index';
 export * from './look/index';
+export * from './captions/CaptionView';
+export * from './stage3d/index';
+export * from './motionStyle/index';

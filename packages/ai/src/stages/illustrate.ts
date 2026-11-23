@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { isUnsafeSvgMarkup } from '@gerak/scene-spec';
 import { z } from 'zod';
 import type { LibraryIndex } from '../library/search';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
+import { assertAnimateContextTokens } from '../providers/probe';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildIllustratePrompt, type IllustratePromptInput } from '../prompts/build';
 
@@ -288,6 +289,7 @@ function fallbackFor(input: IllustrateInput, options: IllustrateOptions): string
  * tanpa kandidat pustaka → `failed`. Error penyedia tidak dicoba ulang di sini (adapter sudah punya retry jaringan).
  */
 export async function illustrate(provider: LLMProvider, input: IllustrateInput, options: IllustrateOptions = {}): Promise<IllustrateResult> {
+  assertAnimateContextTokens(provider.capabilities);
   const key = illustrationKey(input);
   const cached = await options.cache?.get(key);
   if (cached) return { status: 'ok', illustration: cached, cached: true, attempts: 0, warnings: [], usage: { ...ZERO }, key };
@@ -295,14 +297,14 @@ export async function illustrate(provider: LLMProvider, input: IllustrateInput, 
   let usage: Usage = { ...ZERO };
   let issues: string[] = [];
   let attempts = 0;
-  const model = illustrateModel(input);
+  const model = input.model ?? defaultModelsFor(provider.id, input.maxQuality ? 'max' : (input.mode ?? 'balanced')).scene;
 
   while (attempts < ILLUSTRATE_MAX_ATTEMPTS) {
     if (options.signal?.aborted) return { status: 'cancelled', usage, key };
     attempts += 1;
     let result;
     try {
-      result = await provider.structured(illustrateRequest({ ...input, issues }), options.signal);
+      result = await provider.structured(illustrateRequest({ ...input, model, issues }), options.signal);
     } catch (error) {
       if (options.signal?.aborted || (error instanceof AIError && error.code === 'CANCELLED')) return { status: 'cancelled', usage, key };
       const err = error instanceof AIError ? error : new AIError('UNKNOWN', error instanceof Error ? error.message : String(error));

@@ -16,7 +16,7 @@ export interface SceneCardProps {
   isRegenerating: boolean;
   onChange: (patch: Partial<StoryboardSceneData>) => void;
   onMove: (delta: -1 | 1) => void;
-  onAction: (action: 'regenerate' | 'duplicate' | 'delete' | 'insertAfter') => void;
+  onAction: (action: 'regenerate' | 'regenerateVoice' | 'duplicate' | 'delete' | 'insertAfter') => void;
   onDragStart: () => void;
   onDropOn: () => void;
 }
@@ -40,6 +40,7 @@ export function SceneCard({ scene, index, total, language, audience, isLocked, i
   const disabled = isLocked || isRegenerating;
   const menuItems = [
     { id: 'regenerate', label: t('storyboard.menu.regenerate') },
+    { id: 'regenerateVoice', label: t('storyboard.regenerateVoice'), isDisabled: scene.narration.trim() === '' },
     { id: 'duplicate', label: t('storyboard.menu.duplicate') },
     { id: 'insertAfter', label: t('storyboard.menu.insertAfter') },
     { id: 'moveUp', label: t('storyboard.menu.moveUp'), isDisabled: index === 0, separatorBefore: true },
@@ -94,7 +95,7 @@ export function SceneCard({ scene, index, total, language, audience, isLocked, i
             onAction={(id) => {
               if (id === 'moveUp') onMove(-1);
               else if (id === 'moveDown') onMove(1);
-              else onAction(id as 'regenerate' | 'duplicate' | 'delete' | 'insertAfter');
+              else onAction(id as 'regenerate' | 'regenerateVoice' | 'duplicate' | 'delete' | 'insertAfter');
             }}
             items={menuItems}
           />

@@ -1,7 +1,7 @@
-import { framesToTimecode, type ProjectDocumentData } from '@gerak/scene-spec';
+import { ASPECTS, framesToTimecode, reframeDocumentForAspect, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
 import type { Draft } from 'immer';
 import { IconButton, Select, Slider } from '@gerak/ui';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PreviewStage, usePlayer, type PlayerController, type PlayerTimeline } from '../../../studio/player';
 import { moveElement, rotateElement, scaleElement, setElementText } from '../canvas/elementOps';
@@ -52,12 +52,20 @@ export interface PreviewPanelProps {
   /** Satu aksi = satu langkah undo; `gesture` yang sama digabung (seret, tombol beruntun). */
   onEdit: (label: string, recipe: (draft: Draft<ProjectDocumentData>) => void, gesture?: string) => void;
   onEndGesture: () => void;
+  voiceLevel?: ((frame: number) => number | undefined) | undefined;
+  assetUrl?: ((assetId: string) => string | undefined) | undefined;
 }
 
 /** Preview + transport (docs/06 §4.5): kanvas, zoom, area aman, putar/jeda, adegan, loop, slider posisi dan pintasan. */
-export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture }: PreviewPanelProps) {
+export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture, voiceLevel, assetUrl }: PreviewPanelProps) {
   const { t } = useTranslation();
-  const { fps, width: docW, height: docH } = doc.settings;
+  const [viewAspect, setViewAspect] = useState<VideoAspect | undefined>();
+  const activeAspect = viewAspect ?? doc.settings.aspect;
+  const displayDoc = useMemo(
+    () => (activeAspect === doc.settings.aspect ? doc : reframeDocumentForAspect(doc, activeAspect)),
+    [doc, activeAspect],
+  );
+  const { fps, width: docW, height: docH } = displayDoc.settings;
   const player = usePlayer(controller);
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [safeArea, setSafeArea] = useState(false);
@@ -85,7 +93,7 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => () => clearTimeout(keyTimer.current), []);
 
-  const scene = doc.scenes[controller.sceneIndex];
+  const scene = displayDoc.scenes[controller.sceneIndex];
   const choices = selectable(scene);
   const active = scene && selection?.sceneId === scene.id ? choices.find((e) => e.id === selection.elementId) : undefined;
   const select = (id: string | undefined) => {
@@ -203,6 +211,11 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
 
   const width = stageWidth(zoom, { width: docW, height: docH }, areaSize);
   const zoomOptions = ZOOM_STEPS.map((id) => ({ id, label: id === 'fit' ? t('studio.preview.zoomFit') : `${id}%` }));
+  const aspectOptions = ASPECTS.map((id) => ({ id, label: id }));
+  const onAspectChange = (k: string | null) => {
+    const next = ASPECTS.find((a) => a === k);
+    setViewAspect(next === doc.settings.aspect ? undefined : next);
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -225,7 +238,14 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
           className="relative m-auto shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ui-canvas"
           style={{ width }}
         >
-          <PreviewStage controller={controller} doc={doc} initialWidth={width} showSafeArea={safeArea} />
+          <PreviewStage
+            controller={controller}
+            doc={displayDoc}
+            initialWidth={width}
+            showSafeArea={safeArea}
+            {...(voiceLevel ? { voiceLevel } : {})}
+            {...(assetUrl ? { assetUrl } : {})}
+          />
           {empty ? null : (
             <CanvasOverlay
               stageRef={stage}
@@ -279,6 +299,13 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
         <p role="status" className="sr-only">
           {announcement}
         </p>
+        <Select
+          label={t('studio.preview.viewAs')}
+          placeholder={t('studio.preview.viewAs')}
+          options={aspectOptions}
+          selectedKey={activeAspect}
+          onSelectionChange={onAspectChange}
+        />
         <Select
           label={t('studio.preview.zoom')}
           placeholder={t('studio.preview.zoom')}

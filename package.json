@@ -21,7 +21,8 @@
     "tokens:check": "pnpm --filter @gerak/tools tokens:check",
     "i18n:check": "pnpm --filter @gerak/tools i18n:check",
     "themes:previews": "pnpm --filter @gerak/tools themes:previews",
-    "test:visual": "playwright test -c playwright.visual.config.ts"
+    "test:visual": "playwright test -c playwright.visual.config.ts",
+    "eval:ai": "pnpm --filter @gerak/desktop exec node ../../tools/eval-ai.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

@@ -1,4 +1,5 @@
-import { shell } from 'electron';
+import { dialog, shell } from 'electron';
+import { readFile } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
 import { database } from '../db/db.ipc';
 import { projects } from '../db/schema';
@@ -6,9 +7,12 @@ import { handle } from '../ipc/router';
 import { logger } from '../logging/logger';
 import { registerAssetRoot, unregisterAssetRoot } from '../protocol/assetRoots';
 import { settings } from '../settings/settings.ipc';
+import { dialogParent } from '../windows/appWindows';
 import { createProjectService, type ProjectService } from './projectService';
+import { createTemplateService, type TemplateService } from './templateService';
 
 let service: ProjectService | undefined;
+let templatesSvc: TemplateService | undefined;
 
 export function projectService(): ProjectService {
   if (!service) throw new Error('initProjects() belum dipanggil');
@@ -24,6 +28,18 @@ export function initProjects(): ProjectService {
     unregisterAssetRoot,
     copySuffix: () => (settings().get().locale === 'en' ? 'copy' : 'salinan'),
     log: logger,
+  });
+  templatesSvc = createTemplateService({
+    db: database().db,
+    projects: service,
+    projectsDir: () => settings().get().projectsDir,
+    pickGerakFile: async () => {
+      const parent = dialogParent();
+      const opts = { filters: [{ name: 'Gerak Archive', extensions: ['gerak', 'zip'] }], properties: ['openFile'] as Array<'openFile'> };
+      const res = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+      if (res.canceled || res.filePaths.length === 0) return undefined;
+      return new Uint8Array(await readFile(res.filePaths[0]!));
+    },
   });
   service.registerRoots();
   // DB baru (hilang/rusak) → bangun ulang indeks dari folder proyek (ADR-004). Dijalankan di latar: tidak menahan start.
@@ -46,4 +62,13 @@ export function registerProjectHandlers(): void {
   handle('project:duplicate', ({ id }) => projectService().duplicate(id));
   handle('project:rescan', () => projectService().rebuildIndex());
   handle('project:delete', ({ id }) => projectService().delete(id));
+  handle('project:listSnapshots', ({ id }) => projectService().listSnapshots(id));
+  handle('project:createSnapshot', ({ id, label, doc }) => projectService().createSnapshot(id, { ...(label !== undefined ? { label } : {}), ...(doc !== undefined ? { doc } : {}) }));
+  handle('project:restoreSnapshot', ({ id, snapshotId }) => projectService().restoreSnapshot(id, snapshotId));
+  handle('template:list', () => templatesSvc!.list());
+  handle('template:saveFromProject', ({ projectId, name }) => templatesSvc!.saveFromProject(projectId, name));
+  handle('template:createProject', ({ templateId, title }) => templatesSvc!.createProject(templateId, title));
+  handle('template:delete', ({ templateId }) => templatesSvc!.delete(templateId));
+  handle('template:exportGerak', ({ projectId }) => templatesSvc!.exportGerak(projectId));
+  handle('template:importGerak', (req) => templatesSvc!.importGerak(req));
 }

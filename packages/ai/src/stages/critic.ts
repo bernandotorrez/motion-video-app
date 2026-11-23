@@ -7,7 +7,7 @@ import {
   type ValidationContext,
 } from '@gerak/scene-spec';
 import { autoFixDocument } from '../lint/autofix';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { promptThemeOf } from '../pipeline';
 import { buildCriticPrompt } from '../prompts/build';
 import type { PromptTheme } from '../prompts/types';
@@ -112,6 +112,7 @@ export interface RunCriticResult {
   project: ProjectDocumentData;
   results: CriticSceneResult[];
   usage: Usage;
+  skippedReason?: string | undefined;
 }
 
 const clampScore = (n: number) => Math.min(5, Math.max(1, Number.isFinite(n) ? n : 1));
@@ -181,7 +182,8 @@ export function criticRequest(input: EvaluateSceneInput): StructuredRequest<Crit
 
 /** Memanggil model multimodal sekali untuk menilai 3 keyframe adegan. */
 export async function evaluateScene(provider: LLMProvider, input: EvaluateSceneInput, signal?: AbortSignal): Promise<EvaluateSceneResult> {
-  const res = await provider.structured(criticRequest(input), signal);
+  const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').scene;
+  const res = await provider.structured(criticRequest({ ...input, model }), signal);
   if (res.stopReason === 'refusal') throw new AIError('REFUSAL', 'Model menolak mengevaluasi adegan ini.');
   const parsed = CriticOutput.safeParse(res.data);
   if (!parsed.success) throw new AIError('INVALID_OUTPUT', 'Format keluaran CRITIC tidak sesuai skema.');
@@ -348,6 +350,9 @@ export async function runCritic(
   let usage: Usage = { input: 0, output: 0 };
   if (input.criticMode === 'off' || doc.scenes.length === 0) {
     return { project: doc, results: [], usage };
+  }
+  if (provider.capabilities?.vision === false) {
+    return { project: doc, results: [], usage, skippedReason: 'ai.degradation.vision' };
   }
 
   const allIds = input.sceneIds ? input.sceneIds.filter((id) => doc.scenes.some((s) => s.id === id)) : doc.scenes.map((s) => s.id);

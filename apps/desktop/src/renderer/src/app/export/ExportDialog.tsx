@@ -1,6 +1,6 @@
-import { AppError, RenderEstimate, type RenderEstimateData } from '@gerak/ipc-contract';
-import type { ProjectDocumentData } from '@gerak/scene-spec';
-import { Button, Dialog, RadioGroup, Switch } from '@gerak/ui';
+import { AppError, EXPORT_FORMATS, RenderEstimate, type ExportFormat, type RenderEstimateData } from '@gerak/ipc-contract';
+import { ASPECTS, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
+import { Button, Dialog, RadioGroup, Select, Switch } from '@gerak/ui';
 import { useEffect, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -33,12 +33,16 @@ function approxTime(sec: number, t: TFunction): string {
 export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDialogProps) {
   const { t } = useTranslation();
   const [preset, setPreset] = useState<ExportPreset>(DEFAULT_PRESET);
+  const [format, setFormat] = useState<ExportFormat>('mp4');
+  const [extraAspects, setExtraAspects] = useState<VideoAspect[]>([]);
+  const [hardwareAccel, setHardwareAccel] = useState(false);
   const [estimate, setEstimate] = useState<RenderEstimateData | undefined>();
   const [estimateFailed, setEstimateFailed] = useState(false);
   const [location, setLocation] = useState<{ token: string; fileName: string; folder: string } | undefined>();
   const [resume, setResume] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [extraStatus, setExtraStatus] = useState<string | undefined>();
 
   const hasScenes = doc.scenes.length > 0;
   const scenesKey = doc.scenes.map((s) => `${s.id}:${s.durationInFrames}`).join('|');
@@ -78,7 +82,15 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
     setStarting(true);
     setError(undefined);
     try {
-      const { jobId } = await invoke('render:start', { projectId, preset, ...(location ? { outputToken: location.token } : {}), ...(resumable && resume ? { resume: true } : {}) });
+      const { jobId } = await invoke('render:start', {
+        projectId,
+        preset,
+        ...(format !== 'mp4' ? { format } : {}),
+        ...(extraAspects.length > 0 ? { aspects: [doc.settings.aspect, ...extraAspects] } : {}),
+        ...(hardwareAccel ? { hardwareAccel: true } : {}),
+        ...(location ? { outputToken: location.token } : {}),
+        ...(resumable && resume ? { resume: true } : {}),
+      });
       renderQueue.add({ jobId, projectId, title: doc.meta.title, preset, outputToken: location?.token });
       close();
     } catch (e) {
@@ -90,6 +102,32 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
 
   const onPresetChange = (v: string) => setPreset(PRESETS.find((p) => p === v) ?? DEFAULT_PRESET);
   const presetOptions = PRESETS.map((value) => ({ value, label: t(`export.presets.${value}.label`), description: t(`export.presets.${value}.description`) }));
+  const formatOptions = EXPORT_FORMATS.map((id) => ({ id, label: t(`export.formats.${id}`) }));
+  const onFormatChange = (k: string | null) => {
+    const found = EXPORT_FORMATS.find((f) => f === k);
+    if (found) setFormat(found);
+  };
+  const otherAspects = ASPECTS.filter((a) => a !== doc.settings.aspect);
+  const toggleAspect = (aspect: VideoAspect) => () =>
+    setExtraAspects((cur) => (cur.includes(aspect) ? cur.filter((a) => a !== aspect) : [...cur, aspect]));
+  const onExportCaptions = (subFmt: 'srt' | 'vtt') => async () => {
+    try {
+      const res = await invoke('render:exportCaptions', { projectId, format: subFmt });
+      setExtraStatus(t('export.captionsSaved', { format: subFmt.toUpperCase(), path: res.path }));
+    } catch {
+      setExtraStatus(t('export.captionsFailed'));
+    }
+  };
+  const onExportSrt = onExportCaptions('srt');
+  const onExportVtt = onExportCaptions('vtt');
+  const onGenerateCovers = async () => {
+    try {
+      const res = await invoke('thumbs:generateCovers', { projectId, doc });
+      setExtraStatus(t('export.coversSaved', { landscape: res.landscapePath, portrait: res.portraitPath }));
+    } catch {
+      setExtraStatus(t('export.coversFailed'));
+    }
+  };
   const summary = estimate
     ? t('export.summary', { width: estimate.width, height: estimate.height, fps: estimate.fps, duration: formatDuration(estimate.durationSec), size: estimate.approxMB.toFixed(1).replace('.', ','), time: approxTime(estimate.approxSeconds, t) })
     : undefined;
@@ -99,6 +137,47 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
       {(close) => (
         <div className="flex flex-col gap-5">
           <RadioGroup label={t('export.quality')} value={preset} onChange={onPresetChange} options={presetOptions} />
+          <Select label={t('export.format')} placeholder={t('export.format')} options={formatOptions} selectedKey={format} onSelectionChange={onFormatChange} />
+          {otherAspects.length > 0 ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-label font-semibold text-ui-ink">{t('export.multiAspect')}</legend>
+              <div className="flex flex-wrap gap-3">
+                {otherAspects.map((aspect) => (
+                  <label key={aspect} className="inline-flex cursor-pointer items-center gap-2 text-body text-ui-ink">
+                    <input
+                      type="checkbox"
+                      checked={extraAspects.includes(aspect)}
+                      onChange={toggleAspect(aspect)}
+                      className="h-4 w-4 accent-ui-accent"
+                    />
+                    <span>{aspect}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <Switch isSelected={hardwareAccel} onChange={setHardwareAccel}>
+            {t('export.hardwareAccel')}
+          </Switch>
+          <div role="group" aria-label={t('export.extras')} className="flex flex-col gap-2">
+            <p className="text-label font-semibold text-ui-ink">{t('export.extras')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" isDisabled={!hasScenes} onPress={() => void onExportSrt()}>
+                {t('export.downloadSrt')}
+              </Button>
+              <Button variant="secondary" size="sm" isDisabled={!hasScenes} onPress={() => void onExportVtt()}>
+                {t('export.downloadVtt')}
+              </Button>
+              <Button variant="secondary" size="sm" isDisabled={!hasScenes} onPress={() => void onGenerateCovers()}>
+                {t('export.generateCovers')}
+              </Button>
+            </div>
+            {extraStatus ? (
+              <p role="status" aria-live="polite" className="break-all text-caption text-ui-ink-2">
+                {extraStatus}
+              </p>
+            ) : null}
+          </div>
           <div className="flex flex-col gap-1" aria-live="polite">
             <p className="text-label font-semibold text-ui-ink">{t('export.summaryTitle')}</p>
             {!hasScenes ? <p className="text-body text-ui-danger">{t('export.noScenes')}</p> : summary ? <p className="text-body text-ui-ink">{summary}</p> : estimateFailed ? <p className="text-body text-ui-ink-2">{t('export.estimateFailed')}</p> : <p className="text-body text-ui-ink-2">{t('export.estimating')}</p>}

@@ -11,7 +11,7 @@ const TEXT_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bsk-[A-Za-z0-9_-]{16,}/g, MASK], // gaya OpenAI / gateway kompatibel
   [/\bAIza[0-9A-Za-z_-]{20,}/g, MASK], // Google
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${MASK}`],
-  [/\b(authorization|x-api-key|xi-api-key|api[-_]?key)(["']?\s*[:=]\s*["']?)[^\s"',;}]+/gi, `$1$2${MASK}`],
+  [/\b(authorization|x-api-key|x-goog-api-key|xi-api-key|api[-_]?key)(["']?\s*[:=]\s*["']?)[^\s"',;}]+/gi, `$1$2${MASK}`],
 ];
 
 /** Nama properti yang nilainya tidak boleh masuk log sama sekali. */

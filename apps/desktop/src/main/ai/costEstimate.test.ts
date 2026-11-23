@@ -1,4 +1,4 @@
-import { CLAUDE_MODELS } from '@gerak/ai';
+import { CLAUDE_MODELS, GEMINI_MODELS } from '@gerak/ai';
 import { CostEstimateData, Settings } from '@gerak/ipc-contract';
 import { describe, expect, it } from 'vitest';
 import { estimateForSettings } from './costEstimate';
@@ -57,9 +57,12 @@ describe('estimateForSettings', () => {
     expect(e.tokens.output).toBeGreaterThan(0);
   });
 
-  it('Google (tabel harga menyusul di T-051): tidak ditagih dengan harga Claude', () => {
+  it('Google memakai model Gemini dan tabel harga Gemini (T-051)', () => {
     const e = estimateForSettings(input, settingsWith({ provider: 'google' }));
-    expect(e.usd).toBeUndefined();
+    expect(e.stages[0]?.model).toBe(GEMINI_MODELS.flash);
+    expect(e.stages[1]?.model).toBe(GEMINI_MODELS.pro);
+    expect(e.usd).toBeDefined();
+    expect(e.usd!.expected).toBeGreaterThan(0);
   });
 
   it('konkurensi dari settings dipakai untuk perkiraan waktu', () => {

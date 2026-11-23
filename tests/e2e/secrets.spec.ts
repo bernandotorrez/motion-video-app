@@ -41,12 +41,16 @@ test('tidak ada respons channel mana pun, maupun log/settings, yang memuat key',
   for (const f of files) expect(readFileSync(join(ctx.userData, f), 'utf8')).not.toContain('RAHASIA');
 });
 
-test('secrets:test tanpa adapter penyedia memberi alasan yang jelas (tanpa membocorkan key)', async () => {
-  // elevenlabs belum punya adapter. (anthropic sudah punya dan akan memanggil API nyata: tidak dipakai di E2E.)
+test('secrets:test memvalidasi key dan profil tidak ditemukan memberi alasan jelas (tanpa membocorkan key)', async () => {
   await ctx.page.evaluate((k) => window.gerak.invoke('secrets:set', { ref: 'elevenlabs', key: k }), KEY);
   const r = await ctx.page.evaluate(() => window.gerak.invoke('secrets:test', { ref: 'elevenlabs' }));
-  expect(r).toEqual({ ok: true, data: { ok: false, reason: 'error.secrets.noTester' } });
+  expect(r).toEqual({ ok: true, data: { ok: false, reason: 'error.secrets.invalidKey' } });
   await ctx.page.evaluate(() => window.gerak.invoke('secrets:delete', { ref: 'elevenlabs' }));
+
+  await ctx.page.evaluate((k) => window.gerak.invoke('secrets:set', { ref: 'profile:missing', key: k }), KEY);
+  const p = await ctx.page.evaluate(() => window.gerak.invoke('secrets:test', { ref: 'profile:missing' }));
+  expect(p).toEqual({ ok: true, data: { ok: false, reason: 'error.ai.profileMissing' } });
+  await ctx.page.evaluate(() => window.gerak.invoke('secrets:delete', { ref: 'profile:missing' }));
 });
 
 test('secrets:test untuk key yang belum ada → AUTH_INVALID; key pendek ditolak validasi', async () => {

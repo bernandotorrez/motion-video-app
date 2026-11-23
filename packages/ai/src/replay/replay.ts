@@ -57,10 +57,29 @@ export function requestHash(method: string, url: string, body: unknown, variant 
  * Varian dari key uji: `replay-<varian>-…` memilih fixture berbeda untuk permintaan yang identik
  * (mis. `replay-invalid-123` → respons 401). Key sungguhan dan `replay-valid-…` = varian `default`.
  */
+export function variantFromHeaders(headers: Headers): string {
+  const candidates = [
+    headers.get('authorization'),
+    headers.get('x-goog-api-key'),
+    headers.get('x-api-key'),
+    headers.get('xi-api-key'),
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    const stripped = raw.replace(/^Bearer\s+/i, '');
+    const m = /^replay-([a-z0-9]+)-/i.exec(stripped);
+    if (m) {
+      const variant = m[1]!.toLowerCase();
+      return variant === 'valid' ? 'default' : variant;
+    }
+  }
+  return 'default';
+}
+
 export function variantFromAuthorization(authorization: string | null): string {
-  const m = /^Bearer replay-([a-z0-9]+)-/i.exec(authorization ?? '');
-  const variant = m ? m[1]!.toLowerCase() : 'default';
-  return variant === 'valid' ? 'default' : variant;
+  const h = new Headers();
+  if (authorization) h.set('authorization', authorization);
+  return variantFromHeaders(h);
 }
 
 export interface Fixture {
@@ -78,7 +97,7 @@ export interface Fixture {
 /** Header respons yang aman dan berguna untuk diputar ulang. */
 const KEEP_HEADERS = ['content-type', 'retry-after', 'retry-after-ms', 'request-id'];
 
-const SECRET = /sk-ant-[A-Za-z0-9_-]{4,}|sk-or-[A-Za-z0-9_-]{4,}|\bsk-[A-Za-z0-9_-]{16,}|\bAIza[0-9A-Za-z_-]{20,}|\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/;
+const SECRET = /sk-ant-[A-Za-z0-9_-]{4,}|sk-or-[A-Za-z0-9_-]{4,}|\bsk-[A-Za-z0-9_-]{16,}|\bAIza[0-9A-Za-z_-]{20,}|\b(x-goog-api-key|x-api-key|xi-api-key):\s*[A-Za-z0-9._~+/=-]{8,}|\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i;
 
 export interface AIFetchOptions {
   mode: AIMode;
@@ -137,7 +156,7 @@ export function createAIFetch(options: AIFetchOptions): typeof fetch {
     const method = (init?.method ?? 'GET').toUpperCase();
     const provider = options.provider ?? providerFromHost(url);
     const headers = new Headers(init?.headers);
-    const variant = variantFromAuthorization(headers.get('authorization'));
+    const variant = variantFromHeaders(headers);
     const body = await readBody(init);
     const hash = requestHash(method, url, body, variant);
     const path = fixturePath(options, provider, hash, variant);

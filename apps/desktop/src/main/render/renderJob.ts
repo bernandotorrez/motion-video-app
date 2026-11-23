@@ -3,7 +3,8 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AppError } from '@gerak/ipc-contract';
 import { totalFrames, type ProjectDocumentData } from '@gerak/scene-spec';
-import { concatArgs, concatList, encodeArgs, type FfmpegProcess } from './ffmpeg';
+import { concatArgs, concatList, encodeArgs, type FfmpegProcess, type HardwareEncoder } from './ffmpeg';
+import { buildAudioMixArgs, resolveAudioInputs } from './audioMix';
 import { averageBgraBuffers, buildMotionBlurTimeline, subFrameSamples } from './motionBlur';
 import { chunkFramesFor, etaSeconds, outputSize, planChunks, type Chunk, type RenderPreset } from './renderPlan';
 
@@ -39,12 +40,14 @@ export interface RenderJobOptions {
   workers: number;
   /** Folder kerja (potongan, manifest). Dihapus saat selesai atau dibatalkan; ditinggalkan bila gagal agar bisa dilanjutkan. */
   workDir: string;
+  /** Folder proyek untuk melacak berkas audio (voiceover, musik, SFX). */
+  projectDir?: string | undefined;
   /** Berkas MP4 akhir; ditulis ke `<out>.part` lalu di-rename (tak pernah ada berkas setengah jadi di nama akhir). */
   out: string;
   signal?: AbortSignal | undefined;
   /** Lanjutkan dari manifest yang cocok (potongan selesai dilewati). */
   resume?: boolean | undefined;
-  hardware?: 'h264_videotoolbox' | 'h264_mf' | undefined;
+  hardware?: HardwareEncoder | undefined;
   chunkFrames?: number | undefined;
   onProgress?: ((p: RenderProgress) => void) | undefined;
 }
@@ -157,9 +160,9 @@ export async function runRenderJob(deps: RenderJobDeps, options: RenderJobOption
     });
   };
 
-  async function renderChunk(win: RenderWindowLike, chunk: Chunk): Promise<void> {
+  async function encodeChunkWith(win: RenderWindowLike, chunk: Chunk, hardware: HardwareEncoder | undefined): Promise<void> {
     const part = `${chunkFile(workDir, chunk.index)}.part`;
-    const enc = deps.spawnEncoder(encodeArgs({ width: size.width, height: size.height, fps, preset, out: part, hardware: options.hardware }));
+    const enc = deps.spawnEncoder(encodeArgs({ width: size.width, height: size.height, fps, preset, out: part, hardware }));
     encoders.add(enc);
     try {
       for (let f = chunk.start; f < chunk.end; f += 1) {
@@ -188,6 +191,25 @@ export async function runRenderJob(deps: RenderJobDeps, options: RenderJobOption
       enc.kill();
     }
     await rename(part, chunkFile(workDir, chunk.index));
+  }
+
+  let activeHardware: HardwareEncoder | undefined = options.hardware;
+
+  async function renderChunk(win: RenderWindowLike, chunk: Chunk): Promise<void> {
+    const startDone = framesDone;
+    try {
+      await encodeChunkWith(win, chunk, activeHardware);
+    } catch (e) {
+      if (activeHardware && !(e instanceof AppError && e.code === 'CANCELLED')) {
+        // Fallback otomatis dari encoder hardware ke libx264 tanpa error bagi pengguna (T-095).
+        activeHardware = undefined;
+        framesDone = startDone;
+        await rm(`${chunkFile(workDir, chunk.index)}.part`, { force: true });
+        await encodeChunkWith(win, chunk, undefined);
+      } else {
+        throw e;
+      }
+    }
     completed.add(chunk.index);
     await saveManifest();
     report();
@@ -236,7 +258,15 @@ export async function runRenderJob(deps: RenderJobDeps, options: RenderJobOption
       await writeFile(list, concatList(files));
       await deps.runFfmpeg(concatArgs(list, partOut));
     }
-    await rename(partOut, out);
+    const audioInputs = options.projectDir ? resolveAudioInputs(doc, options.projectDir) : [];
+    if (audioInputs.length > 0) {
+      const muxPart = `${out}.mux.mp4`;
+      await deps.runFfmpeg(buildAudioMixArgs({ videoIn: partOut, out: muxPart, doc, inputs: audioInputs }));
+      await rm(partOut, { force: true });
+      await rename(muxPart, out);
+    } else {
+      await rename(partOut, out);
+    }
     await manifestChain;
     await rm(workDir, { recursive: true, force: true });
     options.onProgress?.({ framesDone: framesTotal, framesTotal, chunksDone: chunks.length, chunksTotal: chunks.length, etaSeconds: 0 });

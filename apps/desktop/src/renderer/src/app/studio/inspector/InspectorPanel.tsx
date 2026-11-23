@@ -7,6 +7,8 @@ import type { PlayerController } from '../../../studio/player';
 import { locate } from '../canvas/elementOps';
 import { trimScene } from '../timeline/sceneOps';
 import { CommitTextField, EasingCurve, NumField, useGestureEdit, type Recipe } from './fields';
+import { DetailEditor } from './DetailEditor';
+import { MotionStyleTab } from './MotionStyleTab';
 import {
   addSceneAmbient, DIRECTIONAL_TRANSITIONS, ENTRY_PRESETS, MAX_AMBIENT_PER_SCENE, RANGES, removeSceneAmbient,
   setAnimation, setCaptionPosition, setCaptionsEnabled, setDurationLocked, setElementTiming, setProjectTitle, setSceneAmbientIntensity,
@@ -27,7 +29,7 @@ export interface InspectorPanelProps {
   onEndGesture: () => void;
 }
 
-type TabKey = 'project' | 'scene' | 'element' | 'style';
+type TabKey = 'project' | 'scene' | 'element' | 'style' | 'motion';
 
 /** Swatch bawaan sementara sampai katalog tema nyata ada (token `$…` belum bisa diresolusi ke warna). */
 const SWATCHES: readonly Swatch[] = [
@@ -107,6 +109,7 @@ export function InspectorPanel({ doc, controller, selection, onEdit, onEndGestur
         <Tab id="scene">{t('studio.inspector.scene')}</Tab>
         <Tab id="element" isDisabled={!found}>{t('studio.inspector.element')}</Tab>
         <Tab id="style" isDisabled={!found}>{t('studio.inspector.style')}</Tab>
+        <Tab id="motion">{t('studio.inspector.motion')}</Tab>
       </TabList>
       <TabPanel id="project">
         <ProjectTab doc={doc} edit={edit} />
@@ -114,6 +117,10 @@ export function InspectorPanel({ doc, controller, selection, onEdit, onEndGestur
       <TabPanel id="scene">{scene ? <SceneTab doc={doc} scene={scene} edit={edit} onEndGesture={onEndGesture} /> : <p className="text-body text-ui-ink-2">{t('studio.inspector.noScene')}</p>}</TabPanel>
       <TabPanel id="element">{scene && found ? <ElementTab scene={scene} el={found} edit={edit} /> : null}</TabPanel>
       <TabPanel id="style">{scene && found ? <StyleTab themeId={doc.settings.themeId} scene={scene} el={found} edit={edit} /> : null}</TabPanel>
+      <TabPanel id="motion">
+        <MotionStyleTab doc={doc} scene={scene} el={found} onEdit={edit} onEndGesture={onEndGesture} />
+        {scene && found ? <DetailEditor sceneId={scene.id} el={found} onEdit={edit} /> : null}
+      </TabPanel>
     </Tabs>
   );
 }

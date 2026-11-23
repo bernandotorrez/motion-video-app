@@ -1,14 +1,33 @@
 import { z } from 'zod';
+import { ASPECTS } from '@gerak/scene-spec';
 import { RENDER_PRESETS } from './settings';
 
-/** Memulai ekspor MP4. `preset` kosong → `settings.render.defaultPreset`. */
+export const EXPORT_FORMATS = ['mp4', 'webm', 'gif', 'png-sequence'] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+/** Memulai ekspor video (MP4/WebM/GIF/PNG sequence) termasuk multi-rasio & GPU opsional (T-165, T-094, T-095). */
 export const RenderRequest = z.strictObject({
   projectId: z.string().min(1),
   preset: z.enum(RENDER_PRESETS).optional(),
+  format: z.enum(EXPORT_FORMATS).optional(),
+  aspect: z.enum(ASPECTS).optional(),
+  aspects: z.array(z.enum(ASPECTS)).min(1).max(4).optional(),
+  hardwareAccel: z.boolean().optional(),
   /** Lokasi simpan dari `render:pickOutput` (token, bukan path: renderer tak pernah menentukan path tulis sendiri). Kosong → folder `renders/` proyek. */
   outputToken: z.string().min(1).max(64).optional(),
   /** Lanjutkan ekspor sebelumnya (potongan yang selesai dilewati) bila dokumen dan preset masih sama. */
   resume: z.boolean().optional(),
+});
+
+export const ExportCaptionsRequest = z.strictObject({
+  projectId: z.string().min(1),
+  format: z.enum(['srt', 'vtt']),
+});
+
+export const ExportCaptionsResult = z.strictObject({
+  path: z.string(),
+  content: z.string(),
+  count: z.number().int().min(0),
 });
 
 /** Perkiraan ukuran/waktu ekspor + sisa ekspor yang bisa dilanjutkan (docs/06 §4.6). Semua angka perkiraan. */

@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { toLLMJsonSchema } from '@gerak/scene-spec';
 import { AIError } from './errors';
+import { isAllowedProviderBaseUrl, noRedirectFetch, sanitizeExtraHeaders } from './http';
 import { parseRetryAfter, withRetry, type RetryOptions } from './retry';
 import type {
   ChatRequest,
@@ -22,6 +23,8 @@ export interface AnthropicProviderOptions {
   apiKey: string;
   /** Default endpoint resmi; proxy/gateway berformat Anthropic memakai adapter yang sama. */
   baseURL?: string;
+  /** Header tambahan tervalidasi allowlist (HTTP-Referer, X-Title). */
+  extraHeaders?: Record<string, string>;
   /** Disuntik untuk tes (mock HTTP). */
   fetch?: typeof fetch;
   timeoutMs?: number;
@@ -38,14 +41,6 @@ const CAPABILITIES: ProviderCapabilities = {
 
 /** Pesan 429 yang sebenarnya batas pengeluaran/kredit: menunggu tidak membantu. */
 const SPEND_CAP = /spend|usage limit|billing|credit|quota/i;
-
-/**
- * Redirect tidak boleh diikuti: key tidak boleh sampai ke host lain (docs/04 §1.4), apa pun header yang dipakai
- * SDK untuk mengirimnya. Respons 3xx menjadi error `BAD_REQUEST`.
- */
-function noRedirectFetch(base: typeof fetch): typeof fetch {
-  return (input, init) => base(input, { ...init, redirect: 'manual' });
-}
 
 export function mapAnthropicError(e: unknown): AIError {
   if (e instanceof AIError) return e;
@@ -103,10 +98,15 @@ export class AnthropicProvider implements LLMProvider {
   private readonly retry: AnthropicProviderOptions['retry'];
 
   constructor(options: AnthropicProviderOptions) {
+    if (options.baseURL && !isAllowedProviderBaseUrl(options.baseURL)) {
+      throw new AIError('BAD_REQUEST', 'baseUrl penyedia tidak aman atau tidak valid');
+    }
+    const defaultHeaders = sanitizeExtraHeaders(options.extraHeaders);
     this.retry = options.retry;
     this.client = new Anthropic({
       apiKey: options.apiKey,
       ...(options.baseURL ? { baseURL: options.baseURL } : {}),
+      ...(Object.keys(defaultHeaders).length > 0 ? { defaultHeaders } : {}),
       fetch: noRedirectFetch(options.fetch ?? globalThis.fetch.bind(globalThis)),
       maxRetries: 0, // percobaan ulang dikendalikan `withRetry` (retry-after, jitter, batas, pembatalan)
       timeout: options.timeoutMs ?? 10 * 60_000,

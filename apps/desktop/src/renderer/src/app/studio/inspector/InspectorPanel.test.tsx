@@ -74,7 +74,7 @@ async function choose(user: ReturnType<typeof userEvent.setup>, field: RegExp | 
 describe('Inspector — tab', () => {
   it('empat tab; Elemen dan Gaya nonaktif tanpa seleksi, awal di Adegan', () => {
     setup();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Proyek', 'Adegan', 'Elemen', 'Gaya']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Proyek', 'Adegan', 'Elemen', 'Gaya', 'Gaya Gerak']);
     expect(tab('Elemen')).toHaveAttribute('aria-disabled', 'true');
     expect(tab('Gaya')).toHaveAttribute('aria-disabled', 'true');
     expect(tab('Adegan')).toHaveAttribute('aria-selected', 'true');

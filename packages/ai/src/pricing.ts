@@ -1,4 +1,4 @@
-import { CLAUDE_MODELS, claudeModelsFor, type QualityMode, type StageModels } from './models';
+import { CLAUDE_MODELS, GEMINI_MODELS, defaultModelsFor, type QualityMode, type StageModels } from './models';
 import type { Usage } from './providers/types';
 
 /**
@@ -25,11 +25,21 @@ const claudePrice = (input: number, output: number, cacheRead: number): ModelPri
   cacheWritePerMTok: input * 1.25,
 });
 
-/** Harga per ID model; kuncinya selalu berasal dari `CLAUDE_MODELS` (ID model hanya ditulis di models.ts). */
+const geminiPrice = (input: number, output: number, cacheRead: number): ModelPrice => ({
+  inputPerMTok: input,
+  outputPerMTok: output,
+  cacheReadPerMTok: cacheRead,
+  cacheWritePerMTok: input,
+});
+
+/** Harga per ID model; kuncinya selalu berasal dari `models.ts` (ID model hanya ditulis di models.ts). */
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   [CLAUDE_MODELS.sonnet]: claudePrice(2, 10, 0.1),
   [CLAUDE_MODELS.haiku]: claudePrice(0.1, 0.5, 0.005),
   [CLAUDE_MODELS.opus]: claudePrice(4, 20, 0.2),
+  [GEMINI_MODELS.pro]: geminiPrice(1.25, 10, 0.3125),
+  [GEMINI_MODELS.flash]: geminiPrice(0.3, 2.5, 0.075),
+  [GEMINI_MODELS.flashLite]: geminiPrice(0.1, 0.4, 0.025),
 };
 
 /** Harga isian pengguna untuk profil kustom (`ProviderCapabilities.pricing`); tanpa cache. */
@@ -104,11 +114,16 @@ const SPEED_FACTOR: Readonly<Record<string, number>> = {
   [CLAUDE_MODELS.haiku]: 0.5,
   [CLAUDE_MODELS.sonnet]: 1,
   [CLAUDE_MODELS.opus]: 1.8,
+  [GEMINI_MODELS.flashLite]: 0.4,
+  [GEMINI_MODELS.flash]: 0.6,
+  [GEMINI_MODELS.pro]: 1.2,
 };
 
 export interface EstimateInput {
   /** Brief mentah pengguna (hanya panjangnya yang dipakai). */
   brief: string;
+  /** Penyedia aktif untuk menentukan tabel model default. */
+  provider?: 'anthropic' | 'google' | 'custom';
   /** Jumlah adegan bila sudah diketahui (mis. setelah storyboard); selain itu diturunkan dari durasi. */
   sceneCount?: number;
   /** Durasi target video (detik). */
@@ -168,7 +183,8 @@ export function resolveSceneCount(input: Pick<EstimateInput, 'sceneCount' | 'dur
 /** Estimasi sebelum generate: brief → (storyboard) → N adegan paralel. Murni dan deterministik. */
 export function estimateGeneration(input: EstimateInput): CostEstimate {
   const a = ESTIMATE_ASSUMPTIONS;
-  const models = { ...claudeModelsFor(input.mode ?? 'balanced'), ...definedOnly(input.models) };
+  const fallbackProvider = input.provider === 'google' ? 'google' : 'anthropic';
+  const models = { ...defaultModelsFor(fallbackProvider, input.mode ?? 'balanced'), ...definedOnly(input.models) };
   const sceneCount = resolveSceneCount(input);
   const briefTokens = estimateTokens(input.brief);
 

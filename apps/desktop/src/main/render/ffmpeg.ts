@@ -50,14 +50,65 @@ export function resolveFfmpeg(options: ResolveOptions): FfmpegPaths | undefined 
 
 export const ffmpegMissing = (): AppError => new AppError('FFMPEG_MISSING', 'error.render.ffmpegMissing');
 
+export type HardwareEncoder = 'h264_videotoolbox' | 'h264_mf' | 'h264_vaapi';
+
 export interface EncodeOptions {
   width: number;
   height: number;
   fps: number;
   preset: RenderPreset;
   out: string;
-  /** Encoder bawaan OS (`h264_videotoolbox` / `h264_mf`) bila tersedia dan diminta; selain itu libx264. */
-  hardware?: 'h264_videotoolbox' | 'h264_mf' | undefined;
+  /** Encoder bawaan OS (`h264_videotoolbox` / `h264_mf` / `h264_vaapi`) bila tersedia; selain itu libx264. */
+  hardware?: HardwareEncoder | undefined;
+}
+
+/** Mendeteksi encoder H.264 hardware terbaik pada OS saat ini lewat daftar encoder `ffmpeg` (T-095). */
+export async function detectHardwareEncoder(ffmpegPath: string, platform: NodeJS.Platform): Promise<HardwareEncoder | undefined> {
+  const candidate: HardwareEncoder | undefined =
+    platform === 'darwin' ? 'h264_videotoolbox' : platform === 'win32' ? 'h264_mf' : platform === 'linux' ? 'h264_vaapi' : undefined;
+  if (!candidate) return undefined;
+  try {
+    const out = await runTool(ffmpegPath, ['-hide_banner', '-encoders']);
+    return out.includes(candidate) ? candidate : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Argumen transcoding MP4 -> WebM (VP9 + Opus/tanpa audio, T-094). */
+export function webmTranscodeArgs(mp4In: string, webmOut: string, hasAudio: boolean): string[] {
+  return [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-i', mp4In,
+    '-c:v', 'libvpx-vp9', '-crf', '30', '-b:v', '0', '-deadline', 'realtime', '-cpu-used', '4',
+    ...(hasAudio ? ['-c:a', 'libopus', '-b:a', '128k'] : ['-an']),
+    '-f', 'webm', webmOut,
+  ];
+}
+
+/** Pass 1 GIF: menghasilkan palet optimal (`palettegen`, T-094). */
+export function gifPaletteArgs(mp4In: string, paletteOut: string, fps = 15, width = 540): string[] {
+  return [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-i', mp4In,
+    '-vf', `fps=${fps},scale=${width}:-1:flags=lanczos,palettegen=stats_mode=diff`,
+    paletteOut,
+  ];
+}
+
+/** Pass 2 GIF: menyandikan GIF dengan `paletteuse` dua lintasan (T-094). */
+export function gifRenderArgs(mp4In: string, paletteIn: string, gifOut: string, fps = 15, width = 540): string[] {
+  return [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-i', mp4In, '-i', paletteIn,
+    '-lavfi', `fps=${fps},scale=${width}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer`,
+    '-f', 'gif', gifOut,
+  ];
+}
+
+/** Argumen mengekspor urutan gambar PNG berurutan per frame (`frame-%05d.png`, T-094). */
+export function pngSequenceArgs(mp4In: string, patternOut: string): string[] {
+  return ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp4In, patternOut];
 }
 
 /** Argumen untuk menyandikan frame mentah BGRA dari stdin menjadi potongan MP4 tanpa audio (docs/02 §7.2). */
@@ -174,4 +225,49 @@ export async function probeVideo(ffprobe: string, file: string): Promise<ProbeRe
   if (!s) throw new Error('Tidak ada aliran video');
   const [n, d] = (s['r_frame_rate'] ?? '0/1').split('/').map(Number);
   return { codec: s['codec_name'] ?? '', pixFmt: s['pix_fmt'] ?? '', width: Number(s['width']), height: Number(s['height']), fps: (n ?? 0) / (d || 1), frames: Number(s['nb_read_frames']), durationSec: Number(s['duration']) };
+}
+
+export interface AudioProbeResult {
+  codec: string;
+  sampleRate: number;
+  channels: number;
+  durationSec: number;
+}
+
+/** Memeriksa stream audio pertama (codec, sample rate, durasi) lewat ffprobe. */
+export async function probeAudio(ffprobe: string, file: string): Promise<AudioProbeResult | undefined> {
+  const out = await runTool(ffprobe, [
+    '-v', 'error', '-select_streams', 'a:0',
+    '-show_entries', 'stream=codec_name,sample_rate,channels,duration:format=duration',
+    '-of', 'json', file,
+  ]);
+  const parsed = JSON.parse(out) as { streams?: Record<string, string>[]; format?: Record<string, string> };
+  const s = parsed.streams?.[0];
+  if (!s) return undefined;
+  const dur = Number(s['duration'] ?? parsed.format?.['duration'] ?? 0);
+  return {
+    codec: s['codec_name'] ?? '',
+    sampleRate: Number(s['sample_rate'] ?? 0),
+    channels: Number(s['channels'] ?? 0),
+    durationSec: Number.isFinite(dur) ? dur : 0,
+  };
+}
+
+/** Mengukur integrated loudness (LUFS) berkas video/audio via filter ffmpeg `ebur128` atau `loudnorm`. */
+export async function measureIntegratedLufs(ffmpeg: string, file: string): Promise<number | undefined> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      ffmpeg,
+      ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+      { maxBuffer: 8 * 1024 * 1024 },
+      (error, _stdout, stderr) => {
+        if (error && !stderr.includes('I:')) {
+          reject(new Error(`${ffmpeg} ebur128 gagal: ${stderr.slice(0, 300)}`));
+          return;
+        }
+        const m = /Integrated loudness:\s*\n\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/i.exec(stderr);
+        resolve(m ? Number(m[1]) : undefined);
+      },
+    );
+  });
 }

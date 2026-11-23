@@ -1,5 +1,6 @@
 export * from './ai';
 export * from './assets';
+export * from './brandKit';
 export * from './bridge';
 export * from './channels';
 export * from './errors';

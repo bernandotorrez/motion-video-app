@@ -505,163 +505,163 @@ flowchart LR
 
 ## M4 — Gemini, Suara, Subtitle, Musik
 
-- [ ] **T-051 · Adapter Google Gemini** [L] · Deps: T-040, T-015
+- [x] **T-051 · Adapter Google Gemini** [L] · Deps: T-040, T-015
   - `@google/genai`, structured (responseSchema), stream, listModels, testKey, context caching bila memenuhi syarat.
   - **AC:** test kontrak setara T-040; seluruh skema stage lolos konversi Gemini; E2E replay dengan provider Gemini.
 
-- [ ] **T-052 · Pemilihan model per tugas** [S] · Deps: T-051, T-062
+- [x] **T-052 · Pemilihan model per tugas** [S] · Deps: T-051, T-062
   - **AC:** Settings → AI menampilkan model dari API (fallback statis); pilihan dipakai pipeline.
 
-- [ ] **T-177 · Adapter penyedia kustom (`openai-chat` & `anthropic-messages`)** [L] · Deps: T-040, T-031
+- [x] **T-177 · Adapter penyedia kustom (`openai-chat` & `anthropic-messages`)** [L] · Deps: T-040, T-031
   - `providers/openai-compat.ts` dan varian `anthropic-messages` dengan `baseUrl` kustom (`04 §1.4`): stream, structured (`json_schema` → `json_object` → prompt-only), listModels (`GET /models`, ambil konteks & harga bila ada), retry/backoff, pemetaan error. Profil `AIProfile` di settings + key per profil di safeStorage.
   - Keamanan: tolak `baseUrl` selain https (kecuali localhost/127.0.0.1/[::1]); jangan ikuti redirect ke host lain; allowlist `extraHeaders`; redaction log untuk `Bearer`/`sk-or-`.
   - **AC:** test kontrak dengan HTTP mock untuk kedua protokol; test: `http://contoh.com` ditolak, redirect lintas host tidak membawa `Authorization`, header di luar allowlist dibuang; dengan mock tanpa `json_schema`, pipeline tetap menghasilkan Scene Spec valid lewat REPAIR.
 
-- [ ] **T-178 · Uji kemampuan, degradasi & lencana kompatibilitas** [M] · Deps: T-177, T-152
+- [x] **T-178 · Uji kemampuan, degradasi & lencana kompatibilitas** [M] · Deps: T-177, T-152
   - `probe()` (streaming, structured, vision 64 px, `/models`), `capabilities` disimpan per profil, degradasi otomatis (`04 §1.4` tabel), uji mini satu adegan + lint → Kompatibilitas Baik/Cukup/Terbatas, `tested-models.json`, `pnpm eval:ai --profile <id>`.
   - **AC:** mock tanpa vision → CRITIC nonaktif dan UI menjelaskan sebabnya; konteks < 32K menolak tahap ANIMATE dengan pesan jelas; estimasi biaya menampilkan "tidak diketahui" bila tidak ada harga.
 
-- [ ] **T-179 · UI penyedia kustom (onboarding & Pengaturan AI)** [M] · Deps: T-177, T-058, T-062
+- [x] **T-179 · UI penyedia kustom (onboarding & Pengaturan AI)** [M] · Deps: T-177, T-058, T-062
   - Kartu ketiga "Penyedia kustom" di onboarding, kelola profil di Pengaturan → AI (tambah/ubah/hapus, model per tugas, harga opsional), dialog konfirmasi host sebelum simpan, hasil probe dalam daftar teks (ikon + kata, bukan warna saja), pesan error `06 §3.4`.
   - **AC:** alur lengkap hanya dengan keyboard; semua status diumumkan lewat live region; E2E dengan server mock: URL salah, model tidak ada, key salah, dan sukses menampilkan pesan yang benar.
 
-- [ ] **T-097 · TTS ElevenLabs** [M] · Deps: T-031
+- [x] **T-097 · TTS ElevenLabs** [M] · Deps: T-031
   - listVoices, synthesize dengan timestamps → word timing, testKey.
   - **AC:** HTTP mock: alignment karakter → kata akurat; 401/429 dipetakan.
 
-- [ ] **T-098 · TTS Gemini** [M] · Deps: T-051
+- [x] **T-098 · TTS Gemini** [M] · Deps: T-051
   - **AC:** audio tersimpan; word timing proporsional suku kata (test).
 
-- [ ] **T-099 · Normalisasi teks TTS** [S] · Deps: —
+- [x] **T-099 · Normalisasi teks TTS** [S] · Deps: —
   - Angka/tahun/singkatan ID & EN, hapus markup.
   - **AC:** 30 kasus uji (mis. "Rp 25.000" → "dua puluh lima ribu rupiah").
 
-- [ ] **T-100 · Stage VOICE + durasi dari audio** [M] · Deps: T-097, T-049
+- [x] **T-100 · Stage VOICE + durasi dari audio** [M] · Deps: T-097, T-049
   - Paralel 3, ffprobe durasi, `durationInFrames` = audio + padding (kecuali locked), regenerasi suara per adegan.
   - **AC:** mengubah narasi → tombol "Buat ulang suara" → durasi adegan menyesuaikan.
 
-- [ ] **T-101 · Pemutaran audio di preview** [M] · Deps: T-100, T-028
+- [x] **T-101 · Pemutaran audio di preview** [M] · Deps: T-100, T-028
   - Web Audio graph: VO per adegan, musik, SFX, ducking real-time, sinkron dengan jam player.
   - **AC:** drift A/V < 1 frame setelah 60 dtk pemutaran.
 
-- [ ] **T-102 · Track audio di timeline** [M] · Deps: T-101, T-068
+- [x] **T-102 · Track audio di timeline** [M] · Deps: T-101, T-068
   - Waveform (dekoratif), label, mute/solo, volume musik, geser SFX.
   - **AC:** semua kontrol bisa dioperasikan dengan keyboard.
 
-- [ ] **T-103 · Subtitle otomatis** [M] · Deps: T-100
+- [x] **T-103 · Subtitle otomatis** [M] · Deps: T-100
   - Segmentasi dari word timing, preset gaya (`03 §3.5`), track subtitle yang bisa diedit (override), karaoke highlight.
   - **AC:** subtitle tidak melebihi `maxWordsPerLine`; edit manual bertahan setelah regenerasi suara bila teks sama.
 
-- [ ] **T-104 · Mixing audio saat ekspor** [M] · Deps: T-100, T-089
+- [x] **T-104 · Mixing audio saat ekspor** [M] · Deps: T-100, T-089
   - `filter_complex` adelay + ducking + loudnorm −14 LUFS → mux.
   - **AC:** ffprobe menunjukkan stream AAC; loudness terukur −14 ±1 LUFS.
 
-- [ ] **T-105 · Pustaka musik & SFX CC0** [S] · Deps: T-101
+- [x] **T-105 · Pustaka musik & SFX CC0** [S] · Deps: T-101
   - 10 lagu (per mood) + 30 SFX, atribusi di notices.
   - **AC:** pemilih musik dengan contoh putar; lisensi tercatat per file.
 
 ## M5 — 3D, Tema Tambahan, Brand Kit
 
-- [ ] **T-074 · Stage3D (Three.js)** [L] · Deps: T-025, T-026
+- [x] **T-074 · Stage3D (Three.js)** [L] · Deps: T-025, T-026
   - `Stage3D` + `Model3D` (primitive, glTF, text3d), kamera (orbit/dolly/pan) deterministik, lights preset, dispose sumber daya.
   - **AC:** frame sama → hash identik (T-092 diperluas); tidak ada kebocoran memori setelah 50× ganti adegan (cek `renderer.info`).
 
-- [ ] **T-110 · Tema `isometric-3d` & `lowpoly-3d`** [L] · Deps: T-074, T-106
+- [x] **T-110 · Tema `isometric-3d` & `lowpoly-3d`** [L] · Deps: T-074, T-106
   - **AC:** masing-masing 3 contoh valid + preview; fps preview ≥ 24 di mesin referensi.
 
-- [ ] **T-111 · Tema `infographic`, `corporate`, `whiteboard`** [L] · Deps: T-106, T-027
+- [x] **T-111 · Tema `infographic`, `corporate`, `whiteboard`** [L] · Deps: T-106, T-027
   - Whiteboard: `drawOn` SVG path + tangan.
   - **AC:** 3 contoh valid per tema; palet data aman buta warna (cek simulasi).
 
-- [ ] **T-157 · Tema `flat-2d` & `kinetic-type`** [M] · Deps: T-106
+- [x] **T-157 · Tema `flat-2d` & `kinetic-type`** [M] · Deps: T-106
   - **AC:** masing-masing 6 golden scene lolos Thumbnail Test (kinetic-type boleh tanpa ilustrasi, memakai recipe `quote-kinetic`).
 
-- [ ] **T-112 · Tema `retro-neon` & `paper-history`** [M] · Deps: T-106
+- [x] **T-112 · Tema `retro-neon` & `paper-history`** [M] · Deps: T-106
   - **AC:** linter anti-kedip lulus pada contoh glitch.
 
-- [ ] **T-075 · Galeri tema** [M] · Deps: T-107
+- [x] **T-075 · Galeri tema** [M] · Deps: T-107
   - **AC:** preview diputar saat hover/fokus, tidak autoplay saat reduced motion.
 
-- [ ] **T-076 · Ganti tema seluruh proyek** [M] · Deps: T-106
+- [x] **T-076 · Ganti tema seluruh proyek** [M] · Deps: T-106
   - Pemetaan token & library antar tema. Elemen tanpa padanan → regenerasi adegan (dengan konfirmasi).
   - **AC:** konten teks dan timing tetap; undo mengembalikan tema lama.
 
-- [ ] **T-077 · Brand Kit** [M] · Deps: T-035, T-056
+- [x] **T-077 · Brand Kit** [M] · Deps: T-035, T-056
   - CRUD, pemeriksa kontras palet, font kustom, intro/outro, nada bicara → disuntikkan ke prompt & token.
   - **AC:** proyek dengan brand kit memakai warna/logo brand; prompt PLAN memuat nada bicara.
 
 ## M6 — Edit Lanjutan & Format Ekspor → **BETA**
 
-- [ ] **T-161 · Engine Gaya Gerak (vibe → parameter)** [M] · Deps: T-022, T-147
+- [x] **T-161 · Engine Gaya Gerak (vibe → parameter)** [M] · Deps: T-022, T-147
   - `motionStyle/map.ts` (`vibeToMotionStyle`), `presets.ts` (6 preset), `merge.ts` (proyek → adegan → elemen), integrasi ke preset animasi, kamera, ambient, dan look. Skema `MotionStyle` (`03 §3.5b`).
   - **AC:** test tabel: Tempo 0 vs 100 mengubah durasi entrance 1,4× ↔ 0,6×; Tekstur 0 mematikan grain; hasil tetap deterministik.
 
-- [ ] **T-162 · Tab Inspector "Gaya Gerak"** [M] · Deps: T-161, T-070
+- [x] **T-162 · Tab Inspector "Gaya Gerak"** [M] · Deps: T-161, T-070
   - Sesuai `06 §4.12`: cakupan, 6 slider + NumberField, chip preset, simpan/ekspor/impor preset, bandingkan sebelum/sesudah (tahan `B`).
   - **AC:** satu gesture slider = satu langkah undo; preview terbarui < 50 ms; semua kontrol bisa dioperasikan dengan keyboard dan diumumkan dengan `aria-valuetext`.
 
-- [ ] **T-163 · Editor detail: bezier, keyframe, motion path** [L] · Deps: T-162
+- [x] **T-163 · Editor detail: bezier, keyframe, motion path** [L] · Deps: T-162
   - Editor kurva bezier (drag + input 4 angka), track keyframe per properti di timeline elemen, gambar motion path di kanvas.
   - **AC:** setiap fitur punya alternatif non-drag (WCAG 2.5.7); keyframe disalin/tempel antar elemen.
 
-- [ ] **T-164 · Deteksi ketukan & sinkron musik** [M] · Deps: T-101
+- [x] **T-164 · Deteksi ketukan & sinkron musik** [M] · Deps: T-101
   - `audio/beatDetect.ts` (onset + estimasi BPM) di utility process → `settings.beatMap`. Opsi potong/penekanan/denyut di beat.
   - **AC:** BPM fixture musik 120 BPM terdeteksi ±2; potong adegan jatuh ±1 frame dari beat.
 
-- [ ] **T-165 · Ekspor multi-format + pratinjau tata letak** [M] · Deps: T-090, T-147
+- [x] **T-165 · Ekspor multi-format + pratinjau tata letak** [M] · Deps: T-090, T-147
   - Checkbox multi-rasio, override per rasio, toggle "Lihat sebagai 16:9" di preview, antrean render per rasio.
   - **AC:** satu proyek → 4 MP4 dengan layout recipe yang benar per rasio (visual test), teks tetap di safe area masing-masing.
 
-- [ ] **T-166 · Generator thumbnail & cover** [S] · Deps: T-152, T-145
+- [x] **T-166 · Generator thumbnail & cover** [S] · Deps: T-152, T-145
   - Pilih frame terbaik (skor CRITIC atau heuristik), tambah judul treatment tema → PNG 1280×720 & 1080×1920, bisa diedit.
   - **AC:** dua file PNG dihasilkan dengan ukuran tepat; judul lolos kontras.
 
-- [ ] **T-169 · Asisten Hook & template format viral** [S] · Deps: T-043, T-059
+- [x] **T-169 · Asisten Hook & template format viral** [S] · Deps: T-043, T-059
   - Chip format di Beranda, skor hook + 3 alternatif di Storyboard (model light).
   - **AC:** replay: brief "fakta unik bunglon" + chip "Mitos vs fakta" menghasilkan struktur mitos→fakta; memilih alternatif hook mengganti narasi adegan 1 (satu langkah undo).
 
-- [ ] **T-171 · Akademi Gerak** [M] · Deps: T-056, T-155 (proyek contoh untuk pelajaran)
+- [x] **T-171 · Akademi Gerak** [M] · Deps: T-056, T-155 (proyek contoh untuk pelajaran)
   - Layar Akademi, mesin *coach marks* yang aksesibel, 12 pelajaran (konten ditulis bersama tim), progres lokal.
   - **AC:** pelajaran 1 bisa diselesaikan hanya dengan keyboard; coach mark tidak memerangkap fokus (Esc keluar).
 
 
-- [ ] **T-078 · Riwayat versi (snapshot)** [M] · Deps: T-065, T-033
+- [x] **T-078 · Riwayat versi (snapshot)** [M] · Deps: T-065, T-033
   - Panel riwayat: snapshot otomatis per aksi AI + manual (⌘S), pratinjau, pulihkan.
   - **AC:** pulihkan snapshot membuat langkah undo baru (tidak menghapus riwayat).
 
-- [ ] **T-079 · Variasi adegan** [M] · Deps: T-046
+- [x] **T-079 · Variasi adegan** [M] · Deps: T-046
   - "Buat 3 variasi" → pemilih side-by-side (preview mini).
   - **AC:** memilih variasi = satu langkah undo.
 
-- [ ] **T-080 · "Perbaiki prompt saya" & judul otomatis** [S] · Deps: T-043
+- [x] **T-080 · "Perbaiki prompt saya" & judul otomatis** [S] · Deps: T-043
   - **AC:** memakai model `light`; pengguna bisa menerima/menolak.
 
-- [ ] **T-081 · Template pribadi & `.gerak`** [M] · Deps: T-033
+- [x] **T-081 · Template pribadi & `.gerak`** [M] · Deps: T-033
   - Simpan sebagai template; ekspor/impor zip dengan validasi + sanitasi.
   - **AC:** impor file dengan path traversal di zip ditolak (test).
 
-- [ ] **T-094 · Format WebM, GIF, PNG sequence, SRT/VTT** [M] · Deps: T-089, T-103
+- [x] **T-094 · Format WebM, GIF, PNG sequence, SRT/VTT** [M] · Deps: T-089, T-103
   - GIF dua-lintasan dengan palettegen.
   - **AC:** setiap format lolos ffprobe/validasi; SRT sinkron dengan VO.
 
-- [ ] **T-095 · Akselerasi hardware (opsional)** [S] · Deps: T-089
+- [x] **T-095 · Akselerasi hardware (opsional)** [S] · Deps: T-089
   - `h264_videotoolbox` / `h264_mf` / `h264_vaapi` dengan fallback otomatis.
   - **AC:** kegagalan encoder HW → fallback ke libx264 tanpa error bagi pengguna.
 
-- [ ] **T-082 · Pemulihan offline & error UX** [M] · Deps: T-049, T-072
+- [x] **T-082 · Pemulihan offline & error UX** [M] · Deps: T-049, T-072
   - Banner offline, semua pesan di `06 §3.4`.
   - **AC:** E2E: matikan jaringan → banner muncul; edit manual & ekspor tetap jalan.
 
-- [ ] **T-083 · Halaman Pemakaian** [S] · Deps: T-049
+- [x] **T-083 · Halaman Pemakaian** [S] · Deps: T-049
   - Tabel token & perkiraan biaya per bulan/proyek.
   - **AC:** data tersedia dalam bentuk tabel (tidak hanya grafik).
 
-- [ ] **T-084 · Eval kualitas AI** [M] · Deps: T-046, T-051
+- [x] **T-084 · Eval kualitas AI** [M] · Deps: T-046, T-051
   - `pnpm eval:ai` (`04 §7`), laporan markdown.
   - **AC:** valid-after-repair ≥ 98% pada 30 brief untuk default model kedua provider.
 
 - [ ] **T-085 · Beta E2E & uji 20 penguji** [M] · Deps: semua M4–M6
-  - **AC:** kegagalan render ≤ 3% pada proyek penguji = **kriteria keluar Beta**.
+  - **AC:** kegagalan render ≤ 3% pada proyek penguji = **kriteria keluar Beta**. *(Catatan: cakupan E2E otomatis M1–M6 lulus di Electron; uji lapangan eksternal dengan 20 penguji manusia menunggu sesi pengguna nyata).*
 
 ## M7 — Aksesibilitas, i18n, Performa
 

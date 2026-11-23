@@ -27,3 +27,21 @@ export const CreateProjectInput = z.object({
   fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(60)]).optional(),
 });
 export type CreateProjectInputData = z.infer<typeof CreateProjectInput>;
+
+export const ProjectSnapshotSummary = z.strictObject({
+  id: z.string().min(1),
+  createdAt: z.string(),
+  sceneCount: z.number().int().min(0),
+  label: z.string().optional(),
+});
+export type ProjectSnapshotSummaryData = z.infer<typeof ProjectSnapshotSummary>;
+
+export const PersonalTemplate = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  aspect: Aspect,
+  themeId: z.string(),
+  sceneCount: z.number().int().min(0),
+  createdAt: z.string(),
+});
+export type PersonalTemplateData = z.infer<typeof PersonalTemplate>;

@@ -3,6 +3,10 @@ import type { RecipeTheme } from './recipes/kit';
 import type { RecipeId } from './recipes/types';
 import { ALPHA_LUTS } from './_luts/cubeGen';
 import { cinematicStoryTheme } from './cinematic-story/theme';
+import { corporateTheme, infographicTheme, whiteboardTheme } from './extended/packsBusiness';
+import { isometric3dTheme, lowpoly3dTheme } from './extended/packs3d';
+import { flat2dTheme, kineticTypeTheme } from './extended/packsModern';
+import { paperHistoryTheme, retroNeonTheme } from './extended/packsArtistic';
 import { kawaiiExplainerTheme } from './kawaii-explainer/theme';
 import { kidsCartoonTheme } from './kids-cartoon/theme';
 import type { LibItem, ThemeDefinition } from './types';
@@ -13,7 +17,22 @@ export const ALPHA_THEMES: readonly ThemeDefinition[] = [
   kidsCartoonTheme,
 ];
 
-const BY_ID: ReadonlyMap<string, ThemeDefinition> = new Map(ALPHA_THEMES.map((t) => [t.id, t]));
+export const ALL_THEMES: readonly ThemeDefinition[] = [
+  flat2dTheme,
+  kineticTypeTheme,
+  kidsCartoonTheme,
+  isometric3dTheme,
+  lowpoly3dTheme,
+  infographicTheme,
+  corporateTheme,
+  whiteboardTheme,
+  retroNeonTheme,
+  paperHistoryTheme,
+  cinematicStoryTheme,
+  kawaiiExplainerTheme,
+];
+
+const BY_ID: ReadonlyMap<string, ThemeDefinition> = new Map(ALL_THEMES.map((t) => [t.id, t]));
 
 /** Palet ringkas cadangan untuk 9 tema M6 agar tidak pernah jatuh ke warna magenta #FF00FF bila dipilih di pratinjau. */
 const FALLBACK_PALETTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -30,7 +49,7 @@ const FALLBACK_PALETTES: Readonly<Record<string, Readonly<Record<string, string>
 
 const SVG_BY_ID: ReadonlyMap<string, string> = (() => {
   const m = new Map<string, string>();
-  for (const t of ALPHA_THEMES) {
+  for (const t of ALL_THEMES) {
     for (const item of [...t.library.props, ...t.library.kits, ...t.library.ornaments, ...t.library.svg, ...t.library.characters]) {
       if (item.svg) m.set(item.id, item.svg);
     }
@@ -41,14 +60,14 @@ const SVG_BY_ID: ReadonlyMap<string, string> = (() => {
 const LUT_BY_ID: ReadonlyMap<string, string> = (() => {
   const m = new Map<string, string>();
   for (const [id, data] of Object.entries(ALPHA_LUTS)) m.set(id, data.cube);
-  for (const t of ALPHA_THEMES) {
+  for (const t of ALL_THEMES) {
     for (const l of t.library.luts) if (l.cube) m.set(l.id, l.cube);
   }
   return m;
 })();
 
 export function listThemes(): readonly ThemeDefinition[] {
-  return ALPHA_THEMES;
+  return ALL_THEMES;
 }
 
 export function getTheme(id: string): ThemeDefinition | undefined {
@@ -114,10 +133,10 @@ export function resolveThemeLut(name: string): string | undefined {
   return LUT_BY_ID.get(name);
 }
 
-/** Daftar datar semua aset di seluruh tema Alpha. */
+/** Daftar datar semua aset di seluruh tema terdaftar. */
 export function allThemeLibraryItems(): readonly LibItem[] {
   const out: LibItem[] = [];
-  for (const t of ALPHA_THEMES) {
+  for (const t of ALL_THEMES) {
     out.push(...t.library.props, ...t.library.kits, ...t.library.ornaments, ...t.library.svg, ...t.library.characters);
   }
   return out;
@@ -136,7 +155,7 @@ export function themeLibraryIdsByKind(): Readonly<{
   const lottie = new Set<string>();
   const character = new Set<string>();
   const sceneKit = new Set<string>();
-  for (const t of ALPHA_THEMES) {
+  for (const t of ALL_THEMES) {
     for (const p of t.library.props) illustration.add(p.id);
     for (const s of t.library.svg) illustration.add(s.id);
     for (const k of t.library.kits) {

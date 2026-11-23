@@ -11,6 +11,9 @@ import { StudioScreen } from './studio/StudioScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { RouteError } from './screens/RouteError';
+import { ThemesScreen } from './themes/ThemesScreen';
+import { BrandKitScreen } from './brandKit/BrandKitScreen';
+import { AcademyScreen } from './academy/AcademyScreen';
 
 /** `handle.titleKey` = kunci i18n judul layar (judul jendela, pengumuman pembaca layar). */
 export interface RouteHandle {
@@ -27,6 +30,9 @@ export function appRoutes({ onboarding = true }: AppRoutesOptions = {}): RouteOb
     const handle: RouteHandle = { titleKey: item.labelKey };
     if (item.path === '/') return { index: true, element: <HomeScreen />, handle };
     if (item.path === '/projects') return { path: 'projects', element: <ProjectsScreen />, handle };
+    if (item.path === '/themes') return { path: 'themes', element: <ThemesScreen />, handle };
+    if (item.path === '/brand-kit') return { path: 'brand-kit', element: <BrandKitScreen />, handle };
+    if (item.path === '/academy') return { path: 'academy', element: <AcademyScreen />, handle };
     if (item.path === '/settings') return { path: 'settings', element: <SettingsScreen />, handle };
     return { path: item.path.slice(1), element: <PlaceholderScreen titleKey={item.labelKey} />, handle };
   });

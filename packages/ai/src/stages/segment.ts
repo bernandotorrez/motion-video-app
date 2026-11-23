@@ -1,6 +1,6 @@
 import { LAYOUT_HINTS } from '@gerak/scene-spec';
 import { z } from 'zod';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildSegmentPrompt, wordsPerSecond, type SegmentPromptInput } from '../prompts/build';
@@ -152,7 +152,8 @@ export async function segment(provider: LLMProvider, input: SegmentInput, signal
   const sentences = splitSentences(input.script, input.language);
   if (sentences.length === 0) throw new AIError('BAD_REQUEST', 'Naskah kosong');
 
-  const result = await provider.structured(segmentRequest(input, sentences), signal);
+  const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').plan;
+  const result = await provider.structured(segmentRequest({ ...input, model }, sentences), signal);
   if (result.stopReason === 'max_tokens') throw new AIError('OUTPUT_TRUNCATED', 'Pemecahan naskah terpotong');
   const parsed = SegmentOutput.safeParse(result.data);
   if (!parsed.success) {

@@ -1,4 +1,4 @@
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildRegenPrompt, wordsPerSecond, type RegenPromptInput } from '../prompts/build';
@@ -41,7 +41,8 @@ export function regenerateRequest(input: RegenerateInput): StructuredRequest<Sto
 export async function regenerateScene(provider: LLMProvider, input: RegenerateInput, signal?: AbortSignal): Promise<RegenerateResult> {
   const current = input.scenes[input.index];
   if (!current) throw new AIError('BAD_REQUEST', 'Adegan yang akan ditulis ulang tidak ada');
-  const result = await provider.structured(regenerateRequest(input), signal);
+  const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').plan;
+  const result = await provider.structured(regenerateRequest({ ...input, model }), signal);
   if (result.stopReason === 'max_tokens') throw new AIError('OUTPUT_TRUNCATED', 'Adegan terpotong sebelum selesai');
   const parsed = StoryboardSceneDraft.safeParse(result.data);
   if (!parsed.success) {

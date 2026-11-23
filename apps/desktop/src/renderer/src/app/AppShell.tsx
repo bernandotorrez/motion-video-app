@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useLocation, useMatches } from 'react-router';
 import { NAV_ITEMS, type NavItem } from './navItems';
 import type { RouteHandle } from './routes';
+import { OfflineBanner } from './OfflineBanner';
 import { RenderQueuePanel } from './export/RenderQueuePanel';
 import { uiStore, useUiState } from './uiStore';
 
@@ -97,6 +98,7 @@ export function AppShell() {
         <p className="font-display text-h3 text-ui-ink">{t('app.title')}</p>
         <div id="shell-status" className="text-caption text-ui-ink-2" />
       </header>
+      <OfflineBanner />
       <div className="flex min-h-0 flex-1">
         <nav aria-label={t('nav.primary')} className={`flex shrink-0 flex-col justify-between gap-4 border-r-2 border-ui-line bg-ui-surface p-3 ${railCollapsed ? 'w-[76px]' : 'w-56'}`}>
           <ul className="flex flex-col gap-1">

@@ -1,14 +1,19 @@
 import { Button, IllustratedTile, LobbyBackdrop, Mascot, RadioGroup, Switch, TextField } from '@gerak/ui';
+import { Settings, type SecretsBackendData, type SettingsData, type SettingsPatchData } from '@gerak/ipc-contract';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import type { SecretsBackendData } from '@gerak/ipc-contract';
 import { invoke } from '../../lib/api';
-import { connectClaude } from '../connectClaude';
+import { connectSecret } from '../connectClaude';
 import { EXTERNAL_LINKS } from '../externalLinks';
+import { CustomProfilePanel } from '../settings/CustomProfilePanel';
+import { VoiceSection } from '../settings/VoiceSection';
 import { StepFrame } from './StepFrame';
 
 const CLAUDE = 'anthropic';
+const GEMINI = 'google';
+const CUSTOM = 'custom';
+type ProviderChoice = typeof CLAUDE | typeof GEMINI | typeof CUSTOM;
 const INDONESIAN = 'id';
 const ENGLISH = 'en';
 const TILE_KEY = 'key' as const;
@@ -20,6 +25,8 @@ export function OnboardingScreen() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [provider, setProvider] = useState<ProviderChoice>(CLAUDE);
+  const [draftSettings, setDraftSettings] = useState<SettingsData>(() => Settings.parse({}));
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [test, setTest] = useState<Test>({ kind: 'idle' });
@@ -39,13 +46,21 @@ export function OnboardingScreen() {
     };
   }, []);
 
+  async function savePatch(patch: SettingsPatchData) {
+    const next = await invoke('settings:set', patch);
+    setDraftSettings(next);
+  }
+
   async function testAndSave() {
-    if (test.kind === 'testing') return;
+    if (test.kind === 'testing' || provider === CUSTOM) return;
     if (apiKey.trim().length === 0) return setTest({ kind: 'error', message: t('onboarding.connect.needKey') });
     setTest({ kind: 'testing' });
-    const result = await connectClaude(apiKey, backend === 'basic-text' && acceptInsecure);
+    const result = await connectSecret(provider, apiKey, backend === 'basic-text' && acceptInsecure);
     if (result.ok) {
       setApiKey(''); // key tidak perlu bertahan di memori UI setelah tersimpan
+      if (provider !== CLAUDE) {
+        await savePatch({ ai: { provider } }).catch(() => undefined);
+      }
       return setTest({ kind: 'ok' });
     }
     setTest({ kind: 'error', message: t(result.messageKey) });
@@ -79,8 +94,8 @@ export function OnboardingScreen() {
 
   const providerOptions = [
     { value: CLAUDE, label: t('onboarding.connect.claude'), description: t('onboarding.connect.claudeDesc') },
-    { value: 'google', label: t('onboarding.connect.gemini'), description: t('onboarding.connect.soon'), isDisabled: true },
-    { value: 'custom', label: t('onboarding.connect.custom'), description: t('onboarding.connect.soon'), isDisabled: true },
+    { value: GEMINI, label: t('onboarding.connect.gemini'), description: t('onboarding.connect.geminiDesc') },
+    { value: CUSTOM, label: t('onboarding.connect.custom'), description: t('onboarding.connect.customDesc') },
   ];
 
   let content;
@@ -98,8 +113,30 @@ export function OnboardingScreen() {
       </StepFrame>
     );
   } else if (step === 2) {
-    const connected = test.kind === 'ok';
+    const customReady = provider === CUSTOM && draftSettings.ai.profiles.length > 0;
+    const connected = test.kind === 'ok' || customReady;
     const blocked = backend === 'unavailable' || (backend === 'basic-text' && !acceptInsecure);
+    const keyLabel = provider === GEMINI ? t('onboarding.connect.geminiKeyLabel') : t('onboarding.connect.keyLabel');
+    const keyDesc = provider === GEMINI ? t('onboarding.connect.geminiKeyDesc') : t('onboarding.connect.keyDesc');
+    const privacyText = provider === GEMINI ? t('onboarding.connect.geminiPrivacy') : t('onboarding.connect.privacy');
+    const docsHref = provider === GEMINI ? EXTERNAL_LINKS.googleKeys : EXTERNAL_LINKS.anthropicKeys;
+    const connectedText =
+      provider === CUSTOM
+        ? t('onboarding.connect.customReady')
+        : provider === GEMINI
+          ? t('onboarding.connect.geminiConnected')
+          : t('onboarding.connect.connected');
+
+    const handleProviderChange = (v: string) => {
+      if (v === CLAUDE || v === GEMINI || v === CUSTOM) {
+        setProvider(v);
+        setApiKey('');
+        setTest({ kind: 'idle' });
+      }
+    };
+    const handleProfileSaved = () => setTest({ kind: 'ok' });
+    const acceptInsecureCustom = backend === 'basic-text' && acceptInsecure;
+
     content = (
       <StepFrame
         step={2}
@@ -112,6 +149,8 @@ export function OnboardingScreen() {
               <Button type="submit" variant="primary">
                 {t('onboarding.next')}
               </Button>
+            ) : provider === CUSTOM ? (
+              <span />
             ) : (
               <Button type="submit" variant="primary" isLoading={test.kind === 'testing'} isDisabled={blocked}>
                 {test.kind === 'testing' ? t('onboarding.connect.testing') : t('onboarding.connect.testSave')}
@@ -122,14 +161,29 @@ export function OnboardingScreen() {
       >
         <RadioGroup
           label={t('onboarding.connect.providerLabel')}
-          value={CLAUDE}
+          value={provider}
+          onChange={handleProviderChange}
           options={providerOptions}
         />
-        {connected ? null : (
+        {provider === CUSTOM ? (
+          <>
+            {backend === 'basic-text' ? (
+              <Switch isSelected={acceptInsecure} onChange={setAcceptInsecure}>
+                {t('onboarding.connect.insecureAck')}
+              </Switch>
+            ) : null}
+            <CustomProfilePanel
+              settings={draftSettings}
+              save={savePatch}
+              acceptInsecure={acceptInsecureCustom}
+              onProfileSaved={handleProfileSaved}
+            />
+          </>
+        ) : connected ? null : (
           <>
             <TextField
-              label={t('onboarding.connect.keyLabel')}
-              description={t('onboarding.connect.keyDesc')}
+              label={keyLabel}
+              description={keyDesc}
               type={showKey ? 'text' : 'password'}
               autoComplete="off"
               spellCheck="false"
@@ -144,7 +198,7 @@ export function OnboardingScreen() {
             <Switch isSelected={showKey} onChange={setShowKey}>
               {t('onboarding.connect.showKey')}
             </Switch>
-            <a href={EXTERNAL_LINKS.anthropicKeys} target="_blank" rel="noopener noreferrer" className="w-fit text-label font-semibold text-ui-accent-text underline outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ui-surface">
+            <a href={docsHref} target="_blank" rel="noopener noreferrer" className="w-fit text-label font-semibold text-ui-accent-text underline outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ui-surface">
               {t('onboarding.connect.howTo')} <span className="sr-only">{t('onboarding.connect.opensBrowser')}</span>
             </a>
             {backend === 'basic-text' ? (
@@ -155,13 +209,13 @@ export function OnboardingScreen() {
             {backend === 'basic-text' || backend === 'unavailable' ? <p className="text-caption text-ui-ink-2">{t(backend === 'unavailable' ? 'error.secrets.unavailable' : 'error.secrets.insecure')}</p> : null}
             <div className="flex items-center gap-3 rounded-md border border-ui-line bg-ui-raised p-3">
               <IllustratedTile name={TILE_KEY} size="sm" />
-              <p className="text-caption text-ui-ink-2">{t('onboarding.connect.privacy')}</p>
+              <p className="text-caption text-ui-ink-2">{privacyText}</p>
             </div>
           </>
         )}
         {/* Galat dibacakan langsung (alert); sukses sopan (status). Keduanya teks, bukan hanya warna. */}
         <div role="status" className="text-label font-semibold text-ui-success">
-          {connected ? t('onboarding.connect.connected') : ''}
+          {connected ? connectedText : ''}
         </div>
         <div role="alert" className="text-label font-semibold text-ui-danger">
           {test.kind === 'error' ? (
@@ -175,8 +229,21 @@ export function OnboardingScreen() {
     );
   } else if (step === 3) {
     content = (
-      <StepFrame step={3} heading={t('onboarding.voice.heading')} onSubmit={() => setStep(4)} footer={<>{back(2)}<Button type="submit" variant="primary">{t('onboarding.skip')}</Button></>}>
-        <p className="text-body-lg text-ui-ink-2">{t('onboarding.voice.body')}</p>
+      <StepFrame
+        step={3}
+        heading={t('onboarding.voice.heading')}
+        onSubmit={() => setStep(4)}
+        footer={
+          <>
+            {back(2)}
+            <Button type="submit" variant="primary">
+              {draftSettings.tts.provider === 'none' ? t('onboarding.skip') : t('onboarding.next')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body text-ui-ink-2">{t('onboarding.voice.body')}</p>
+        <VoiceSection settings={draftSettings} save={savePatch} />
       </StepFrame>
     );
   } else {

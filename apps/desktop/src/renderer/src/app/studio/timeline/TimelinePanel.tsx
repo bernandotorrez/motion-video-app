@@ -6,6 +6,9 @@ import { Link } from 'react-router';
 import type { PlayerController } from '../../../studio/player';
 import { usePlayer } from '../../../studio/player';
 import { clampDuration, trimStepFrames } from './sceneOps';
+import { AudioTrackRows } from './AudioTrackRows';
+import type { Draft } from 'immer';
+import type { TrackMixState } from '../../../studio/audio/AudioEngine';
 
 /** Skala timeline: 1 detik = 64 px; kartu tak lebih sempit dari 112 px agar nama dan lencana tetap terbaca. */
 export const PX_PER_SECOND = 64;
@@ -31,11 +34,21 @@ export interface TimelinePanelProps {
   storyboardHref: string;
   /** URL thumbnail per id adegan (T-073); adegan tanpa thumbnail menampilkan kotak kosong. */
   thumbnails?: ReadonlyMap<string, string> | undefined;
+  audioControls?:
+    | {
+        projectId: string;
+        doc: ProjectDocumentData;
+        mix: TrackMixState;
+        onMixChange: (patch: Partial<TrackMixState>) => void;
+        onEdit: (label: string, recipe: (draft: Draft<ProjectDocumentData>) => void, gesture?: string) => void;
+        onSyncExternalDoc?: (next: ProjectDocumentData) => void;
+      }
+    | undefined;
 }
 
 const seconds = (frames: number, fps: number) => (frames / fps).toFixed(1).replace('.', ',');
 
-export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene, onTrim, onTrimEnd, onMove, onRemove, storyboardHref, thumbnails }: TimelinePanelProps) {
+export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene, onTrim, onTrimEnd, onMove, onRemove, storyboardHref, thumbnails, audioControls }: TimelinePanelProps) {
   const { t } = useTranslation();
   const { fps } = doc.settings;
   const { frame } = usePlayer(controller);
@@ -175,6 +188,17 @@ export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene,
       <p role="status" className="sr-only">
         {announcement}
       </p>
+      {audioControls ? (
+        <AudioTrackRows
+          projectId={audioControls.projectId}
+          doc={audioControls.doc}
+          currentFrame={frame}
+          mix={audioControls.mix}
+          onMixChange={audioControls.onMixChange}
+          onEdit={audioControls.onEdit}
+          {...(audioControls.onSyncExternalDoc ? { onSyncExternalDoc: audioControls.onSyncExternalDoc } : {})}
+        />
+      ) : null}
     </div>
   );
 }

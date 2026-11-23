@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { applyIdPatch, type PatchOp, type ProjectDocumentData } from '@gerak/scene-spec';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import type { LLMProvider, Message, StructuredRequest, Usage } from '../providers/types';
 import { buildEditPrompt } from '../prompts/build';
@@ -170,7 +170,9 @@ const REPAIR_NOTE = (problems: string[]) =>
  * DICOBA pada salinan proyek. Gagal → satu kali REPAIR; tetap gagal → `AIError('INVALID_OUTPUT')` dan dokumen tak disentuh.
  */
 export async function runEdit(provider: LLMProvider, input: EditInput, callbacks: EditCallbacks = {}): Promise<EditResult> {
-  const request = editRequest(input);
+  const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').edit;
+  const resolvedInput = { ...input, model };
+  const request = editRequest(resolvedInput);
   let text = '';
   let usage: Usage = { input: 0, output: 0 };
   let stopReason = '';
@@ -201,7 +203,7 @@ export async function runEdit(provider: LLMProvider, input: EditInput, callbacks
   let repaired = false;
   if (!first.ok) {
     repaired = true;
-    const second = await provider.structured(editRequest(input, [{ role: 'assistant', content: text }, { role: 'user', content: REPAIR_NOTE(first.problems) }]), callbacks.signal);
+    const second = await provider.structured(editRequest(resolvedInput, [{ role: 'assistant', content: text }, { role: 'user', content: REPAIR_NOTE(first.problems) }]), callbacks.signal);
     usage = { ...usage, input: usage.input + second.usage.input, output: usage.output + second.usage.output, cacheRead: (usage.cacheRead ?? 0) + (second.usage.cacheRead ?? 0) };
     if (second.stopReason === 'max_tokens') throw new AIError('OUTPUT_TRUNCATED', 'Perbaikan edit terpotong sebelum selesai');
     first = attempt(input.project, second.data);

@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import {
   AppError,
   type CreateProjectInputData,
+  type ProjectSnapshotSummaryData,
   type ProjectSummaryData,
 } from '@gerak/ipc-contract';
 import {
@@ -56,6 +57,12 @@ export interface ProjectService {
   rename(id: string, title: string): Promise<ProjectSummaryData>;
   duplicate(id: string): Promise<ProjectSummaryData>;
   delete(id: string): Promise<void>;
+  /** Daftar snapshot riwayat proyek dari `history/` (terbaru dulu). */
+  listSnapshots(id: string): Promise<ProjectSnapshotSummaryData[]>;
+  /** Menyimpan snapshot langsung (bypass interval autosave; `Cmd/Ctrl+S`). */
+  createSnapshot(id: string, opts?: { label?: string; doc?: ProjectDocumentData }): Promise<ProjectSnapshotSummaryData>;
+  /** Memulihkan snapshot tertentu ke `project.json` & indeks DB setelah membuat cadangan aman. */
+  restoreSnapshot(id: string, snapshotId: string): Promise<ProjectDocumentData>;
   /** Menulis `thumbs/poster.jpg` (dari render runtime) dan menautkannya ke indeks. */
   setThumbnail(id: string, jpeg: Uint8Array): Promise<void>;
   /** Folder proyek (untuk modul main lain seperti impor aset). */
@@ -330,6 +337,123 @@ export function createProjectService(options: ProjectServiceOptions): ProjectSer
         }
         db.delete(projects).where(eq(projects.id, id)).run();
         options.unregisterAssetRoot(id);
+      });
+    },
+
+    async listSnapshots(id) {
+      const r = row(id);
+      const dir = join(r.path, 'history');
+      let files: string[] = [];
+      try {
+        files = (await readdir(dir)).filter((f) => snapshotTime(f) !== undefined).sort().reverse();
+      } catch {
+        return [];
+      }
+      let labels: Record<string, string> = {};
+      try {
+        labels = JSON.parse(await readFile(join(dir, 'labels.json'), 'utf8')) as Record<string, string>;
+      } catch {
+        labels = {};
+      }
+      const out: ProjectSnapshotSummaryData[] = [];
+      for (const f of files) {
+        const ms = snapshotTime(f);
+        if (ms === undefined) continue;
+        let sceneCount = 0;
+        try {
+          const parsed = JSON.parse(await readFile(join(dir, f), 'utf8')) as { scenes?: unknown[] };
+          sceneCount = Array.isArray(parsed.scenes) ? parsed.scenes.length : 0;
+        } catch {
+          sceneCount = 0;
+        }
+        out.push({
+          id: f,
+          createdAt: new Date(ms).toISOString(),
+          sceneCount,
+          ...(labels[f] ? { label: labels[f] } : {}),
+        });
+      }
+      return out;
+    },
+
+    createSnapshot(id, opts) {
+      return serial(id, async () => {
+        const r = row(id);
+        const dir = join(r.path, 'history');
+        await mkdir(dir, { recursive: true });
+        if (opts?.doc) {
+          if (opts.doc.id !== id) throw new AppError('VALIDATION', 'error.ipc.validation', false, 'doc.id tidak cocok');
+          const savedDoc: ProjectDocumentData = { ...opts.doc, meta: { ...opts.doc.meta, updatedAt: now().toISOString() } };
+          await writeJsonAtomic(join(r.path, PROJECT_FILE), savedDoc);
+          db.update(projects).set(indexValues(savedDoc, r.path, r.thumbPath)).where(eq(projects.id, id)).run();
+        }
+        const docToSnap = opts?.doc ?? (await readDoc(r.path));
+        let stampMs = now().getTime();
+        let fileName = `snapshot-${new Date(stampMs).toISOString().replace(/[:.]/g, '-')}.json`;
+        while (await exists(join(dir, fileName))) {
+          stampMs += 1;
+          fileName = `snapshot-${new Date(stampMs).toISOString().replace(/[:.]/g, '-')}.json`;
+        }
+        await writeJsonAtomic(join(dir, fileName), docToSnap);
+        if (opts?.label?.trim()) {
+          let labels: Record<string, string> = {};
+          try {
+            labels = JSON.parse(await readFile(join(dir, 'labels.json'), 'utf8')) as Record<string, string>;
+          } catch {
+            labels = {};
+          }
+          labels[fileName] = opts.label.trim().slice(0, 80);
+          await writeJsonAtomic(join(dir, 'labels.json'), labels);
+        }
+        const files = (await readdir(dir)).filter((f) => snapshotTime(f) !== undefined).sort();
+        for (const old of files.slice(0, Math.max(0, files.length - MAX_SNAPSHOTS))) {
+          await rm(join(dir, old), { force: true });
+        }
+        return {
+          id: fileName,
+          createdAt: new Date(stampMs).toISOString(),
+          sceneCount: docToSnap.scenes.length,
+          ...(opts?.label?.trim() ? { label: opts.label.trim().slice(0, 80) } : {}),
+        };
+      });
+    },
+
+    restoreSnapshot(id, snapshotId) {
+      return serial(id, async () => {
+        if (snapshotTime(snapshotId) === undefined) {
+          throw new AppError('VALIDATION', 'error.ipc.validation', false, 'ID snapshot tidak valid');
+        }
+        const r = row(id);
+        const snapPath = join(r.path, 'history', snapshotId);
+        if (!(await exists(snapPath))) {
+          throw new AppError('NOT_FOUND', 'error.project.notFound');
+        }
+        // Simpan kondisi saat ini ke history dulu sebelum menimpa agar aman.
+        const projectFile = join(r.path, PROJECT_FILE);
+        if (await exists(projectFile)) {
+          const curDir = join(r.path, 'history');
+          await mkdir(curDir, { recursive: true });
+          let backupMs = now().getTime();
+          let backupName = `snapshot-${new Date(backupMs).toISOString().replace(/[:.]/g, '-')}.json`;
+          while (await exists(join(curDir, backupName))) {
+            backupMs += 1;
+            backupName = `snapshot-${new Date(backupMs).toISOString().replace(/[:.]/g, '-')}.json`;
+          }
+          await cp(projectFile, join(curDir, backupName));
+        }
+        const raw = JSON.parse(await readFile(snapPath, 'utf8')) as unknown;
+        const migrated = migrate(raw);
+        if (!migrated.ok) {
+          throw new AppError('SPEC_INVALID', 'error.project.corrupt', false, migrated.message);
+        }
+        const restored: ProjectDocumentData = {
+          ...migrated.doc,
+          id,
+          meta: { ...migrated.doc.meta, updatedAt: now().toISOString() },
+        };
+        await writeJsonAtomic(projectFile, restored);
+        db.update(projects).set(indexValues(restored, r.path, r.thumbPath)).where(eq(projects.id, id)).run();
+        return restored;
       });
     },
 

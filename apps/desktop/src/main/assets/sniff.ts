@@ -3,7 +3,8 @@ export type Sniffed =
   | { kind: 'image'; ext: 'png' | 'jpg' | 'webp' | 'gif' }
   | { kind: 'svg'; ext: 'svg' }
   | { kind: 'lottie'; ext: 'json' }
-  | { kind: 'font'; ext: 'ttf' | 'otf' | 'woff' | 'woff2' };
+  | { kind: 'font'; ext: 'ttf' | 'otf' | 'woff' | 'woff2' }
+  | { kind: 'audio'; ext: 'wav' | 'mp3' };
 
 /** Membuang BOM UTF-8 di awal teks (ditulis dengan kode karakter agar lolos aturan lint spasi tak lazim). */
 const stripBom = (t: string) => (t.charCodeAt(0) === 0xfeff ? t.slice(1) : t);
@@ -38,6 +39,8 @@ export function sniff(bytes: Uint8Array): Sniffed | undefined {
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return { kind: 'image', ext: 'jpg' };
   if (ascii(bytes, 0, 6) === 'GIF87a' || ascii(bytes, 0, 6) === 'GIF89a') return { kind: 'image', ext: 'gif' };
   if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WEBP') return { kind: 'image', ext: 'webp' };
+  if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WAVE') return { kind: 'audio', ext: 'wav' };
+  if (ascii(bytes, 0, 3) === 'ID3' || (bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0)) return { kind: 'audio', ext: 'mp3' };
   if (ascii(bytes, 0, 4) === 'wOF2') return { kind: 'font', ext: 'woff2' };
   if (ascii(bytes, 0, 4) === 'wOFF') return { kind: 'font', ext: 'woff' };
   if (ascii(bytes, 0, 4) === 'OTTO') return { kind: 'font', ext: 'otf' };
@@ -53,6 +56,7 @@ export const SIZE_LIMITS: Record<Sniffed['kind'], number> = {
   svg: 2 * 1024 * 1024,
   lottie: 10 * 1024 * 1024,
   font: 10 * 1024 * 1024,
+  audio: 50 * 1024 * 1024,
 };
 export const MAX_IMPORT_BYTES = Math.max(...Object.values(SIZE_LIMITS));
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Scene } from '@gerak/scene-spec';
 
 export const QUALITY_MODES = ['economy', 'balanced', 'max'] as const;
 export const CRITIC_MODES = ['off', 'fast', 'full'] as const;
@@ -116,3 +117,190 @@ export type ChatEditResultData = z.infer<typeof ChatEditResult>;
 
 /** Payload `job:delta` (kind `reply`): balasan yang tumbuh selagi mengalir (seluruh teks sampai saat ini). */
 export const ChatReplyDelta = z.strictObject({ text: z.string() });
+
+export const AIModelDescriptor = z.strictObject({
+  id: z.string(),
+  displayName: z.string(),
+  contextTokens: z.number().int().optional(),
+  maxOutputTokens: z.number().int().optional(),
+  pricing: z.strictObject({ inputPerMTok: z.number(), outputPerMTok: z.number(), currency: z.literal('USD') }).optional(),
+  testedCompatibility: z.enum(['good', 'fair', 'limited']).optional(),
+});
+
+export const ListModelsInput = z.strictObject({
+  provider: z.enum(['anthropic', 'google', 'custom']).optional(),
+  profileId: z.string().optional(),
+});
+
+export const ListModelsResult = z.strictObject({
+  models: z.array(AIModelDescriptor),
+  source: z.enum(['api', 'static']),
+});
+
+export const ProbeProfileInput = z.strictObject({
+  profileId: z.string().min(1),
+});
+
+export const ProbeProfileResult = z.strictObject({
+  capabilities: z.record(z.string(), z.unknown()),
+  compatibility: z.enum(['good', 'fair', 'limited']),
+  miniScenePassed: z.boolean(),
+  warnings: z.array(z.string()),
+  probedAt: z.string(),
+});
+
+export const TtsVoiceInfo = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  language: z.string(),
+  gender: z.enum(['male', 'female', 'neutral']).optional(),
+  previewUrl: z.string().optional(),
+});
+
+export const ListVoicesInput = z.strictObject({
+  provider: z.enum(['elevenlabs', 'gemini']).optional(),
+  language: z.string().max(20).optional(),
+});
+
+export const ListVoicesResult = z.strictObject({
+  voices: z.array(TtsVoiceInfo),
+});
+
+export const PreviewVoiceInput = z.strictObject({
+  provider: z.enum(['elevenlabs', 'gemini']),
+  voiceId: z.string().min(1),
+  speed: z.number().min(0.7).max(1.3).default(1),
+  language: z.string().max(20).default('id'),
+});
+
+export const PreviewVoiceResult = z.strictObject({
+  base64Audio: z.string(),
+  mime: z.enum(['audio/mpeg', 'audio/wav']),
+});
+
+export const GenerateVoiceInput = z.strictObject({
+  projectId: z.string().min(1),
+  storyboardIds: z.array(z.string().min(1)).optional(),
+  previousNarration: z.record(z.string(), z.string()).optional(),
+});
+
+export const AudioLibraryListResult = z.strictObject({
+  music: z.array(
+    z.strictObject({
+      id: z.string(),
+      title: z.strictObject({ id: z.string(), en: z.string() }),
+      mood: z.string(),
+      bpm: z.number(),
+      durationSec: z.number(),
+      license: z.literal('CC0-1.0'),
+      attribution: z.string(),
+    }),
+  ),
+  sfx: z.array(
+    z.strictObject({
+      id: z.string(),
+      title: z.strictObject({ id: z.string(), en: z.string() }),
+      category: z.enum(['whoosh', 'pop', 'chime', 'click', 'impact', 'riser']),
+      durationSec: z.number(),
+      license: z.literal('CC0-1.0'),
+      attribution: z.string(),
+    }),
+  ),
+  attribution: z.string(),
+});
+
+export const PreviewBuiltinAudioInput = z.strictObject({
+  kind: z.enum(['music', 'sfx']),
+  id: z.string().min(1),
+});
+
+export const AttachMusicInput = z.strictObject({
+  projectId: z.string().min(1),
+  trackId: z.string().min(1),
+  volume: z.number().min(0).max(1).default(0.25),
+});
+
+export const AddSfxInput = z.strictObject({
+  projectId: z.string().min(1),
+  sfxId: z.string().min(1),
+  atFrame: z.number().int().min(0).max(100_000),
+  volume: z.number().min(0).max(1).default(0.8),
+});
+
+export const DetectBeatsInput = z.strictObject({
+  projectId: z.string().min(1),
+  snapCuts: z.boolean().default(false),
+});
+
+export const PROMPT_FORMAT_PRESETS = ['none', 'myth-vs-fact', 'top-n', 'story-hook'] as const;
+export type PromptFormatPresetData = (typeof PROMPT_FORMAT_PRESETS)[number];
+
+export const ImprovePromptInput = z.strictObject({
+  brief: z.string().min(1).max(4000),
+  language: z.string().min(2).max(12).default('id'),
+  audience: z.string().max(200).optional(),
+  formatPreset: z.enum(PROMPT_FORMAT_PRESETS).default('none'),
+});
+
+export const ImprovePromptResult = z.strictObject({
+  improvedBrief: z.string(),
+  suggestedTitle: z.string(),
+  rationales: z.array(z.string()),
+});
+export type ImprovePromptResultData = z.infer<typeof ImprovePromptResult>;
+
+export const SuggestHooksInput = z.strictObject({
+  narration: z.string().max(3000),
+  topic: z.string().max(200),
+  language: z.string().min(2).max(12).default('id'),
+});
+
+export const SuggestHooksResult = z.strictObject({
+  score: z.number().int().min(0).max(100),
+  feedback: z.string(),
+  alternatives: z.array(z.string()),
+});
+export type SuggestHooksResultData = z.infer<typeof SuggestHooksResult>;
+
+export const GenerateVariationsInput = z.strictObject({
+  projectId: z.string().min(1),
+  storyboardId: z.string().min(1),
+});
+
+export const SceneVariationData = z.strictObject({
+  id: z.string(),
+  label: z.string(),
+  styleNote: z.string(),
+  scene: Scene,
+});
+
+export const GenerateVariationsResult = z.strictObject({
+  variations: z.array(SceneVariationData),
+});
+export type GenerateVariationsResultData = z.infer<typeof GenerateVariationsResult>;
+
+export const UsageByMonthRow = z.strictObject({
+  month: z.string(),
+  calls: z.number().int().min(0),
+  inputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  costUsd: z.number().min(0),
+});
+
+export const UsageByProjectRow = z.strictObject({
+  projectId: z.string(),
+  title: z.string(),
+  calls: z.number().int().min(0),
+  inputTokens: z.number().int().min(0),
+  outputTokens: z.number().int().min(0),
+  costUsd: z.number().min(0),
+});
+
+export const UsageSummaryResult = z.strictObject({
+  totalUsd: z.number().min(0),
+  totalInputTokens: z.number().int().min(0),
+  totalOutputTokens: z.number().int().min(0),
+  byMonth: z.array(UsageByMonthRow),
+  byProject: z.array(UsageByProjectRow),
+});
+export type UsageSummaryResultData = z.infer<typeof UsageSummaryResult>;

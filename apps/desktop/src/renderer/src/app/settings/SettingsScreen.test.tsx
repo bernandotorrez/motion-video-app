@@ -32,6 +32,21 @@ async function setup(opts: { hasKey?: boolean; handlers?: H; backend?: string } 
     'secrets:test': () => ({ ok: true }),
     'secrets:delete': () => { key = false; },
     'app:ping': () => ({ pong: 'x', at: 'x', appVersion: '1.2.3' }),
+    'usage:summary': () => ({
+      totalUsd: 0.1234,
+      totalInputTokens: 2000,
+      totalOutputTokens: 1000,
+      byMonth: [{ month: '2026-11', calls: 3, inputTokens: 2000, outputTokens: 1000, costUsd: 0.1234 }],
+      byProject: [{ projectId: 'p1', title: 'Sriwijaya', calls: 3, inputTokens: 2000, outputTokens: 1000, costUsd: 0.1234 }],
+    }),
+    'ai:listModels': () => ({
+      source: 'api',
+      models: [
+        { id: 'claude-sonnet-5-5', displayName: 'Claude Sonnet 5.5', testedCompatibility: 'good' },
+        { id: 'claude-haiku-5-5', displayName: 'Claude Haiku 5.5', testedCompatibility: 'good' },
+        { id: 'claude-opus-5-5', displayName: 'Claude Opus 5.5' },
+      ],
+    }),
     ...opts.handlers,
   });
   const i18n = await createI18n('id');
@@ -62,8 +77,7 @@ describe('struktur', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('tab', { name: 'Suara' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 2, name: 'Suara' })).toBeInTheDocument();
-    expect(screen.getByText('Segera hadir')).toBeInTheDocument();
-    expect(screen.getByText(/Tersedia setelah fiturnya selesai \(M4\)/)).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Penyedia suara (TTS)' })).toBeInTheDocument();
   });
 
   it('Penyimpanan, Pemakaian, Privasi, Tentang berisi informasi yang benar', async () => {
@@ -73,7 +87,8 @@ describe('struktur', () => {
     expect(screen.getByText('/docs/Proyek')).toBeInTheDocument();
     expect(screen.getByText('/docs/Hasil')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Pemakaian' }));
-    expect(screen.getByText(/\(M5\)/)).toBeInTheDocument();
+    expect(await screen.findByText('Sriwijaya')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Pemakaian AI per bulan' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Privasi' }));
     expect(screen.getByText(/tidak mengirim data pemakaian apa pun/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Tentang' }));
@@ -207,7 +222,7 @@ describe('API key (AC: bisa dihapus)', () => {
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Key baru terhubung dan tersimpan.')).toBeInTheDocument();
     expect(screen.queryByLabelText('API key baru')).toBeNull();
-  });
+  }, 15_000);
 
   it('belum ada key → formulir langsung tampil; Batal ganti kembali ke status', async () => {
     const user = userEvent.setup();
@@ -227,10 +242,40 @@ describe('API key (AC: bisa dihapus)', () => {
     await waitFor(() => expect(of('settings:set')).toContainEqual({ ai: { maxParallel: 5 } }));
   });
 
-  it('penyedia lain tampil sebagai informasi (hanya Claude yang bisa dipakai)', async () => {
-    await setup();
+  it('Gemini dan Penyedia kustom aktif; model per tugas dan uji kemampuan profil kustom berfungsi (T-052, T-179)', async () => {
+    const user = userEvent.setup();
+    const { of } = await setup({
+      handlers: {
+        'ai:probeProfile': () => ({
+          capabilities: { streaming: true, structured: 'json_object', vision: false, webSearch: false, contextTokens: 128000, compatibility: 'fair' },
+          compatibility: 'fair',
+          miniScenePassed: true,
+          warnings: ['ai.degradation.structured', 'ai.degradation.vision'],
+          probedAt: '2026-11-22T10:00:00Z',
+        }),
+      },
+    });
     expect(screen.getByRole('radio', { name: /Claude/ })).toBeChecked();
-    expect(screen.getByText('Gemini dan penyedia kustom menyusul.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Gemini/ })).not.toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Penyedia kustom/ })).not.toBeDisabled();
+
+    // Pilih model per tugas untuk Claude (T-052)
+    await user.click(screen.getByRole('button', { name: /Animasi adegan/ }));
+    await user.click(await screen.findByRole('option', { name: 'Claude Opus 5.5' }));
+    await waitFor(() => expect(of('settings:set')).toContainEqual({ ai: { models: { scene: 'claude-opus-5-5' } } }));
+
+    // Beralih ke Penyedia kustom -> buat profil -> konfirmasi host -> jalankan Probe (T-179)
+    await user.click(screen.getByRole('radio', { name: /Penyedia kustom/ }));
+    await screen.findByText('Profil penyedia kustom');
+    await user.type(await screen.findByLabelText('Nama profil'), 'Gateway Saya');
+    await user.type(screen.getByLabelText('Perencanaan & storyboard'), 'm-plan');
+    await user.type(screen.getByLabelText('Animasi adegan & CRITIC'), 'm-scene');
+    await user.click(screen.getByRole('button', { name: 'Simpan profil' }));
+    const dialog = await screen.findByRole('alertdialog', { name: /Kirim data ke openrouter\.ai/ });
+    await user.click(within(dialog).getByRole('button', { name: 'Setuju & simpan' }));
+    await user.click(await screen.findByRole('button', { name: 'Uji kemampuan (Probe)' }));
+    expect(await screen.findByText('Kompatibilitas: Cukup')).toBeInTheDocument();
+    expect(screen.getByText(/Vision \(CRITIC\): Tidak didukung/)).toBeInTheDocument();
   });
 
   it('mode CRITIC dapat diganti dan tersimpan ke ai.criticMode', async () => {

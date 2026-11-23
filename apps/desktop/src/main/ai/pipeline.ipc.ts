@@ -1,7 +1,6 @@
 import { app } from 'electron';
 import { join } from 'node:path';
-import { AnthropicProvider, warmIconSearch, type LLMProvider } from '@gerak/ai';
-import { AppError } from '@gerak/ipc-contract';
+import { warmIconSearch, type LLMProvider } from '@gerak/ai';
 import { assetService } from '../assets/assets.ipc';
 import { database } from '../db/db.ipc';
 import { usage } from '../db/schema';
@@ -14,7 +13,10 @@ import { secrets } from '../secrets/secrets.ipc';
 import { settings } from '../settings/settings.ipc';
 import { createDiskIllustrationCache } from './illustrationCache';
 import { renderCriticFrames } from './criticFrames';
+import { brandKitService } from '../brandKit/brandKit.ipc';
+import { formatBrandKitPromptAddendum } from '../brandKit/brandKitService';
 import { createPipelineService, type JobEmitter, type PipelineService } from './pipelineService';
+import { buildProviderFromSettings, listModelsForSettings, probeAndSaveProfile } from './providerFactory';
 
 let service: PipelineService | undefined;
 
@@ -30,14 +32,9 @@ export function pipeline(): PipelineService {
   return service;
 }
 
-/** Penyedia aktif dari settings + key tersimpan. Penyedia selain Anthropic belum punya adapter (T-051, profil kustom). */
+/** Penyedia aktif dari settings + key tersimpan (Anthropic, Google Gemini, atau profil kustom). */
 export function makeProviderFactory(options: { fetch?: typeof fetch | undefined }): () => Promise<LLMProvider> {
-  return async () => {
-    if (settings().get().ai.provider !== 'anthropic') throw new AppError('VALIDATION', 'error.ai.providerNotReady');
-    const apiKey = await secrets().get('anthropic');
-    if (apiKey === undefined) throw new AppError('AUTH_INVALID', 'error.secrets.missing');
-    return new AnthropicProvider({ apiKey, ...(options.fetch ? { fetch: options.fetch } : {}) });
-  };
+  return () => buildProviderFromSettings(settings().get(), secrets(), options);
 }
 
 export function registerPipelineHandlers(options: { fetch?: typeof fetch | undefined } = {}): PipelineService {
@@ -46,6 +43,10 @@ export function registerPipelineHandlers(options: { fetch?: typeof fetch | undef
     projects: projectService(),
     settings: () => settings().get(),
     provider: makeProviderFactory(options),
+    brandKitPrompt: () => {
+      const kit = brandKitService().getDefault();
+      return kit ? formatBrandKitPromptAddendum(kit) : undefined;
+    },
     recordUsage: (row) => {
       try {
         database().db.insert(usage).values({ ...row, createdAt: new Date().toISOString() }).run();
@@ -79,5 +80,10 @@ export function registerPipelineHandlers(options: { fetch?: typeof fetch | undef
   handle('ai:regenerateScene', (req) => pipeline().regenerateScene(req));
   handle('ai:chatEdit', (req) => pipeline().chatEdit(req));
   handle('ai:cancel', ({ jobId }) => pipeline().cancel(jobId));
+  handle('ai:listModels', (req) => listModelsForSettings(settings().get(), secrets(), req, options));
+  handle('ai:probeProfile', ({ profileId }) => probeAndSaveProfile(settings(), secrets(), profileId, options));
+  handle('ai:improvePrompt', (req) => pipeline().improvePrompt(req));
+  handle('ai:suggestHooks', (req) => pipeline().suggestHooks(req));
+  handle('ai:generateVariations', (req) => pipeline().generateVariations(req));
   return service;
 }

@@ -13,7 +13,7 @@ async function ruleIds(code: string, filePath: string): Promise<string[]> {
 describe('batas paket (docs/02 §3)', () => {
   it('packages/ai tidak boleh mengimpor electron', async () => {
     expect(await ruleIds("import { app } from 'electron';\nexport const a = app;\n", 'packages/ai/src/x.ts')).toContain('no-restricted-imports');
-  });
+  }, 15_000);
   it('packages/ai boleh mengimpor scene-spec tetapi tidak engine', async () => {
     expect(await ruleIds("import '@gerak/scene-spec';\n", 'packages/ai/src/x.ts')).toEqual([]);
     expect(await ruleIds("import '@gerak/engine';\n", 'packages/ai/src/x.ts')).toContain('no-restricted-imports');

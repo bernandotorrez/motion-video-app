@@ -1,6 +1,6 @@
 import { fallbackScene, secToFrames, type Issue, type SceneData, type StoryboardSceneData } from '@gerak/scene-spec';
 import { LLMScene } from '@gerak/scene-spec';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildRepairPrompt } from '../prompts/build';
@@ -96,7 +96,8 @@ export async function repairScene(provider: LLMProvider, args: RepairArgs): Prom
       round,
       maxRounds,
     });
-    const request = repairRequest({ prompt: built, ...(input.mode ? { mode: input.mode } : {}), ...(input.model ? { model: input.model } : {}) });
+    const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').scene;
+    const request = repairRequest({ prompt: built, ...(input.mode ? { mode: input.mode } : {}), model });
     let result;
     try {
       result = await provider.structured(request, signal);

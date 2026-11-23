@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../testSetup';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter } from 'react-router';
@@ -80,15 +80,28 @@ describe('langkah 1 — selamat datang', () => {
 });
 
 describe('langkah 2 — hubungkan AI', () => {
-  it('Claude dipilih; Gemini dan penyedia kustom tampil tetapi nonaktif dengan alasan "Segera hadir"', async () => {
+  it('Claude, Gemini, dan Penyedia kustom ketiganya aktif di Langkah 2; dapat memilih Gemini & Custom dengan konfirmasi host', async () => {
     const user = userEvent.setup();
-    await setup();
+    const { of } = await setup();
     await goToStep2(user);
     expect(screen.getByRole('radio', { name: /Claude/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /Gemini/ })).toBeDisabled();
-    expect(screen.getByRole('radio', { name: /Penyedia kustom/ })).toBeDisabled();
-    expect(screen.getAllByText('Segera hadir')).toHaveLength(2);
-  });
+    expect(screen.getByRole('radio', { name: /Gemini/ })).not.toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Penyedia kustom/ })).not.toBeDisabled();
+
+    await user.click(screen.getByRole('radio', { name: /Gemini/ }));
+    expect(screen.getByLabelText('API key Gemini')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Penyedia kustom/ }));
+    expect(screen.getByLabelText('Nama profil')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nama profil'), 'OpenRouter');
+    await user.type(screen.getByLabelText('Perencanaan & storyboard'), 'anthropic/claude-sonnet');
+    await user.type(screen.getByLabelText('Animasi adegan & CRITIC'), 'anthropic/claude-sonnet');
+    await user.click(screen.getByRole('button', { name: 'Simpan profil' }));
+    const dialog = await screen.findByRole('alertdialog', { name: /Kirim data ke openrouter\.ai/ });
+    expect(dialog).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Setuju & simpan' }));
+    expect(await screen.findByText('Profil penyedia kustom tersimpan dan siap digunakan.')).toBeInTheDocument();
+    expect(of('settings:set').length).toBeGreaterThan(0);
+  }, 15_000);
 
   it('key valid + Enter: set → test → "Terhubung", kolom key hilang dari DOM (tidak bertahan di UI), lalu Lanjut', async () => {
     const user = userEvent.setup();

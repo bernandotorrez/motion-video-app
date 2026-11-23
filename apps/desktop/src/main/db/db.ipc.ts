@@ -1,7 +1,9 @@
 import { app } from 'electron';
 import { join } from 'node:path';
+import { handle } from '../ipc/router';
 import { logger } from '../logging/logger';
 import { openDatabase, type OpenedDatabase } from './database';
+import { summarizeUsage } from './usageService';
 
 let opened: OpenedDatabase | undefined;
 
@@ -16,4 +18,8 @@ export function initDatabase(): OpenedDatabase {
   logger.info('[db] siap', { migrasiBaru: opened.migrationsApplied, dibangunUlang: opened.rebuilt });
   app.on('will-quit', () => opened?.close());
   return opened;
+}
+
+export function registerUsageHandlers(): void {
+  handle('usage:summary', () => summarizeUsage(database().db));
 }

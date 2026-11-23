@@ -1,4 +1,5 @@
 import type { AmbientPresetData, AnimationPresetData, EasingName, KeyframeData, SceneElementData } from '@gerak/scene-spec';
+import type { MappedMotionStyle } from '../motionStyle/map';
 import { applyAmbient } from '../ambient/targetMotion';
 import { getEasing } from '../time/easing';
 import { interpolate, interpolateColor } from '../time/interpolate';
@@ -15,6 +16,8 @@ export interface ElementContext {
   seed: number;
   /** Preset ambient yang berlaku pada elemen ini (sway/bob/breathe/light-flicker); lihat `presetsForElement`. */
   ambient?: readonly AmbientPresetData[] | undefined;
+  /** Gaya gerak terkomputasi (Tempo/Energy/Texture, T-161). */
+  motionStyle?: MappedMotionStyle | undefined;
 }
 
 const DEFAULT_ENTER_EASING: EasingName = 'easeOutCubic';
@@ -138,19 +141,23 @@ export function elementState(el: SceneElementData, ctx: ElementContext): Element
     raw, p, fps: ctx.fps, seed: ctx.seed, frame: ctx.frame, salt, windowFrames,
   });
 
+  const enterScale = ctx.motionStyle?.enterDurationScale ?? 1;
+  const exitScale = ctx.motionStyle?.exitDurationScale ?? 1;
+
   // Masuk
   const enter = el.enter;
   if (enter && enter.preset !== 'none') {
-    const raw = clamp01((ctx.frame - start) / enter.duration);
+    const enterDur = Math.max(1, enter.duration * enterScale);
+    const raw = clamp01((ctx.frame - start) / enterDur);
     s.enterProgress = raw;
-    if (raw < 1) runPreset(TRANSITION_PRESETS, enter, s, env(raw, getEasing(enter.easing ?? DEFAULT_ENTER_EASING)(raw), enter.duration));
+    if (raw < 1) runPreset(TRANSITION_PRESETS, enter, s, env(raw, getEasing(enter.easing ?? DEFAULT_ENTER_EASING)(raw), enterDur));
   } else {
     s.enterProgress = 1;
   }
 
   // Penekanan (default mulai setelah animasi masuk selesai)
   for (const emphasis of el.emphasis ?? []) {
-    const windowStart = start + (emphasis.at ?? enter?.duration ?? 0);
+    const windowStart = start + (emphasis.at ?? (enter ? enter.duration * enterScale : 0));
     if (ctx.frame < windowStart || ctx.frame > windowStart + emphasis.duration) continue;
     const raw = (ctx.frame - windowStart) / emphasis.duration;
     runPreset(EMPHASIS_PRESETS, emphasis, s, env(raw, getEasing(emphasis.easing ?? DEFAULT_EMPHASIS_EASING)(raw), emphasis.duration));
@@ -159,16 +166,17 @@ export function elementState(el: SceneElementData, ctx: ElementContext): Element
   // Keluar: p dibalik (1 → 0) sehingga tampilannya kebalikan dari animasi masuk preset yang sama.
   const exit = el.exit;
   if (exit && exit.preset !== 'none') {
-    const exitStart = exit.at !== undefined ? start + exit.at : designedEnd - exit.duration;
+    const exitDur = Math.max(1, exit.duration * exitScale);
+    const exitStart = exit.at !== undefined ? start + exit.at : designedEnd - exitDur;
     if (ctx.frame >= exitStart) {
-      const raw = clamp01((ctx.frame - exitStart) / exit.duration);
+      const raw = clamp01((ctx.frame - exitStart) / exitDur);
       s.exitProgress = raw;
       if (raw >= 1) {
         s.visible = false;
         s.opacity = 0;
         return s;
       }
-      runPreset(TRANSITION_PRESETS, exit, s, env(raw, 1 - getEasing(exit.easing ?? DEFAULT_EXIT_EASING)(raw), exit.duration));
+      runPreset(TRANSITION_PRESETS, exit, s, env(raw, 1 - getEasing(exit.easing ?? DEFAULT_EXIT_EASING)(raw), exitDur));
     }
   }
 

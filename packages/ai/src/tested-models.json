@@ -1,0 +1,33 @@
+{
+  "updatedAt": "2026-11-22",
+  "models": [
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5-5",
+      "compatibility": "good",
+      "testedAt": "2026-11-22",
+      "notes": "Baseline referensi pipeline (PLAN, ANIMATE, ILLUSTRATE, REPAIR, CRITIC)."
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-haiku-5-5",
+      "compatibility": "good",
+      "testedAt": "2026-11-22",
+      "notes": "Cepat dan hemat untuk mode Hemat dan tugas ringan."
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-2.5-pro",
+      "compatibility": "good",
+      "testedAt": "2026-11-22",
+      "notes": "responseJsonSchema dengan $ref, context caching, dan CRITIC multimodal."
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-2.5-flash",
+      "compatibility": "good",
+      "testedAt": "2026-11-22",
+      "notes": "Cepat dan ekonomis untuk PLAN dan EDIT."
+    }
+  ]
+}

@@ -14,8 +14,9 @@ import {
 } from '@gerak/scene-spec';
 import { searchIcons } from '../icons/search';
 import { libraryCandidateLines, type LibraryIndex } from '../library/search';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
+import { assertAnimateContextTokens } from '../providers/probe';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildScenePrompt, type ScenePromptInput } from '../prompts/build';
 import type { PromptCanvas, PromptTheme } from '../prompts/types';
@@ -247,6 +248,8 @@ export const describeIssues = formatIssuesForLLM;
  * Kegagalan satu adegan tidak menghentikan adegan lain.
  */
 export async function animate(provider: LLMProvider, input: AnimateInput, callbacks: AnimateCallbacks = {}): Promise<AnimateResult> {
+  assertAnimateContextTokens(provider.capabilities);
+  const resolvedModel = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').scene;
   const specs: readonly AnimateSceneSpec[] =
     input.scenes ?? [...input.project.storyboard].sort((a, b) => a.order - b.order).map((s) => ({ storyboardId: s.id }));
   const concurrency = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(input.concurrency ?? DEFAULT_CONCURRENCY)));
@@ -268,7 +271,7 @@ export async function animate(provider: LLMProvider, input: AnimateInput, callba
     try {
       const { prompt, storyboard, frames } = await scenePromptFor(input, specs, index);
       callbacks.onSceneStart?.(index, storyboardId);
-      const request = animateRequest(prompt, input.mode, input.model);
+      const request = animateRequest(prompt, input.mode, resolvedModel);
       const result = await provider.structured(request, signal);
       const assembled = assembleScene({
         data: result.data,

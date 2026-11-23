@@ -2,7 +2,13 @@ import { Button, Card, LobbyBackdrop, Mascot, Popover, PromptBox } from '@gerak/
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { AppError, type ProjectSummaryData } from '@gerak/ipc-contract';
+import {
+  AppError,
+  PROMPT_FORMAT_PRESETS,
+  type ImprovePromptResultData,
+  type ProjectSummaryData,
+  type PromptFormatPresetData,
+} from '@gerak/ipc-contract';
 import { invoke } from '../../lib/api';
 import { homeOptionsStore, useHomeOptions } from './homeOptions';
 import { OptionsPanel } from './OptionsPanel';
@@ -27,6 +33,10 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const options = useHomeOptions();
   const [brief, setBrief] = useState('');
+  const [autoTitle, setAutoTitle] = useState<string | undefined>();
+  const [formatPreset, setFormatPreset] = useState<PromptFormatPresetData>('none');
+  const [improving, setImproving] = useState(false);
+  const [proposal, setProposal] = useState<ImprovePromptResultData | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<ProjectSummaryData[] | undefined>();
@@ -64,7 +74,7 @@ export function HomeScreen() {
     let projectId: string | undefined;
     try {
       const project = await invoke('project:create', {
-        title: titleFrom(text),
+        title: autoTitle?.trim() || titleFrom(text),
         brief: text,
         language: options.language,
         audience: options.audience,
@@ -86,10 +96,42 @@ export function HomeScreen() {
   const applyTemplate = (id: (typeof TEMPLATES)[number]['id']) => {
     const tpl = TEMPLATES.find((x) => x.id === id)!;
     setBrief(t(`home.templates.${id}.brief`));
+    setAutoTitle(undefined);
+    setProposal(undefined);
     homeOptionsStore.set({ themeId: tpl.themeId, aspect: tpl.aspect, durationSec: tpl.durationSec });
     setError(undefined);
     root.current?.querySelector('textarea')?.focus();
   };
+
+  async function improvePrompt() {
+    const text = brief.trim();
+    if (!text || improving) return;
+    setError(undefined);
+    setImproving(true);
+    try {
+      const res = await invoke('ai:improvePrompt', {
+        brief: text,
+        language: options.language,
+        audience: options.audience,
+        formatPreset,
+      });
+      setProposal(res);
+    } catch (e) {
+      const key = e instanceof AppError ? e.userMessage : '';
+      setError(t(isKey(key) ? key : 'home.improveFailed'));
+    } finally {
+      setImproving(false);
+    }
+  }
+
+  const applyProposal = () => {
+    if (!proposal) return;
+    setBrief(proposal.improvedBrief);
+    setAutoTitle(proposal.suggestedTitle);
+    setProposal(undefined);
+  };
+  const dismissProposal = () => setProposal(undefined);
+  const pickFormat = (preset: PromptFormatPresetData) => () => setFormatPreset(preset);
 
   const ratioLabel = options.aspect;
 
@@ -108,6 +150,7 @@ export function HomeScreen() {
           value={brief}
           onChange={(v) => {
             setBrief(v);
+            setAutoTitle(undefined);
             if (error) setError(undefined);
           }}
           onSubmit={() => void create()}
@@ -118,14 +161,52 @@ export function HomeScreen() {
           counterLabel={(count, max) => t('home.counter', { count, max })}
           {...(error ? { errorMessage: error } : {})}
         />
+        <div role="group" aria-label={t('home.formatPresetGroup')} className="flex flex-wrap items-center gap-2">
+          {PROMPT_FORMAT_PRESETS.map((preset) => (
+            <Button
+              key={preset}
+              size="sm"
+              variant={formatPreset === preset ? 'secondary' : 'ghost'}
+              aria-pressed={formatPreset === preset}
+              onPress={pickFormat(preset)}
+            >
+              {t(`home.formats.${preset}`)}
+            </Button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Popover aria-label={t('home.optionsTitle')} placement="bottom start" trigger={<Button variant="tertiary">{t('home.chip', { ratio: ratioLabel, seconds: options.durationSec, theme: t(`theme.${options.themeId}`) })}</Button>}>
-            <OptionsPanel options={options} onChange={(patch) => homeOptionsStore.set(patch)} brief={brief} />
-          </Popover>
-          <Button variant="primary" size="lg" isLoading={busy} onPress={() => void create()}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Popover aria-label={t('home.optionsTitle')} placement="bottom start" trigger={<Button variant="tertiary">{t('home.chip', { ratio: ratioLabel, seconds: options.durationSec, theme: t(`theme.${options.themeId}`) })}</Button>}>
+              <OptionsPanel options={options} onChange={(patch) => homeOptionsStore.set(patch)} brief={brief} />
+            </Popover>
+            <Button variant="secondary" isDisabled={brief.trim() === '' || busy} isLoading={improving} onPress={() => void improvePrompt()}>
+              {improving ? t('home.improvingPrompt') : t('home.improvePrompt')}
+            </Button>
+          </div>
+          <Button variant="primary" size="lg" isLoading={busy} isDisabled={busy} onPress={() => void create()}>
             {busy ? t('home.creating') : t('home.create')}
           </Button>
         </div>
+        {proposal ? (
+          <section aria-label={t('home.improveProposal')} className="flex flex-col gap-2 rounded-lg border-2 border-ui-accent bg-ui-raised p-4">
+            <p className="text-label font-bold text-ui-ink">{t('home.improveProposal')}</p>
+            <p className="text-caption font-semibold text-ui-accent-text">{t('home.suggestedTitle', { title: proposal.suggestedTitle })}</p>
+            <p className="text-body text-ui-ink">{proposal.improvedBrief}</p>
+            <ul className="list-disc pl-5 text-caption text-ui-ink-2">
+              {proposal.rationales.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onPress={dismissProposal}>
+                {t('home.rejectImproved')}
+              </Button>
+              <Button size="sm" variant="primary" onPress={applyProposal}>
+                {t('home.applyImproved')}
+              </Button>
+            </div>
+          </section>
+        ) : null}
       </div>
 
       <section aria-labelledby="home-templates" className="flex flex-col gap-3">

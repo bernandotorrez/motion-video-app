@@ -146,6 +146,34 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('button', { name: 'Mulai ekspor' })).toBeEnabled();
   });
 
+  it('M6 Wave 2: memilih multi-rasio, percepatan GPU, ekspor SRT/VTT & sampul PNG bekerja bersih', async () => {
+    const user = userEvent.setup();
+    const t = setup({
+      handlers: {
+        'render:exportCaptions': () => ({ path: '/tmp/sub.srt', content: '1\n', count: 1 }),
+        'thumbs:generateCovers': () => ({ landscapePath: '/tmp/cover-landscape.png', portraitPath: '/tmp/cover-portrait.png' }),
+      },
+    });
+    await screen.findByText(/1080 × 1920/);
+
+    await user.click(screen.getByRole('button', { name: 'Unduh SRT' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('/tmp/sub.srt');
+
+    await user.click(screen.getByRole('button', { name: 'Buat Cover PNG' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('/tmp/cover-landscape.png');
+
+    await user.click(screen.getByRole('checkbox', { name: '16:9' }));
+    await user.click(screen.getByRole('switch', { name: /Percepat dengan GPU/ }));
+    await user.click(screen.getByRole('button', { name: 'Mulai ekspor' }));
+    await waitFor(() => expect(t.calls['start']).toHaveLength(1));
+    expect(t.calls['start']![0]).toEqual({
+      projectId: 'p1',
+      preset: 'standard',
+      aspects: ['9:16', '16:9'],
+      hardwareAccel: true,
+    });
+  });
+
   it('lolos axe (struktur/ARIA)', async () => {
     setup({ doc: makeDoc({ warnings: true }) });
     await screen.findByText(/1080 × 1920/);

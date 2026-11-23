@@ -10,6 +10,8 @@ import { useSceneElements } from '../face/sceneElements';
 import { FaceView } from '../face/FaceView';
 import { IllustrationView } from '../illustration/IllustrationView';
 import { LottieView } from '../lottie/LottieView';
+import { CaptionView } from '../captions/CaptionView';
+import { resolveEffectiveMotionStyle } from '../motionStyle/map';
 import { CharacterView } from './CharacterView';
 import { layoutOffsets, type Offset } from './layout';
 import { IconView, ImageView, ParticlesView, ShapeView, SvgView, TextView } from './views';
@@ -28,7 +30,15 @@ export interface ElementViewProps {
 export function ElementView({ el, frame, sceneDuration, origin = 'canvas', offset }: ElementViewProps) {
   const ctx = useStage();
   const scene = useSceneElements();
-  const s = elementState(el, { frame, sceneDuration, fps: ctx.fps, seed: ctx.seed, ambient: scene ? presetsForElement(el, scene.ambient) : undefined });
+  const motionStyle = resolveEffectiveMotionStyle(scene?.projectMotionStyle, scene?.sceneMotionStyle, el.motionStyle);
+  const s = elementState(el, {
+    frame,
+    sceneDuration,
+    fps: ctx.fps,
+    seed: ctx.seed,
+    ambient: scene ? presetsForElement(el, scene.ambient) : undefined,
+    motionStyle,
+  });
   const route = scene?.travelers.get(el.id);
   if (route && route.type === 'route') {
     // Traveler: posisi mengikuti rute pada kemajuannya; arah singgung menjadi rotasi (ditambah rotasi elemen sendiri).
@@ -75,10 +85,19 @@ export function ElementView({ el, frame, sceneDuration, origin = 'canvas', offse
         </div>
       );
     }
-    case 'caption':
-      return null; // takarir diturunkan dari kata voiceover: diimplementasikan di T-103
-    default:
-      ctx.reportWarning?.(`Elemen bertipe "${el.type}" belum didukung engine (id: ${el.id})`);
+    case 'caption': {
+      const cues = ctx.captionCues ?? [];
+      return <CaptionView cues={cues} style={el.style} frame={ctx.globalFrame ?? frame} containerStyle={style} />;
+    }
+    case 'model3d': {
+      if (scene?.hasStage3d) return null;
+      ctx.reportWarning?.(`Elemen bertipe "${el.type}" belum didukung engine tanpa stage3d (id: ${el.id})`);
       return null;
+    }
+    default: {
+      const unknownEl = el as { type: string; id: string };
+      ctx.reportWarning?.(`Elemen bertipe "${unknownEl.type}" belum didukung engine (id: ${unknownEl.id})`);
+      return null;
+    }
   }
 }

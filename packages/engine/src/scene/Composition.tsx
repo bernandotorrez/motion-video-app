@@ -1,24 +1,27 @@
 import { useMemo, type CSSProperties } from 'react';
-import { safeRect, type ProjectDocumentData, type SceneData, type SceneElementData } from '@gerak/scene-spec';
+import { buildTimelineCaptions, safeRect, type ProjectDocumentData, type SceneData, type SceneElementData } from '@gerak/scene-spec';
+import { CaptionView } from '../captions/CaptionView';
 import { DepthLayer, FogFilters, resolveDepth, usedFogSteps } from '../depth/DepthLayer';
 import { ElementView } from '../elements/ElementView';
 import { SceneElementsProvider } from '../face/sceneElements';
 import { AmbientLayerView, ambientDepth, isSceneLayerPreset } from '../ambient/layers';
 import { contentFilter, LookOverlays } from '../look/LookView';
 import { resolveLook, type LookQuality } from '../look/params';
+import { resolveEffectiveMotionStyle } from '../motionStyle/map';
 import { lightingOf, LightingProvider } from '../illustration/lighting';
 import { ReadinessProvider, useFontReadiness } from '../readiness/react';
 import type { ReadinessRegistry } from '../readiness/registry';
 import { createStageContext, StageProvider, useStage, type RenderTheme, type StageOptions } from '../stage/context';
 import { r4 } from '../stage/css';
 import { StageStyles } from '../stage/styles';
+import { Stage3DView } from '../stage3d/Stage3DView';
 import { resolveFrame } from '../timeline/resolve';
 import { BackgroundView } from './background';
 import { cameraAt } from './camera';
 import { transitionLayers } from './transitions';
 
 export interface CompositionProps {
-  doc: Pick<ProjectDocumentData, 'settings' | 'scenes'>;
+  doc: Pick<ProjectDocumentData, 'settings' | 'scenes'> & Partial<Pick<ProjectDocumentData, 'audio' | 'captions'>>;
   /** Frame global. Boleh pecahan/di luar rentang: dijepit oleh resolveFrame. */
   frame: number;
   theme?: RenderTheme;
@@ -56,7 +59,7 @@ function fontsOf(scene: SceneData, resolveFont: (f: string) => string): string[]
 }
 
 /** Satu adegan: latar tetap, lalu elemen berurutan z di dalam kamera 2D. */
-function SceneLayer({ scene, frame, style }: { scene: SceneData; frame: number; style?: CSSProperties | undefined }) {
+function SceneLayer({ scene, frame, style, projectMotionStyle }: { scene: SceneData; frame: number; style?: CSSProperties | undefined; projectMotionStyle?: ProjectDocumentData['settings']['motionStyle'] | undefined }) {
   const stage = useStage();
   const cam = cameraAt(scene.camera, frame);
   useFontReadiness(fontsOf(scene, stage.resolveFont));
@@ -66,8 +69,8 @@ function SceneLayer({ scene, frame, style }: { scene: SceneData; frame: number; 
   const elements = useMemo(() => {
     const travelers = new Map<string, SceneElementData>();
     for (const e of scene.elements) if (e.type === 'route' && e.traveler) travelers.set(e.traveler, e);
-    return { byId, sceneDuration: scene.durationInFrames, travelers, ambient: scene.ambient };
-  }, [byId, scene.elements, scene.durationInFrames, scene.ambient]);
+    return { byId, sceneDuration: scene.durationInFrames, travelers, ambient: scene.ambient, hasStage3d: Boolean(scene.stage3d), projectMotionStyle, sceneMotionStyle: scene.motionStyle };
+  }, [byId, scene.elements, scene.durationInFrames, scene.ambient, scene.stage3d, projectMotionStyle, scene.motionStyle]);
   // Lapisan ambient: depth > 0,5 di belakang elemen (langit, awan, bintang), selain itu di depan (gelombang, debu, hujan);
   // di dalam tiap kelompok urut dari jauh ke dekat.
   const layers = useMemo(() => {
@@ -85,6 +88,7 @@ function SceneLayer({ scene, frame, style }: { scene: SceneData; frame: number; 
     <SceneElementsProvider value={elements}>
     <div data-gk-scene={scene.id} style={{ ...FILL, overflow: 'hidden', ...style }}>
       <BackgroundView background={scene.background} frame={frame} />
+      {scene.stage3d ? <Stage3DView scene={scene} frame={frame} /> : null}
       {scene.atmosphere ? <FogFilters sceneId={scene.id} atmosphere={scene.atmosphere} steps={usedFogSteps(scene.elements, scene.atmosphere, byId, elements.travelers)} /> : null}
       {/* Kamera diterapkan per elemen menurut depth (parallax); layer dengan depth sama bergerak sama. */}
       <div data-gk-camera style={FILL}>
@@ -118,17 +122,29 @@ function Inner({ props }: { props: CompositionProps }) {
       : undefined;
     layers = (
       <>
-        {t?.outgoing ? <SceneLayer key={t.outgoing.scene.id} scene={t.outgoing.scene} frame={t.outgoing.sceneFrame} style={fx?.outgoing} /> : null}
-        <SceneLayer key={resolved.scene.id} scene={resolved.scene} frame={resolved.sceneFrame} style={fx?.incoming} />
+        {t?.outgoing ? <SceneLayer key={t.outgoing.scene.id} scene={t.outgoing.scene} frame={t.outgoing.sceneFrame} style={fx?.outgoing} projectMotionStyle={props.doc.settings.motionStyle} /> : null}
+        <SceneLayer key={resolved.scene.id} scene={resolved.scene} frame={resolved.sceneFrame} style={fx?.incoming} projectMotionStyle={props.doc.settings.motionStyle} />
         {fx?.overlay ? <div data-gk-overlay style={fx.overlay} /> : null}
       </>
     );
   }
 
-  const look = resolveLook(stage.themeLook, resolved?.scene.look, props.lookIntensity ?? 1, stage.lookQuality);
+  const motionEff = resolveEffectiveMotionStyle(props.doc.settings.motionStyle, resolved?.scene.motionStyle, undefined);
+  const rawLook = resolveLook(stage.themeLook, resolved?.scene.look, props.lookIntensity ?? 1, stage.lookQuality);
+  const look =
+    motionEff && motionEff.grainFactor === 0 && rawLook.grain
+      ? { ...rawLook, grain: { ...rawLook.grain, amount: 0 } }
+      : rawLook;
   const content = contentFilter(look, stage, 'c');
 
   let safe: React.ReactNode = null;
+  const cues = stage.captionCues ?? [];
+  const showDocCaptions =
+    Boolean(props.doc.captions?.enabled) &&
+    cues.length > 0 &&
+    resolved !== undefined &&
+    !resolved.scene.elements.some((e) => e.type === 'caption');
+
   if (props.showSafeArea) {
     const r = safeRect(props.doc.settings);
     safe = (
@@ -154,6 +170,7 @@ function Inner({ props }: { props: CompositionProps }) {
         {layers}
       </div>
       <LookOverlays look={look} frame={props.frame} />
+      {showDocCaptions && props.doc.captions ? <CaptionView cues={cues} style={props.doc.captions.style} frame={props.frame} /> : null}
       {safe}
     </div>
   );
@@ -166,6 +183,10 @@ function Inner({ props }: { props: CompositionProps }) {
 export function Composition(props: CompositionProps) {
   const { doc, theme, mode, outputWidth, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, reportWarning, readiness } = props;
   const { width, height, fps, seed } = doc.settings;
+  const captionCues = useMemo(
+    () => (doc.captions?.enabled && doc.audio ? buildTimelineCaptions(doc.audio, doc.captions, doc.scenes) : []),
+    [doc.captions, doc.audio, doc.scenes],
+  );
   const stage = useMemo(() => {
     const w = outputWidth ?? width;
     return createStageContext({
@@ -178,9 +199,11 @@ export function Composition(props: CompositionProps) {
       ...(lutSource ? { lutSource } : {}),
       ...(lookQuality ? { lookQuality } : {}),
       ...(voiceLevel ? { voiceLevel } : {}),
+      captionCues,
+      globalFrame: props.frame,
       ...(reportWarning ? { reportWarning } : {}),
     });
-  }, [outputWidth, width, height, fps, seed, mode, theme, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, reportWarning]);
+  }, [outputWidth, width, height, fps, seed, mode, theme, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, captionCues, props.frame, reportWarning]);
 
   return (
     <StageProvider value={stage}>

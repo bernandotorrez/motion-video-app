@@ -33,7 +33,10 @@ export interface LaunchOptions {
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
   const userData = options.userDataDir ?? mkdtempSync(join(tmpdir(), 'gerak-e2e-'));
   if (options.onboarded !== false && !options.prepareUserData && !options.userDataDir) {
-    writeFileSync(join(userData, 'settings.json'), JSON.stringify({ version: 1, onboardingCompleted: true }));
+    writeFileSync(
+      join(userData, 'settings.json'),
+      JSON.stringify({ version: 1, onboardingCompleted: true, projectsDir: join(userData, 'Proyek') }),
+    );
   }
   options.prepareUserData?.(userData);
   // Di Linux CI, sandbox Chromium butuh setuid helper; matikan hanya untuk uji otomatis.

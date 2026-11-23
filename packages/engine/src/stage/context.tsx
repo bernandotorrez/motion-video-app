@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-import type { LookOverrideData } from '@gerak/scene-spec';
+import type { CaptionCue, LookOverrideData } from '@gerak/scene-spec';
 
 /** Token warna & font hasil resolusi tema (diisi paket themes; di sini hanya bentuknya). */
 export interface RenderTheme {
@@ -48,6 +48,10 @@ export interface StageContext {
   themeLook?: LookOverrideData;
   /** Pembersih SVG (mis. DOMPurify di renderer). Default: tolak markup yang tidak aman. */
   sanitizeSvg?(markup: string): string;
+  /** Cue takarir global (untuk `<CaptionElement>` atau overlay takarir komposisi). */
+  captionCues?: readonly CaptionCue[];
+  /** Frame komposisi global untuk sinkronisasi takarir. */
+  globalFrame?: number;
   /** Peringatan render (token tak dikenal, elemen belum didukung, dll.). */
   reportWarning?(message: string): void;
 }
@@ -68,6 +72,8 @@ export interface StageOptions {
   lutSource?: StageContext['lutSource'];
   lookQuality?: StageContext['lookQuality'];
   voiceLevel?: StageContext['voiceLevel'];
+  captionCues?: readonly CaptionCue[];
+  globalFrame?: number;
   reportWarning?: StageContext['reportWarning'];
 }
 
@@ -108,6 +114,8 @@ export function createStageContext(options: StageOptions): StageContext {
     ...(options.svgSource ? { svgSource: options.svgSource } : {}),
     ...(options.lutSource ? { lutSource: options.lutSource } : {}),
     ...(options.voiceLevel ? { voiceLevel: options.voiceLevel } : {}),
+    ...(options.captionCues ? { captionCues: options.captionCues } : {}),
+    ...(options.globalFrame !== undefined ? { globalFrame: options.globalFrame } : {}),
     ...(reportWarning ? { reportWarning } : {}),
   };
 }

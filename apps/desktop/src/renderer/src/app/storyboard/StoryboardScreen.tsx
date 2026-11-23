@@ -2,7 +2,7 @@ import { AlertDialog, Button, TextField } from '@gerak/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { AppError } from '@gerak/ipc-contract';
+import { AppError, type SuggestHooksResultData } from '@gerak/ipc-contract';
 import { newId, type ProjectDocumentData, type StoryboardSceneData } from '@gerak/scene-spec';
 import { invoke } from '../../lib/api';
 import { useJob } from '../../lib/useJob';
@@ -28,6 +28,9 @@ export function StoryboardScreen() {
   const [announcement, setAnnouncement] = useState('');
   const [confirmAll, setConfirmAll] = useState(false);
   const [busyAnimation, setBusyAnimation] = useState(false);
+  const [busyVoice, setBusyVoice] = useState(false);
+  const [busyHook, setBusyHook] = useState(false);
+  const [hookResult, setHookResult] = useState<SuggestHooksResultData | undefined>();
   const dragFrom = useRef<number | undefined>(undefined);
   const job = useJob(active?.jobId);
   // Selesai/gagal diturunkan dari status job (bukan setState di efek); `active` baru menggantikan yang lama.
@@ -68,10 +71,11 @@ export function StoryboardScreen() {
 
   const blank = (): StoryboardSceneData => ({ id: newId(), order: 0, title: t('storyboard.newScene.title'), narration: '', visualIntent: t('storyboard.newScene.visual'), targetDurationSec: 5, status: 'draft' });
 
-  function act(index: number, action: 'regenerate' | 'duplicate' | 'delete' | 'insertAfter') {
+  function act(index: number, action: 'regenerate' | 'regenerateVoice' | 'duplicate' | 'delete' | 'insertAfter') {
     const scene = scenes[index];
     if (!scene) return;
     if (action === 'regenerate') return void regenerate(scene);
+    if (action === 'regenerateVoice') return void generateVoices([scene.id]);
     const next = [...scenes];
     if (action === 'duplicate') {
       next.splice(index + 1, 0, { ...scene, id: newId(), status: 'draft' });
@@ -103,6 +107,26 @@ export function StoryboardScreen() {
     }
   }
 
+  async function generateVoices(storyboardIds?: string[]) {
+    if (busyVoice || !doc) return;
+    setError(undefined);
+    setBusyVoice(true);
+    try {
+      await flush();
+      const res = await invoke('tts:generateVoice', {
+        projectId: id,
+        ...(storyboardIds ? { storyboardIds } : {}),
+      });
+      await reload();
+      setAnnouncement(t('storyboard.voicesReady', { count: res.synthesizedCount }));
+    } catch (e) {
+      const key = e instanceof AppError ? e.userMessage : '';
+      setError(t(isKey(key) ? key : 'storyboard.voiceFailed'));
+    } finally {
+      setBusyVoice(false);
+    }
+  }
+
   async function regenerate(scene: StoryboardSceneData) {
     await startJob('regenerate', () => invoke('ai:regenerateScene', { projectId: id, storyboardId: scene.id, quality: 'balanced' }), 'storyboard.errors.regenerateFailed', scene.id);
   }
@@ -124,6 +148,31 @@ export function StoryboardScreen() {
     commit([...scenes, blank()]);
     setAnnouncement(t('storyboard.added'));
   }
+
+  async function scoreHook() {
+    if (!doc || scenes.length === 0 || busyHook) return;
+    setError(undefined);
+    setBusyHook(true);
+    try {
+      const res = await invoke('ai:suggestHooks', {
+        narration: scenes[0]!.narration,
+        topic: doc.meta.title,
+        language,
+      });
+      setHookResult(res);
+    } catch {
+      setError(t('storyboard.hookFailed'));
+    } finally {
+      setBusyHook(false);
+    }
+  }
+
+  const applyHookAlternative = (alt: string) => () => {
+    const first = scenes[0];
+    if (!first) return;
+    edit(first.id, { narration: alt });
+    setHookResult(undefined);
+  };
 
   if (loadFailed) return <p role="alert" className="p-8 text-body text-ui-danger">{t('storyboard.loadFailed')}</p>;
   if (!doc) return <p role="status" className="p-8 text-body text-ui-ink-2">{t('storyboard.loading')}</p>;
@@ -155,10 +204,32 @@ export function StoryboardScreen() {
             <Button variant="secondary" isDisabled={locked} onPress={() => (hasScenes ? setConfirmAll(true) : void regenerateAll())}>
               {t('storyboard.regenerateAll')}
             </Button>
+            <Button variant="secondary" isLoading={busyVoice} isDisabled={locked || busyVoice || scenes.length === 0} onPress={() => void generateVoices()}>
+              {busyVoice ? t('storyboard.generatingVoices') : t('storyboard.generateVoices')}
+            </Button>
             <Button variant="tertiary" isDisabled={locked} onPress={addScene}>
               {t('storyboard.addScene')}
             </Button>
+            <Button variant="secondary" isLoading={busyHook} isDisabled={locked || busyHook || scenes.length === 0} onPress={() => void scoreHook()}>
+              {busyHook ? t('storyboard.hookScoring') : t('storyboard.hookScoreButton')}
+            </Button>
           </div>
+          {hookResult ? (
+            <section aria-label={t('storyboard.hookScoreButton')} className="flex flex-col gap-2 rounded-lg border-2 border-ui-accent bg-ui-raised p-4">
+              <p className="text-label font-bold text-ui-ink">{t('storyboard.hookResultTitle', { score: hookResult.score })}</p>
+              <p className="text-caption text-ui-ink-2">{hookResult.feedback}</p>
+              <ul className="flex flex-col gap-2">
+                {hookResult.alternatives.map((alt, i) => (
+                  <li key={i} className="flex items-center justify-between gap-2 rounded-sm border border-ui-line bg-ui-surface px-3 py-2">
+                    <span className="text-body text-ui-ink">{alt}</span>
+                    <Button size="sm" variant="secondary" onPress={applyHookAlternative(alt)}>
+                      {t('storyboard.hookUseAlt')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </header>
 
         {locked ? <p role="status" className="text-label font-semibold text-ui-ink-2">{t('storyboard.working')}</p> : null}

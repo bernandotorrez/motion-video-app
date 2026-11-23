@@ -1,9 +1,6 @@
 import { customPricingFrom, estimateGeneration, type CostEstimate } from '@gerak/ai';
 import type { HandlerInput, SettingsData } from '@gerak/ipc-contract';
 
-/** Nama model yang sengaja tidak ada di tabel harga. */
-const UNPRICED_MODEL = 'unpriced';
-
 /**
  * Estimasi biaya untuk penyedia aktif. Murni (settings disuntik) agar bisa dites tanpa Electron.
  * Profil kustom memakai harga isian pengguna (bila ada) dan nama modelnya sendiri; tanpa isian harga hasilnya
@@ -23,15 +20,7 @@ export function estimateForSettings(input: HandlerInput<'ai:estimateCost'>, sett
   };
   if (profile) {
     const customPricing = customPricingFrom(profile.capabilities);
-    return estimateGeneration({ ...base, models: profile.models, ...(customPricing ? { customPricing } : {}) });
+    return estimateGeneration({ ...base, provider: 'custom', models: profile.models, ...(customPricing ? { customPricing } : {}) });
   }
-  // Gemini: tabel harga & ID model baru ada di T-051. Sampai itu tiba, jangan menagih dengan harga Claude.
-  if (ai.provider === 'google') {
-    const unpriced = (name: string | undefined) => name ?? UNPRICED_MODEL;
-    return estimateGeneration({
-      ...base,
-      models: { plan: unpriced(ai.models.plan), scene: unpriced(ai.models.scene), edit: unpriced(ai.models.edit), light: unpriced(ai.models.light) },
-    });
-  }
-  return estimateGeneration({ ...base, models: ai.models });
+  return estimateGeneration({ ...base, provider: ai.provider, models: ai.models });
 }

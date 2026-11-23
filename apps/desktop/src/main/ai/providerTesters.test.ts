@@ -13,9 +13,19 @@ describe('registerProviderTesters', () => {
     expect(factory).toHaveBeenCalledWith('sk-ant-123456789');
   });
 
-  it('penyedia yang belum punya adapter belum punya penguji', () => {
-    registerProviderTesters({ anthropic: () => ({ testKey: async () => ({ ok: true }) }) });
-    expect(findSecretTester('google')).toBeUndefined();
-    expect(findSecretTester('profile:x')).toBeUndefined();
+  it('menghubungkan ref "google" dan profil kustom "profile:<id>" ke adapter masing-masing', async () => {
+    const googleFactory = vi.fn(() => ({ testKey: async () => ({ ok: true }) }));
+    registerProviderTesters({
+      anthropic: () => ({ testKey: async () => ({ ok: true }) }),
+      google: googleFactory,
+    });
+    const gTester = findSecretTester('google');
+    expect(gTester).toBeDefined();
+    expect(await gTester!('AIza-test-key', 'google')).toEqual({ ok: true });
+    expect(googleFactory).toHaveBeenCalledWith('AIza-test-key');
+
+    const pTester = findSecretTester('profile:x');
+    expect(pTester).toBeDefined();
+    expect(await pTester!('key', 'profile:x')).toEqual({ ok: false, reason: 'error.ai.profileMissing' });
   });
 });

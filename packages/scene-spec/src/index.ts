@@ -13,5 +13,8 @@ export * from './jsonSchema';
 export * from './migrations';
 export * from './patch';
 export * from './helpers';
+export * from './captions';
 export * from './treatment';
 export * from './quality';
+export * from './reframe';
+export * from './subtitleExport';

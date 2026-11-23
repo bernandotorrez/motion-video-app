@@ -1,6 +1,6 @@
 import { LAYOUT_HINTS, newId, type StoryboardSceneData } from '@gerak/scene-spec';
 import { z } from 'zod';
-import { claudeModelsFor, type QualityMode } from '../models';
+import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildPlanPrompt, wordsPerSecond, sceneCountRange, type PlanPromptInput } from '../prompts/build';
@@ -98,13 +98,14 @@ export function checkPlan(output: PlanOutputData, input: Pick<PlanPromptInput, '
  * diulang; pengguna melihat pesan jelas).
  */
 export async function plan(provider: LLMProvider, input: PlanInput, callbacks: PlanCallbacks = {}): Promise<PlanResult> {
+  const model = input.model ?? defaultModelsFor(provider.id, input.mode ?? 'balanced').plan;
   const extractor = new ArrayItemExtractor('scenes');
   let text = '';
   let usage: Usage | undefined;
   let stopReason = '';
   let emitted = 0;
 
-  for await (const chunk of provider.streamStructured(planRequest(input), callbacks.signal)) {
+  for await (const chunk of provider.streamStructured(planRequest({ ...input, model }), callbacks.signal)) {
     if (chunk.type === 'done') {
       usage = chunk.usage;
       stopReason = chunk.stopReason;

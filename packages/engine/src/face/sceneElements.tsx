@@ -1,4 +1,4 @@
-import type { AmbientPresetData, SceneElementData } from '@gerak/scene-spec';
+import type { AmbientPresetData, MotionStyleData, SceneElementData } from '@gerak/scene-spec';
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface SceneElements {
@@ -9,6 +9,11 @@ export interface SceneElements {
   travelers: ReadonlyMap<string, SceneElementData>;
   /** Seluruh preset ambient adegan; `ambientFor(el)` = yang berlaku pada elemen itu. */
   ambient: readonly AmbientPresetData[];
+  /** True bila adegan memiliki lapisan Stage3D aktif (elemen `model3d` ditangani Stage3DView). */
+  hasStage3d?: boolean;
+  /** Gaya gerak proyek & adegan aktif (T-161). */
+  projectMotionStyle?: MotionStyleData | undefined;
+  sceneMotionStyle?: MotionStyleData | undefined;
 }
 
 const Ctx = createContext<SceneElements | undefined>(undefined);

@@ -2,7 +2,7 @@ import { Button, Dialog, EmptyState, IconButton, LobbyBackdrop, Mascot, Menu, Se
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import type { ProjectSummaryData } from '@gerak/ipc-contract';
+import type { PersonalTemplateData, ProjectSummaryData } from '@gerak/ipc-contract';
 import { formatRelative } from '../../i18n/format';
 import type { Locale } from '../../i18n';
 import { invoke } from '../../lib/api';
@@ -47,6 +47,9 @@ export function ProjectsScreen() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [renaming, setRenaming] = useState<ProjectSummaryData | undefined>();
   const [newTitle, setNewTitle] = useState('');
+  const [templates, setTemplates] = useState<PersonalTemplateData[]>([]);
+  const [templateTarget, setTemplateTarget] = useState<ProjectSummaryData | undefined>();
+  const [templateName, setTemplateName] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -56,12 +59,21 @@ export function ProjectsScreen() {
     } catch {
       setFailed(true);
     }
+    try {
+      setTemplates(await invoke('template:list', undefined));
+    } catch {
+      // template:list opsional pada bridge uji lama
+    }
   }, []);
   useEffect(() => {
     let alive = true;
     invoke('project:list', {}).then(
       (list) => alive && setProjects(list),
       () => alive && setFailed(true),
+    );
+    invoke('template:list', undefined).then(
+      (tpls) => alive && setTemplates(tpls),
+      () => undefined,
     );
     return () => {
       alive = false;
@@ -126,12 +138,70 @@ export function ProjectsScreen() {
     }
   }
 
+  async function saveTemplate(close: () => void) {
+    if (!templateTarget) return;
+    const clean = templateName.trim();
+    if (!clean) return;
+    try {
+      await invoke('template:saveFromProject', { projectId: templateTarget.id, name: clean });
+      toastQueue.add({ kind: 'info', title: t('projects.templates.saved', { name: clean }) });
+      await load();
+      close();
+    } catch {
+      error('projects.templates.saveFailed');
+    }
+  }
+
+  async function exportGerak(p: ProjectSummaryData) {
+    try {
+      const res = await invoke('template:exportGerak', { projectId: p.id });
+      toastQueue.add({ kind: 'info', title: t('projects.templates.exported', { path: res.path }) });
+    } catch {
+      error('projects.templates.exportFailed');
+    }
+  }
+
+  async function importGerak() {
+    try {
+      const imported = await invoke('template:importGerak', { useDialog: true });
+      if (imported) {
+        await load();
+        void navigate(`/project/${imported.id}/studio`);
+      }
+    } catch {
+      error('projects.templates.importFailed');
+    }
+  }
+
+  const applySavedTemplate = (tplId: string) => async () => {
+    try {
+      const doc = await invoke('template:createProject', { templateId: tplId });
+      await load();
+      void navigate(`/project/${doc.id}/studio`);
+    } catch {
+      error('projects.templates.saveFailed');
+    }
+  };
+
+  const removeTemplate = (tplId: string) => async () => {
+    try {
+      await invoke('template:delete', { templateId: tplId });
+      await load();
+    } catch {
+      error('projects.errors.delete');
+    }
+  };
+
   function onAction(p: ProjectSummaryData, action: string) {
     if (action === 'open') void navigate(`/project/${p.id}/studio`);
     else if (action === 'rename') {
       setNewTitle(p.title);
       setRenaming(p);
     } else if (action === 'duplicate') void duplicate(p);
+    else if (action === 'saveTemplate') {
+      setTemplateName(p.title);
+      setTemplateTarget(p);
+    } else if (action === 'exportGerak') void exportGerak(p);
     else if (action === 'delete') remove(p);
   }
 
@@ -154,7 +224,7 @@ export function ProjectsScreen() {
   }
 
   function card(p: ProjectSummaryData, index: number) {
-    const menuItems = ['open', 'rename', 'duplicate', 'delete'].map((id) => ({ id, label: t(`projects.menuItems.${id}`), ...(id === 'delete' ? { isDanger: true, separatorBefore: true } : {}) }));
+    const menuItems = ['open', 'rename', 'duplicate', 'saveTemplate', 'exportGerak', 'delete'].map((id) => ({ id, label: t(`projects.menuItems.${id}`), ...(id === 'delete' ? { isDanger: true, separatorBefore: true } : {}) }));
     const when = formatRelative(new Date(p.updatedAt), new Date(), locale);
     const meta = t('projects.meta', { ratio: p.aspect, seconds: Math.round(p.durationSec), when });
     return (
@@ -202,7 +272,31 @@ export function ProjectsScreen() {
           <ToggleButton id={GRID}>{t('projects.viewGrid')}</ToggleButton>
           <ToggleButton id={LIST}>{t('projects.viewList')}</ToggleButton>
         </ToggleGroup>
+        <Button variant="secondary" onPress={() => void importGerak()}>
+          {t('projects.templates.importGerak')}
+        </Button>
       </div>
+      {templates.length > 0 ? (
+        <section aria-label={t('projects.templates.heading')} className="flex flex-col gap-2 rounded-lg border border-ui-line bg-ui-surface p-3">
+          <h2 className="text-label font-bold text-ui-ink">{t('projects.templates.heading')}</h2>
+          <div className="flex flex-wrap gap-2">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="flex items-center gap-2 rounded-md border border-ui-line bg-ui-raised px-3 py-1.5">
+                <div className="min-w-0">
+                  <p className="truncate text-label font-semibold text-ui-ink">{tpl.name}</p>
+                  <p className="text-caption text-ui-ink-2">{t('projects.templates.meta', { aspect: tpl.aspect, scenes: tpl.sceneCount })}</p>
+                </div>
+                <Button size="sm" variant="secondary" onPress={() => void applySavedTemplate(tpl.id)()}>
+                  {t('projects.templates.use')}
+                </Button>
+                <Button size="sm" variant="ghost" onPress={() => void removeTemplate(tpl.id)()}>
+                  {t('projects.templates.delete')}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <p role="status" className="text-caption text-ui-ink-2">
         {projects ? t('projects.count', { count: visible.length }) : ''}
       </p>
@@ -264,6 +358,27 @@ export function ProjectsScreen() {
               </Button>
               <Button type="submit" variant="primary" isDisabled={newTitle.trim() === ''}>
                 {t('projects.rename.save')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Dialog>
+      <Dialog isOpen={templateTarget !== undefined} onOpenChange={(o) => !o && setTemplateTarget(undefined)} title={t('projects.templates.saveDialogTitle')} size="sm">
+        {(close) => (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveTemplate(close);
+            }}
+          >
+            <TextField label={t('projects.templates.saveNameLabel')} value={templateName} maxLength={80} onChange={setTemplateName} />
+            <div className="flex justify-end gap-3">
+              <Button variant="ghost" onPress={close}>
+                {t('projects.rename.cancel')}
+              </Button>
+              <Button type="submit" variant="primary" isDisabled={templateName.trim() === ''}>
+                {t('projects.templates.saveConfirm')}
               </Button>
             </div>
           </form>

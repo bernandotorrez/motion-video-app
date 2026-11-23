@@ -5,4 +5,5 @@
  */
 export const EXTERNAL_LINKS = {
   anthropicKeys: 'https://console.anthropic.com/settings/keys',
+  googleKeys: 'https://aistudio.google.com/apikey',
 } as const;

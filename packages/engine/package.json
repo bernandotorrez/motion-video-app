@@ -19,7 +19,8 @@
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",
     "lottie-web": "5.13.0",
-    "react": "catalog:"
+    "react": "catalog:",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@fontsource/baloo-2": "5.3.0",
@@ -30,6 +31,7 @@
     "@types/d3-shape": "3.2.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.1",
     "react-dom": "catalog:",

@@ -4,7 +4,11 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { useSettings } from '../../lib/useSettings';
+import { invoke } from '../../lib/api';
+import { SnapshotDialog } from './SnapshotDialog';
+import { SceneVariationsDialog } from './SceneVariationsDialog';
 import { StudioLayout } from './StudioLayout';
+import { ThemeSwitchDialog } from './ThemeSwitchDialog';
 import { PreviewPanel, type ElementSelection } from './preview/PreviewPanel';
 import { studioLayoutStore, useStudioLayout, useStudioMode, type StudioLayoutState, type StudioMode } from './layoutStore';
 import { usePlayerController } from './preview/usePlayerController';
@@ -16,6 +20,7 @@ import { InspectorPanel } from './inspector/InspectorPanel';
 import { moveScene, removeScene, trimScene } from './timeline/sceneOps';
 import { TimelinePanel } from './timeline/TimelinePanel';
 import { useSceneThumbnails } from './timeline/useSceneThumbnails';
+import type { TrackMixState } from '../../studio/audio/AudioEngine';
 import { useSessionState, useStudioProject } from './useStudioProject';
 
 const Icon = ({ d }: { d: string }) => (
@@ -50,6 +55,9 @@ export function StudioScreen() {
   const { id = '' } = useParams();
   const mode = useStudioMode();
   const [exportOpen, setExportOpen] = useState(false);
+  const [themeSwitchOpen, setThemeSwitchOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [variationsOpen, setVariationsOpen] = useState(false);
   const layout = useStudioLayout();
   const { session, loadFailed } = useStudioProject(id);
   const doc = useSessionState(session, (s) => s.doc);
@@ -74,6 +82,15 @@ export function StudioScreen() {
         setExportOpen(true);
         return;
       }
+      if (key === 's' && !e.shiftKey && session) {
+        e.preventDefault();
+        const curDoc = session.store.getState().doc;
+        void invoke('project:createSnapshot', { id, ...(curDoc ? { doc: curDoc } : {}) }).then(
+          () => toastQueue.add({ kind: 'info', title: t('studio.snapshots.savedToast') }),
+          () => toastQueue.add({ kind: 'error', title: t('studio.snapshots.saveFailed') }),
+        );
+        return;
+      }
       if (key === '\\') {
         e.preventDefault();
         togglePanels();
@@ -91,7 +108,7 @@ export function StudioScreen() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [session]);
+  }, [id, session, t]);
 
   // Judul layar tetap ada saat memuat/gagal: AppShell memindahkan fokus ke h1 setelah berpindah layar.
   if (loadFailed || !session || title === undefined) {
@@ -144,6 +161,15 @@ export function StudioScreen() {
         isSelected={layout.panelsHidden}
         onChange={(hidden) => studioLayoutStore.set({ panelsHidden: hidden })}
       />
+      <Button size="sm" variant="secondary" isDisabled={(doc?.scenes.length ?? 0) === 0 && (doc?.storyboard.length ?? 0) === 0} onPress={() => setVariationsOpen(true)}>
+        {t('studio.variations.button')}
+      </Button>
+      <Button size="sm" variant="secondary" onPress={() => setSnapshotsOpen(true)}>
+        {t('studio.snapshots.button')}
+      </Button>
+      <Button size="sm" variant="secondary" onPress={() => setThemeSwitchOpen(true)}>
+        {t('studio.themeSwitch.button')}
+      </Button>
       <Button size="sm" onPress={() => setExportOpen(true)}>
         {t('export.open')}
       </Button>
@@ -154,6 +180,9 @@ export function StudioScreen() {
     <>
       <StudioWorkspace session={session} doc={doc!} projectId={id} mode={mode} layout={layout} reducedMotion={reducedMotion} titleBar={titleBar} />
       <ExportDialog doc={doc!} projectId={id} isOpen={exportOpen} onOpenChange={setExportOpen} />
+      <ThemeSwitchDialog isOpen={themeSwitchOpen} onOpenChange={setThemeSwitchOpen} doc={doc!} session={session} />
+      <SnapshotDialog projectId={id} session={session} isOpen={snapshotsOpen} onOpenChange={setSnapshotsOpen} />
+      <SceneVariationsDialog projectId={id} doc={doc!} session={session} isOpen={variationsOpen} onOpenChange={setVariationsOpen} />
     </>
   );
 }
@@ -171,12 +200,27 @@ interface WorkspaceProps {
 /** Isi Studio setelah proyek termuat: pemutar bersama, seleksi adegan, dan aksi timeline yang masuk ke riwayat undo. */
 function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion, titleBar }: WorkspaceProps) {
   const { t } = useTranslation();
-  const { controller, timeline } = usePlayerController(doc);
+  const { controller, timeline, audioEngine } = usePlayerController(doc);
   const thumbnails = useSceneThumbnails(projectId, doc, controller);
   const [selectedSceneId, setSelectedSceneId] = useState<string | undefined>();
   const [selection, setSelection] = useState<ElementSelection | undefined>();
+  const [mix, setMix] = useState<TrackMixState>({ voMuted: false, musicMuted: false, sfxMuted: false, solo: undefined });
   // Seleksi yang adegannya sudah tak ada (dihapus/undo) dianggap kosong tanpa efek tambahan.
   const selected = doc.scenes.some((s) => s.id === selectedSceneId) ? selectedSceneId : undefined;
+
+  const assetUrl = (assetIdOrPath: string) => {
+    const clean = assetIdOrPath.startsWith('assets/') ? assetIdOrPath : doc.assets.find((a) => a.id === assetIdOrPath)?.path ?? assetIdOrPath;
+    return `gerak-asset://${projectId}/${clean}`;
+  };
+
+  useEffect(() => {
+    audioEngine.syncDocument(doc, (rel) => `gerak-asset://${projectId}/${rel}`);
+  }, [audioEngine, doc, projectId]);
+
+  const onMixChange = (patch: Partial<TrackMixState>) => {
+    audioEngine.setMix(patch);
+    setMix(audioEngine.getMix());
+  };
 
   /** "Lihat" pada ChangeChip: pindah ke adegannya dan pilih elemennya. */
   const reveal = (target: { sceneId: string; elementId?: string }) => {
@@ -241,6 +285,8 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             onSelect={setSelection}
             onEdit={(label, recipe, gesture) => void session.apply(label, recipe, gesture ? { gesture } : undefined)}
             onEndGesture={() => session.endGesture()}
+            voiceLevel={audioEngine.voiceLevelAtGlobalFrame}
+            assetUrl={assetUrl}
           />
         }
         inspector={
@@ -273,6 +319,18 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             onRemove={onRemove}
             storyboardHref={`/project/${projectId}/storyboard`}
             thumbnails={thumbnails}
+            audioControls={{
+              projectId,
+              doc,
+              mix,
+              onMixChange,
+              onEdit: (label, recipe, gesture) => void session.apply(label, recipe, gesture ? { gesture } : undefined),
+              onSyncExternalDoc: (next) =>
+                void session.apply(t('studio.audio.tracksHeading'), (d) => {
+                  d.audio = next.audio;
+                  d.assets = next.assets;
+                }),
+            }}
           />
         }
       />

@@ -1,11 +1,41 @@
 import { z } from 'zod';
 import { ProjectDocument } from '@gerak/scene-spec';
-import { ThumbsRequest, ThumbsResult } from './thumbs';
-import { RenderEstimate, RenderEstimateRequest, RenderFileRequest, RenderPickOutputRequest, RenderPickOutputResult, RenderRequest } from './render';
-import { CostEstimateData, EstimateCostInput, GenerateScenesRequest, JobStarted, PlanRequest, RegenerateSceneRequest, ChatEditRequest } from './ai';
+import { ThumbsRequest, ThumbsResult, GenerateCoversRequest, GenerateCoversResult } from './thumbs';
+import { ExportCaptionsRequest, ExportCaptionsResult, RenderEstimate, RenderEstimateRequest, RenderFileRequest, RenderPickOutputRequest, RenderPickOutputResult, RenderRequest } from './render';
+import {
+  AddSfxInput,
+  AttachMusicInput,
+  AudioLibraryListResult,
+  CostEstimateData,
+  EstimateCostInput,
+  GenerateScenesRequest,
+  GenerateVoiceInput,
+  JobStarted,
+  ListModelsInput,
+  ListModelsResult,
+  ListVoicesInput,
+  ListVoicesResult,
+  PlanRequest,
+  PreviewBuiltinAudioInput,
+  PreviewVoiceInput,
+  PreviewVoiceResult,
+  ProbeProfileInput,
+  ProbeProfileResult,
+  RegenerateSceneRequest,
+  ChatEditRequest,
+  DetectBeatsInput,
+  GenerateVariationsInput,
+  GenerateVariationsResult,
+  ImprovePromptInput,
+  ImprovePromptResult,
+  SuggestHooksInput,
+  SuggestHooksResult,
+  UsageSummaryResult,
+} from './ai';
 import { ImportResult, MAX_IMPORT_BYTES } from './assets';
+import { BrandKit } from './brandKit';
 import { SaveFromAssetInput, UserPropSummary } from './library';
-import { CreateProjectInput, ProjectSummary } from './projects';
+import { CreateProjectInput, PersonalTemplate, ProjectSnapshotSummary, ProjectSummary } from './projects';
 import { SecretRef, SecretsStatus, SecretTestResult, SecretValue } from './secrets';
 import { Settings, SettingsPatch } from './settings';
 
@@ -91,6 +121,16 @@ export const channels = {
   'ai:chatEdit': { input: ChatEditRequest, output: JobStarted },
   /** Menghentikan job AI: permintaan yang berjalan dibatalkan, yang belum mulai tidak dikirim. Tidak melempar bila job sudah selesai. */
   'ai:cancel': { input: z.object({ jobId: z.string() }), output: z.void() },
+  /** Daftar model dari API penyedia aktif atau cadangan statis (T-052). */
+  'ai:listModels': { input: ListModelsInput, output: ListModelsResult },
+  /** Menjalankan probe kemampuan pada profil kustom & menyimpan hasilnya ke pengaturan (T-178). */
+  'ai:probeProfile': { input: ProbeProfileInput, output: ProbeProfileResult },
+  /** Perbaikan brief + judul otomatis memakai model `light` (T-080, T-169). */
+  'ai:improvePrompt': { input: ImprovePromptInput, output: ImprovePromptResult },
+  /** Skor kekuatan hook 3 detik pertama & 3 alternatif narasi pembuka (T-169). */
+  'ai:suggestHooks': { input: SuggestHooksInput, output: SuggestHooksResult },
+  /** Membuat 3 variasi layout/animasi untuk satu adegan agar pengguna memilih versi terbaik (T-079). */
+  'ai:generateVariations': { input: GenerateVariationsInput, output: GenerateVariationsResult },
   /** Ekspor MP4 sebagai job (`job:progress`, `job:delta` kind `render`, `job:done` = `RenderResult`). Satu ekspor per proyek. */
   'render:start': { input: RenderRequest, output: JobStarted },
   /** Perkiraan ukuran, waktu, dan ekspor yang bisa dilanjutkan untuk dialog Ekspor. */
@@ -101,13 +141,65 @@ export const channels = {
   'render:openFile': { input: RenderFileRequest, output: z.void() },
   /** Membatalkan ekspor: proses ffmpeg dimatikan dan berkas sementara dibersihkan. Tidak melempar bila sudah selesai. */
   'render:cancel': { input: z.object({ jobId: z.string() }), output: z.void() },
+  /** Mengekspor takarir menjadi berkas `.srt` atau `.vtt` (T-094). */
+  'render:exportCaptions': { input: ExportCaptionsRequest, output: ExportCaptionsResult },
   /** Thumbnail adegan + poster proyek di latar (antrean prioritas rendah); adegan yang tak berubah tidak digambar ulang. */
   'thumbs:generate': { input: ThumbsRequest, output: ThumbsResult },
+  /** Membuat PNG cover YouTube 1280x720 dan vertical cover 1080x1920 (T-166). */
+  'thumbs:generateCovers': { input: GenerateCoversRequest, output: GenerateCoversResult },
   /** Daftar prop Pustaka Saya (terbaru dulu). */
   'library:list': { input: z.void(), output: z.array(UserPropSummary) },
   /** Menyalin SVG aset proyek ke `userData/library` agar bisa dipakai ulang di proyek lain tanpa biaya token. */
   'library:saveFromAsset': { input: SaveFromAssetInput, output: UserPropSummary },
   'library:remove': { input: z.object({ id: z.string().regex(/^user\/[a-z0-9-]+$/) }), output: z.void() },
+  /** Daftar suara TTS tersedia untuk ElevenLabs atau Gemini (T-097/T-098). */
+  'tts:listVoices': { input: ListVoicesInput, output: ListVoicesResult },
+  /** Sampel suara 1 kalimat ter-cache untuk tombol Dengar contoh di Onboarding/Pengaturan. */
+  'tts:previewVoice': { input: PreviewVoiceInput, output: PreviewVoiceResult },
+  /** Stage VOICE: menghasilkan VO per adegan storyboard, memperbarui durasi & words proyek (T-100). */
+  'tts:generateVoice': { input: GenerateVoiceInput, output: z.strictObject({ synthesizedCount: z.number().int(), skippedCount: z.number().int(), doc: ProjectDocument }) },
+  /** Katalog musik & SFX CC0 bawaan (T-105). */
+  'audio:listLibrary': { input: z.void(), output: AudioLibraryListResult },
+  /** Buffer WAV pendek untuk pratinjau musik/SFX CC0 di UI. */
+  'audio:previewBuiltin': { input: PreviewBuiltinAudioInput, output: z.strictObject({ base64Wav: z.string(), mime: z.literal('audio/wav') }) },
+  /** Memasang musik latar CC0 ke proyek sebagai aset dan mengisi `doc.audio.music`. */
+  'audio:attachMusic': { input: AttachMusicInput, output: z.strictObject({ doc: ProjectDocument }) },
+  /** Menambahkan efek suara CC0 ke `doc.audio.sfx`. */
+  'audio:addSfx': { input: AddSfxInput, output: z.strictObject({ doc: ProjectDocument }) },
+  /** Mendeteksi BPM & beat frames dari musik proyek (`T-164`). */
+  'audio:detectBeats': { input: DetectBeatsInput, output: z.strictObject({ bpm: z.number(), beats: z.array(z.number().int()), doc: ProjectDocument }) },
+  /** Daftar seluruh Brand Kit tersimpan (T-077). */
+  'brandKit:list': { input: z.void(), output: z.strictObject({ kits: z.array(BrandKit) }) },
+  /** Simpan atau perbarui Brand Kit (CRUD SQLite, T-077). */
+  'brandKit:save': { input: BrandKit, output: z.strictObject({ kit: BrandKit }) },
+  /** Hapus Brand Kit menurut ID. */
+  'brandKit:delete': { input: z.object({ id: z.string().min(1).max(64) }), output: z.strictObject({ ok: z.boolean() }) },
+  /** Daftar snapshot riwayat proyek di `history/` (T-078). */
+  'project:listSnapshots': { input: z.object({ id: z.string() }), output: z.array(ProjectSnapshotSummary) },
+  /** Menyimpan snapshot manual (`Cmd/Ctrl+S`, T-078). */
+  'project:createSnapshot': { input: z.object({ id: z.string(), label: z.string().max(80).optional(), doc: ProjectDocument.optional() }), output: ProjectSnapshotSummary },
+  /** Memulihkan snapshot ke proyek aktif & mengembalikan dokumen hasil migrasi (T-078). */
+  'project:restoreSnapshot': { input: z.object({ id: z.string(), snapshotId: z.string().min(1).max(120) }), output: ProjectDocument },
+  /** Daftar template pribadi tersimpan di SQLite (T-081). */
+  'template:list': { input: z.void(), output: z.array(PersonalTemplate) },
+  /** Menyimpan struktur proyek menjadi template pribadi tanpa membawa ID/history lama (T-081). */
+  'template:saveFromProject': { input: z.object({ projectId: z.string(), name: z.string().trim().min(1).max(80) }), output: PersonalTemplate },
+  /** Membuat proyek baru dari template pribadi (T-081). */
+  'template:createProject': { input: z.object({ templateId: z.string().min(1), title: z.string().trim().min(1).max(120).optional() }), output: ProjectDocument },
+  /** Menghapus template pribadi menurut ID (T-081). */
+  'template:delete': { input: z.object({ templateId: z.string().min(1) }), output: z.void() },
+  /** Mengekspor proyek menjadi arsip `.gerak` ZIP portabel (T-081). */
+  'template:exportGerak': { input: z.object({ projectId: z.string() }), output: z.strictObject({ path: z.string(), bytes: z.number().int(), entryCount: z.number().int() }) },
+  /** Mengimpor arsip `.gerak` ZIP (menolak path traversal & symlink; T-081). */
+  'template:importGerak': {
+    input: z.object({
+      bytes: z.instanceof(Uint8Array).refine((d) => d.byteLength <= 50 * 1024 * 1024, 'berkas terlalu besar').optional(),
+      useDialog: z.boolean().optional(),
+    }),
+    output: ProjectDocument.nullable(),
+  },
+  /** Ringkasan pemakaian token & perkiraan biaya dari SQLite `usage` (T-083). */
+  'usage:summary': { input: z.void(), output: UsageSummaryResult },
 } as const satisfies Record<string, ChannelDef>;
 
 export type ChannelName = keyof typeof channels;

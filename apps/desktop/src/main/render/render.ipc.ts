@@ -44,6 +44,7 @@ export function registerRenderHandlers(): RenderService {
   handle('render:estimate', (req) => service!.estimate(req));
   handle('render:pickOutput', (req) => service!.pickOutput(req));
   handle('render:openFile', (req) => service!.openFile(req));
+  handle('render:exportCaptions', (req) => service!.exportCaptions(req));
   handle('render:cancel', ({ jobId }) => service!.cancel(jobId));
   return service;
 }

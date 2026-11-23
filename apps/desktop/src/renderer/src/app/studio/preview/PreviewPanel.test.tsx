@@ -166,6 +166,15 @@ describe('PreviewPanel — tampilan', () => {
     expect(Number(slider().max)).toBeGreaterThan(lastOne);
   });
 
+  it('M6 Wave 2: dropdown Lihat sebagai membingkai ulang pratinjau tanpa merusak dokumen sumber', async () => {
+    const user = userEvent.setup();
+    setup();
+    const trigger = screen.getByRole('button', { name: /Lihat sebagai/ });
+    await user.click(trigger);
+    await user.click(await screen.findByRole('option', { name: '16:9' }));
+    expect(trigger).toHaveTextContent('16:9');
+  });
+
   it('lolos axe (struktur/ARIA)', async () => {
     const { container } = setup();
     expect(await axe(container)).toHaveNoViolations();
