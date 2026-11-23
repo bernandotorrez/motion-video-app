@@ -1,6 +1,6 @@
 import { ASPECTS, framesToTimecode, reframeDocumentForAspect, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
 import type { Draft } from 'immer';
-import { IconButton, Select, Slider } from '@gerak/ui';
+import { Button, IconButton, Select, Slider } from '@gerak/ui';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PreviewStage, usePlayer, type PlayerController, type PlayerTimeline } from '../../../studio/player';
@@ -40,6 +40,13 @@ export interface ElementSelection {
   elementId: string;
 }
 
+export interface PreviewGeneratingState {
+  stage: string;
+  pct: number;
+  detail?: string | undefined;
+  onCancel?: (() => void) | undefined;
+}
+
 export interface PreviewPanelProps {
   doc: ProjectDocumentData;
   /** Pemutar bersama Studio (`usePlayerController`): preview dan timeline memakai playhead yang sama. */
@@ -54,10 +61,11 @@ export interface PreviewPanelProps {
   onEndGesture: () => void;
   voiceLevel?: ((frame: number) => number | undefined) | undefined;
   assetUrl?: ((assetId: string) => string | undefined) | undefined;
+  generating?: PreviewGeneratingState | undefined;
 }
 
 /** Preview + transport (docs/06 §4.5): kanvas, zoom, area aman, putar/jeda, adegan, loop, slider posisi dan pintasan. */
-export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture, voiceLevel, assetUrl }: PreviewPanelProps) {
+export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture, voiceLevel, assetUrl, generating }: PreviewPanelProps) {
   const { t } = useTranslation();
   const [viewAspect, setViewAspect] = useState<VideoAspect | undefined>();
   const activeAspect = viewAspect ?? doc.settings.aspect;
@@ -217,55 +225,108 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
     setViewAspect(next === doc.settings.aspect ? undefined : next);
   };
 
+  const generatingStageText = generating
+    ? generating.stage === 'repair'
+      ? t('studio.preview.generating.repair')
+      : generating.stage === 'critic'
+        ? t('studio.preview.generating.critic')
+        : t('studio.preview.generating.animate')
+    : '';
+  const generatingPct = generating ? Math.min(100, Math.max(0, Math.round(generating.pct))) : 0;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {generating && !empty ? (
+        <div role="status" aria-live="polite" className="flex shrink-0 items-center gap-3 border-b-2 border-ui-line bg-ui-surface px-3 py-2">
+          <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border-2 border-ui-accent border-t-transparent motion-safe:animate-spin" />
+          <span className="truncate text-label font-semibold text-ui-ink">
+            {generatingStageText}
+            {generating.detail ? ` (${generating.detail})` : ''}
+          </span>
+          <div className="h-2 w-28 shrink-0 overflow-hidden rounded-full bg-ui-overlay">
+            <div className="h-full bg-ui-accent transition-[width] duration-300" style={{ width: `${generatingPct}%` }} />
+          </div>
+          <span className="shrink-0 text-caption font-semibold tabular-nums text-ui-ink-2">{generatingPct}%</span>
+          {generating.onCancel ? (
+            <Button size="sm" variant="secondary" onPress={generating.onCancel}>
+              {t('studio.preview.generating.cancel')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {reducedMotion ? (
         <p role="status" className="shrink-0 border-b-2 border-ui-line bg-ui-overlay px-3 py-2 text-caption font-semibold text-ui-ink">
           {t('studio.preview.reducedMotion')}
         </p>
       ) : null}
-      <div ref={area} className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4" style={CHECKER}>
-        {/* Kanvas fokusable: pintasan transport aktif hanya saat fokus di sini (WCAG 2.1.4). */}
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- widget pemutar dengan keyboard sendiri */}
-        <div
-          role="group"
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
-          aria-label={t('studio.preview.canvas')}
-          aria-keyshortcuts={KEYSHORTCUTS}
-          onKeyDown={onKeyDown}
-          ref={stage}
-          className="relative m-auto shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ui-canvas"
-          style={{ width }}
-        >
-          <PreviewStage
-            controller={controller}
-            doc={displayDoc}
-            initialWidth={width}
-            showSafeArea={safeArea}
-            {...(voiceLevel ? { voiceLevel } : {})}
-            {...(assetUrl ? { assetUrl } : {})}
-          />
-          {empty ? null : (
-            <CanvasOverlay
-              stageRef={stage}
-              scene={scene}
-              docWidth={docW}
-              selectedId={active?.id}
-              onSelect={(id) => {
-                select(id);
-                stage.current?.focus();
-              }}
-              onMove={(id, dx, dy, g) => doMove(id, dx, dy, g)}
-              onScale={(id, f, g) => doScale(id, f, g)}
-              onRotate={(id, deg, g) => doRotate(id, deg, g)}
-              onGestureEnd={onEndGesture}
-              onEditText={startEdit}
-              editingId={editingId}
-              onEditEnd={endEdit}
+      <div ref={area} className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto p-4" style={CHECKER}>
+        {generating && empty ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex w-full max-w-md flex-col items-center gap-3 rounded-lg border-2 border-ui-line bg-ui-surface p-6 text-center shadow-lg"
+          >
+            <span aria-hidden="true" className="size-8 rounded-full border-3 border-ui-accent border-t-transparent motion-safe:animate-spin" />
+            <p className="font-display text-h3 text-ui-ink">{generatingStageText}</p>
+            <div className="w-full space-y-1">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-ui-overlay">
+                <div className="h-full bg-ui-accent transition-[width] duration-300" style={{ width: `${generatingPct}%` }} />
+              </div>
+              <p className="text-caption font-semibold tabular-nums text-ui-ink-2">
+                {generating.detail ? `${generating.detail} · ` : ''}
+                {generatingPct}%
+              </p>
+            </div>
+            <p className="text-body text-ui-ink-2">{t('studio.preview.generating.hint')}</p>
+            {generating.onCancel ? (
+              <Button size="sm" variant="secondary" onPress={generating.onCancel}>
+                {t('studio.preview.generating.cancel')}
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          /* Kanvas fokusable: pintasan transport aktif hanya saat fokus di sini (WCAG 2.1.4). */
+          /* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- widget pemutar dengan keyboard sendiri */
+          <div
+            role="group"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            aria-label={t('studio.preview.canvas')}
+            aria-keyshortcuts={KEYSHORTCUTS}
+            onKeyDown={onKeyDown}
+            ref={stage}
+            className="relative m-auto shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ui-canvas"
+            style={{ width }}
+          >
+            <PreviewStage
+              controller={controller}
+              doc={displayDoc}
+              initialWidth={width}
+              showSafeArea={safeArea}
+              {...(voiceLevel ? { voiceLevel } : {})}
+              {...(assetUrl ? { assetUrl } : {})}
             />
-          )}
-        </div>
+            {empty ? null : (
+              <CanvasOverlay
+                stageRef={stage}
+                scene={scene}
+                docWidth={docW}
+                selectedId={active?.id}
+                onSelect={(id) => {
+                  select(id);
+                  stage.current?.focus();
+                }}
+                onMove={(id, dx, dy, g) => doMove(id, dx, dy, g)}
+                onScale={(id, f, g) => doScale(id, f, g)}
+                onRotate={(id, deg, g) => doRotate(id, deg, g)}
+                onGestureEnd={onEndGesture}
+                onEditText={startEdit}
+                editingId={editingId}
+                onEditEnd={endEdit}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div role="group" aria-label={t('studio.preview.transport')} className="flex shrink-0 flex-wrap items-end gap-3 border-t-2 border-ui-line bg-ui-surface px-3 py-2">
         <div className="flex items-center gap-1">

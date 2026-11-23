@@ -10,7 +10,7 @@ import { Settings } from '@gerak/ipc-contract';
 import { createEmptyProject } from '@gerak/scene-spec';
 import { axe } from '../../../../../../../packages/ui/src/test-utils';
 import { createI18n } from '../../i18n';
-import { installBridge } from '../onboarding/testBridge';
+import { installBridge, emitEvent } from '../onboarding/testBridge';
 import { appRoutes } from '../routes';
 import { DEFAULT_LAYOUT, studioLayoutStore } from './layoutStore';
 
@@ -149,5 +149,67 @@ describe('Studio — title bar dan pintasan', () => {
   it.each([1400, 960, 1700])('lolos axe (struktur/ARIA) pada lebar %i', async (width) => {
     const { container } = await renderStudio(width);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Studio — status generasi animasi dari Storyboard', () => {
+  it('menampilkan progres pembuatan animasi saat membawa state.jobId, bisa membatalkan, dan memuat ulang adegan saat selesai', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
+    const base = createEmptyProject({ title: 'Robot Cerdas', aspect: '9:16', themeId: 'flat-2d', id: 'p1', seed: 1 });
+    let withScenes = structuredClone(base);
+    const bridge = installBridge({
+      'project:open': () => structuredClone(withScenes),
+      'project:save': () => ({ savedAt: 'x' }),
+      'settings:get': () => Settings.parse({}),
+      'ai:cancel': () => ({ cancelled: true }),
+    });
+    const i18n = await createI18n('id');
+    const router = createMemoryRouter(appRoutes({ onboarding: false }), {
+      initialEntries: [{ pathname: '/project/p1/studio', state: { jobId: 'job-anim-1' } }],
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <RouterProvider router={router} />
+      </I18nextProvider>,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Robot Cerdas' });
+
+    // Tidak menampilkan pesan kosong yang membingungkan saat AI sedang berjalan.
+    expect(screen.getByText('Sedang membuat animasi adegan…')).toBeInTheDocument();
+    expect(screen.getByText('Menyiapkan adegan untuk timeline…')).toBeInTheDocument();
+    expect(screen.queryByText('Belum ada adegan untuk dipratinjau.')).not.toBeInTheDocument();
+
+    act(() => {
+      emitEvent('job:progress', { jobId: 'job-anim-1', stage: 'animate', pct: 43, message: '3/7' });
+    });
+    expect(await screen.findByText(/3\/7 · 43%/)).toBeInTheDocument();
+
+    const preview = screen.getByRole('region', { name: 'Pratinjau' });
+    await user.click(within(preview).getByRole('button', { name: 'Batalkan' }));
+    expect(bridge.of('ai:cancel')).toEqual([{ jobId: 'job-anim-1' }]);
+
+    // Saat adegan selesai ditulis main dan job:done datang, Studio otomatis memuat ulang proyek.
+    withScenes = {
+      ...structuredClone(base),
+      scenes: [
+        {
+          id: 'sc1',
+          storyboardId: 'sb1',
+          name: 'Adegan Pembuka',
+          recipe: 'hero-landscape-title',
+          durationInFrames: 90,
+          durationLocked: false,
+          background: { kind: 'solid', color: '$bg' },
+          ambient: [],
+          elements: [],
+        },
+      ],
+    };
+    act(() => {
+      emitEvent('job:done', { jobId: 'job-anim-1', result: { kind: 'scenes', ready: 1, error: 0, cancelled: 0, total: 1 } });
+    });
+    await waitFor(() => expect(screen.queryByText('Sedang membuat animasi adegan…')).not.toBeInTheDocument());
+    expect(screen.getByText('Adegan Pembuka')).toBeInTheDocument();
   });
 });

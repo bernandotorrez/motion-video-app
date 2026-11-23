@@ -34,6 +34,7 @@ export interface TimelinePanelProps {
   storyboardHref: string;
   /** URL thumbnail per id adegan (T-073); adegan tanpa thumbnail menampilkan kotak kosong. */
   thumbnails?: ReadonlyMap<string, string> | undefined;
+  isGenerating?: boolean | undefined;
   audioControls?:
     | {
         projectId: string;
@@ -48,7 +49,7 @@ export interface TimelinePanelProps {
 
 const seconds = (frames: number, fps: number) => (frames / fps).toFixed(1).replace('.', ',');
 
-export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene, onTrim, onTrimEnd, onMove, onRemove, storyboardHref, thumbnails, audioControls }: TimelinePanelProps) {
+export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene, onTrim, onTrimEnd, onMove, onRemove, storyboardHref, thumbnails, isGenerating, audioControls }: TimelinePanelProps) {
   const { t } = useTranslation();
   const { fps } = doc.settings;
   const { frame } = usePlayer(controller);
@@ -127,10 +128,12 @@ export function TimelinePanel({ doc, controller, selectedSceneId, onSelectScene,
   if (doc.scenes.length === 0) {
     return (
       <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center">
-        <p className="text-body text-ui-ink-2">{t('studio.timeline.empty')}</p>
-        <Link to={storyboardHref} className="text-label font-semibold text-ui-accent-text underline">
-          {t('studio.timeline.openStoryboard')}
-        </Link>
+        <p className="text-body text-ui-ink-2">{isGenerating ? t('studio.timeline.generating') : t('studio.timeline.empty')}</p>
+        {isGenerating ? null : (
+          <Link to={storyboardHref} className="text-label font-semibold text-ui-accent-text underline">
+            {t('studio.timeline.openStoryboard')}
+          </Link>
+        )}
       </div>
     );
   }

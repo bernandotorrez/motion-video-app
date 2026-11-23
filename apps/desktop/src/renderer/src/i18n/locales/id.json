@@ -694,7 +694,16 @@
       "viewAs": "Lihat sebagai",
       "position": "Posisi",
       "positionText": "Adegan {{scene}} dari {{scenes}} · {{time}} / {{total}}",
-      "reducedMotion": "Gerak dikurangi: pratinjau tidak diputar otomatis. Tekan Putar bila perlu."
+      "reducedMotion": "Gerak dikurangi: pratinjau tidak diputar otomatis. Tekan Putar bila perlu.",
+      "generating": {
+        "animate": "Sedang membuat animasi adegan…",
+        "repair": "Merapikan dan memperbaiki adegan…",
+        "critic": "Meninjau hasil visual…",
+        "hint": "AI sedang menyusun ilustrasi dan gerak tiap adegan. Hasil akan muncul otomatis di sini.",
+        "cancel": "Batalkan",
+        "done": "Animasi selesai dibuat.",
+        "failed": "Pembuatan animasi gagal. Coba lagi dari Storyboard."
+      }
     },
     "inspector": {
       "label": "Inspector",
@@ -1016,6 +1025,7 @@
       "locked": "Terkunci",
       "warnings": "{{count}} peringatan",
       "empty": "Belum ada adegan di timeline.",
+      "generating": "Menyiapkan adegan untuk timeline…",
       "openStoryboard": "Buka Storyboard",
       "announceTrim": "Durasi adegan {{number}}: {{sec}} detik",
       "announceMove": "Adegan dipindah ke posisi {{pos}} dari {{count}}",

@@ -694,7 +694,16 @@
       "viewAs": "View as",
       "position": "Position",
       "positionText": "Scene {{scene}} of {{scenes}} · {{time}} / {{total}}",
-      "reducedMotion": "Reduced motion: the preview never plays on its own. Press Play when you want it."
+      "reducedMotion": "Reduced motion: the preview never plays on its own. Press Play when you want it.",
+      "generating": {
+        "animate": "Creating scene animations…",
+        "repair": "Refining and fixing scenes…",
+        "critic": "Reviewing visual composition…",
+        "hint": "AI is building illustrations and motion for each scene. Results will appear here automatically.",
+        "cancel": "Cancel",
+        "done": "Animations are ready.",
+        "failed": "Animation generation failed. Try again from Storyboard."
+      }
     },
     "inspector": {
       "label": "Inspector",
@@ -1016,6 +1025,7 @@
       "locked": "Locked",
       "warnings": "{{count}} warnings",
       "empty": "No scenes on the timeline yet.",
+      "generating": "Preparing scenes for timeline…",
       "openStoryboard": "Open Storyboard",
       "announceTrim": "Scene {{number}} duration: {{sec}} seconds",
       "announceMove": "Scene moved to position {{pos}} of {{count}}",

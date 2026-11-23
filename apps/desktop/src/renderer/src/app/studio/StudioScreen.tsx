@@ -1,15 +1,16 @@
 import { Button, IconButton, toastQueue } from '@gerak/ui';
 import type { ProjectDocumentData } from '@gerak/scene-spec';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useSettings } from '../../lib/useSettings';
 import { invoke } from '../../lib/api';
+import { useJob } from '../../lib/useJob';
 import { SnapshotDialog } from './SnapshotDialog';
 import { SceneVariationsDialog } from './SceneVariationsDialog';
 import { StudioLayout } from './StudioLayout';
 import { ThemeSwitchDialog } from './ThemeSwitchDialog';
-import { PreviewPanel, type ElementSelection } from './preview/PreviewPanel';
+import { PreviewPanel, type ElementSelection, type PreviewGeneratingState } from './preview/PreviewPanel';
 import { studioLayoutStore, useStudioLayout, useStudioMode, type StudioLayoutState, type StudioMode } from './layoutStore';
 import { usePlayerController } from './preview/usePlayerController';
 import type { ProjectStore } from './projectStore';
@@ -53,13 +54,50 @@ function useReducedMotion(pref: 'system' | 'on' | 'off' | undefined): boolean {
 export function StudioScreen() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
+  const location = useLocation();
+  const routeJobId = (location.state as { jobId?: string } | null)?.jobId;
+  const [activeJobId, setActiveJobId] = useState<string | undefined>(routeJobId);
+  const finishedJobs = useRef(new Set<string>());
+  const lastDeltaCount = useRef(0);
   const mode = useStudioMode();
   const [exportOpen, setExportOpen] = useState(false);
   const [themeSwitchOpen, setThemeSwitchOpen] = useState(false);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [variationsOpen, setVariationsOpen] = useState(false);
   const layout = useStudioLayout();
-  const { session, loadFailed } = useStudioProject(id);
+  const { session, loadFailed, reload } = useStudioProject(id);
+  const job = useJob(activeJobId);
+  const isGenerating = activeJobId !== undefined && (job === undefined || job.status === 'running');
+
+  useEffect(() => {
+    if (routeJobId && !finishedJobs.current.has(routeJobId)) {
+      setActiveJobId(routeJobId);
+      lastDeltaCount.current = 0;
+    }
+  }, [routeJobId]);
+
+  useEffect(() => {
+    session?.setLocked(isGenerating);
+    return () => session?.setLocked(false);
+  }, [session, isGenerating]);
+
+  useEffect(() => {
+    if (!activeJobId || !job) return;
+    if (job.deltas.length > lastDeltaCount.current) {
+      lastDeltaCount.current = job.deltas.length;
+      void reload();
+    }
+    if ((job.status === 'done' || job.status === 'error') && !finishedJobs.current.has(activeJobId)) {
+      finishedJobs.current.add(activeJobId);
+      void reload();
+      toastQueue.add(
+        job.status === 'done'
+          ? { kind: 'info', title: t('studio.preview.generating.done') }
+          : { kind: 'error', title: t('studio.preview.generating.failed') },
+      );
+      setActiveJobId(undefined);
+    }
+  }, [activeJobId, job, reload, t]);
   const doc = useSessionState(session, (s) => s.doc);
   const title = doc?.meta.title;
   const { settings } = useSettings();
@@ -176,9 +214,18 @@ export function StudioScreen() {
     </header>
   );
 
+  const generating = isGenerating
+    ? {
+        stage: job?.stage ?? 'animate',
+        pct: job?.pct ?? 2,
+        detail: job?.message,
+        onCancel: () => void invoke('ai:cancel', { jobId: activeJobId }),
+      }
+    : undefined;
+
   return (
     <>
-      <StudioWorkspace session={session} doc={doc!} projectId={id} mode={mode} layout={layout} reducedMotion={reducedMotion} titleBar={titleBar} />
+      <StudioWorkspace session={session} doc={doc!} projectId={id} mode={mode} layout={layout} reducedMotion={reducedMotion} titleBar={titleBar} generating={generating} />
       <ExportDialog doc={doc!} projectId={id} isOpen={exportOpen} onOpenChange={setExportOpen} />
       <ThemeSwitchDialog isOpen={themeSwitchOpen} onOpenChange={setThemeSwitchOpen} doc={doc!} session={session} />
       <SnapshotDialog projectId={id} session={session} isOpen={snapshotsOpen} onOpenChange={setSnapshotsOpen} />
@@ -195,10 +242,11 @@ interface WorkspaceProps {
   layout: StudioLayoutState;
   reducedMotion: boolean;
   titleBar: ReactNode;
+  generating?: PreviewGeneratingState | undefined;
 }
 
 /** Isi Studio setelah proyek termuat: pemutar bersama, seleksi adegan, dan aksi timeline yang masuk ke riwayat undo. */
-function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion, titleBar }: WorkspaceProps) {
+function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion, titleBar, generating }: WorkspaceProps) {
   const { t } = useTranslation();
   const { controller, timeline, audioEngine } = usePlayerController(doc);
   const thumbnails = useSceneThumbnails(projectId, doc, controller);
@@ -287,6 +335,7 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             onEndGesture={() => session.endGesture()}
             voiceLevel={audioEngine.voiceLevelAtGlobalFrame}
             assetUrl={assetUrl}
+            generating={generating}
           />
         }
         inspector={
@@ -319,6 +368,7 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             onRemove={onRemove}
             storyboardHref={`/project/${projectId}/storyboard`}
             thumbnails={thumbnails}
+            isGenerating={generating !== undefined}
             audioControls={{
               projectId,
               doc,
