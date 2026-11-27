@@ -16,6 +16,7 @@ import { TEMPLATES } from './templates';
 
 const MAX_BRIEF = 4000;
 const RECENT_LIMIT = 8;
+const RESCAN_MIN_INTERVAL_MS = 2000;
 const TITLE_MAX = 60;
 const MASCOT_HELLO = 'hello' as const;
 const MASCOT_THINKING = 'thinking' as const;
@@ -50,6 +51,28 @@ export function HomeScreen() {
     );
     return () => {
       alive = false;
+    };
+  }, []);
+
+  // Proyek bisa dibuat/diubah di luar jendela ini (mis. Claude Code lewat mode MCP): saat jendela kembali fokus, pindai folder
+  // proyek lalu muat ulang daftar. Jeda minimal agar fokus berulang (alt-tab) tidak membanjiri pemindaian.
+  useEffect(() => {
+    let alive = true;
+    let last = Date.now();
+    const onFocus = () => {
+      if (Date.now() - last < RESCAN_MIN_INTERVAL_MS) return;
+      last = Date.now();
+      void invoke('project:rescan', undefined)
+        .then(() => invoke('project:list', {}))
+        .then(
+          (list) => alive && setRecent(list.slice(0, RECENT_LIMIT)),
+          () => undefined,
+        );
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 

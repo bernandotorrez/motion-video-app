@@ -4,6 +4,7 @@ import { docHasCodeElements, stripCodeElements } from './stripCode';
 import { AppError, type AppErrorData, type ExportFormat, type RenderEstimateData, type SettingsData } from '@gerak/ipc-contract';
 import { buildTimelineCaptions, exportCaptionsSrt, exportCaptionsVtt, newId, reframeDocumentForAspect, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
 import { detectHardwareEncoder, ffmpegMissing, gifPaletteArgs, gifRenderArgs, pngSequenceArgs, runTool, spawnEncoder, webmTranscodeArgs, type FfmpegPaths } from './ffmpeg';
+import { acquireRenderLock } from './renderLock';
 import { inspectWorkDir, runRenderJob, type RenderJobDeps, type RenderWindowLike } from './renderJob';
 import { estimateRender, type RenderPreset } from './renderPlan';
 
@@ -162,6 +163,13 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     await mkdir(defaultRendersDir, { recursive: true }).catch(() => {
       throw new AppError('RENDER_FAILED', 'error.render.cannotWrite', true);
     });
+    // Studio dan mode MCP bisa membuka proyek yang sama; kunci di renders/ mencegah dua ekspor berbagi folder kerja.
+    const rendersDir = join(folder, 'renders');
+    await mkdir(rendersDir, { recursive: true }).catch(() => {
+      throw new AppError('RENDER_FAILED', 'error.render.cannotWrite', true);
+    });
+    const lock = await acquireRenderLock(rendersDir, jobId);
+    if (!lock) throw new AppError('VALIDATION', 'error.render.busy');
     const jobDeps: RenderJobDeps = {
       createWindow: deps.createWindow,
       spawnEncoder: (args) => spawnEncoder(tools.ffmpeg, args),
@@ -238,6 +246,7 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
         if (!(e instanceof AppError && e.code === 'CANCELLED')) deps.notify?.({ kind: 'error', title: doc.meta.title });
       } finally {
         jobs.delete(jobId);
+        await lock.release();
       }
     })();
     jobs.set(jobId, { controller, projectId: req.projectId, done });

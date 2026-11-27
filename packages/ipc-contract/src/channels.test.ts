@@ -42,3 +42,18 @@ describe('AppError', () => {
     expect('detail' in new AppError('UNKNOWN', 'error.unknown').toData()).toBe(false);
   });
 });
+
+describe('claudeCode:*', () => {
+  it('installSkill menerima overwrite opsional dan menolak kolom asing (jalur tak boleh dari renderer)', () => {
+    const { input } = channels['claudeCode:installSkill'];
+    expect(input.safeParse({}).success).toBe(true);
+    expect(input.safeParse({ overwrite: true }).success).toBe(true);
+    expect(input.safeParse({ overwrite: 'ya' }).success).toBe(false);
+    expect(input.safeParse({ path: '/etc/passwd' }).success).toBe(false);
+  });
+  it('status memuat state, versi, jalur tujuan dan perintah (boleh null)', () => {
+    const { output } = channels['claudeCode:status'];
+    expect(output.safeParse({ state: 'missing', bundledVersion: 1, targetPath: '/h/.claude/skills/gerak/SKILL.md', command: null }).success).toBe(true);
+    expect(output.safeParse({ state: 'rusak', bundledVersion: 1, targetPath: 'x', command: 'c' }).success).toBe(false);
+  });
+});

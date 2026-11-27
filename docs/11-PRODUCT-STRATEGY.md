@@ -13,6 +13,8 @@
 | **Canva / CapCut** | Editor template manual | Animasi terbatas, tidak membuat cerita & animasi otomatis dari brief |
 | **After Effects / Blender** | Profesional manual | Mahal, kurva belajar berbulan-bulan |
 
+**Saluran Claude Code (T-181):** pengguna yang sudah berlangganan Claude Code tidak harus memilih. Gerak Studio juga bisa dipakai *dari* Claude Code lewat server MCP + skill (Pengaturan → Claude Code): Claude yang menulis adegan, Gerak yang memvalidasi, menampilkan frame, merender, dan menyimpan proyek yang tetap bisa diedit visual. Kelemahan kursus di atas (terminal, ffmpeg/Node, tanpa editor) hilang, sementara aturan paket sama dengan aplikasi.
+
 **Celah pasar:** kualitas setara hasil "Claude Code + skill" (ilustratif & sinematik), **tetapi** semudah Canva, tanpa langganan wajib, dan bisa diedit visual.
 
 ## 2. Positioning
@@ -157,8 +159,9 @@ Sumber riset awal: [panduan menjual produk digital di Lynk.ID](https://www.metro
 1. **Konten sebagai iklan:** akun TikTok/Shorts/IG yang setiap videonya dibuat dengan Gerak Studio, dengan watermark kecil "dibuat dengan Gerak" di video gratis.
 2. **Program kreator & guru:** lisensi Pro gratis untuk 50 kreator edukasi dan guru penggerak sebagai testimoni nyata (bukan testimoni rekaan).
 3. **Harga tetap Rp 149rb, tanpa kode diskon palsu atau harga coret** + garansi uang kembali 7 hari. Ajakan membeli bertumpu pada nilai (sekali bayar, tanpa langganan, hasil bagus), bukan urgensi buatan.
-4. **Template & seri gratis bulanan** (mis. seri "Sejarah Nusantara", "Sains Kenapa?") agar pengguna kembali.
-5. **Kemitraan sekolah/komunitas** lewat paket Sekolah & Tim.
+4. **Saluran Claude Code sebagai corong ke Pro:** pengguna Claude Code (penonton kursus sejenis) dapat mencoba lewat paket Gratis, lalu elemen `code` (visual "mekanisme" buatan kode) dan batas Pro lainnya menjadi alasan naik paket. Konten pemasarannya: demo satu prompt di Claude Code → video jadi → dibuka dan disunting di Gerak Studio. Tidak ada klaim hasil sebelum dinilai manusia pada generate sungguhan.
+5. **Template & seri gratis bulanan** (mis. seri "Sejarah Nusantara", "Sains Kenapa?") agar pengguna kembali.
+6. **Kemitraan sekolah/komunitas** lewat paket Sekolah & Tim.
 
 ## 7. Metrik Bisnis
 | Metrik | Target 6 bulan |

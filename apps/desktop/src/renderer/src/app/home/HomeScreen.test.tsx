@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import '../testSetup';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from '../../../../../../../packages/ui/src/test-utils';
 import { createEmptyProject } from '@gerak/scene-spec';
 import { Settings } from '@gerak/ipc-contract';
@@ -217,5 +217,43 @@ describe('contoh dan proyek terbaru', () => {
   it('daftar proyek gagal dimuat → dianggap kosong (bukan crash)', async () => {
     await setup({ 'project:list': () => { throw new Error('db'); } });
     expect(await screen.findByText('Proyek kamu akan muncul di sini.')).toBeInTheDocument();
+  });
+});
+
+describe('memuat ulang saat jendela mendapat fokus (proyek dari Claude Code)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('focus → project:rescan lalu muat ulang daftar; paling banyak sekali per 2 detik', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    let listed = [project(1)];
+    const { of } = await setup({ 'project:rescan': () => { listed = [project(1), project(2)]; return { added: 1 }; }, 'project:list': () => listed });
+    await screen.findByText('Proyek 1');
+    const focus = async () => act(async () => { window.dispatchEvent(new Event('focus')); await Promise.resolve(); });
+
+    await focus(); // tepat setelah dibuka: tidak perlu memindai lagi
+    expect(of('project:rescan')).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + 2100);
+    await focus();
+    expect(await screen.findByText('Proyek 2')).toBeInTheDocument();
+    expect(of('project:rescan')).toHaveLength(1);
+
+    await focus(); // di dalam jeda 2 detik
+    vi.setSystemTime(Date.now() + 500);
+    await focus();
+    expect(of('project:rescan')).toHaveLength(1);
+
+    vi.setSystemTime(Date.now() + 2000);
+    await focus();
+    expect(of('project:rescan')).toHaveLength(2);
+  });
+
+  it('galat saat memindai tidak merusak Beranda', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await setup({ 'project:rescan': () => { throw ipcError('UNKNOWN', 'error.generic'); } }, [project(1)]);
+    await screen.findByText('Proyek 1');
+    vi.setSystemTime(Date.now() + 2100);
+    await act(async () => { window.dispatchEvent(new Event('focus')); await Promise.resolve(); });
+    expect(screen.getByText('Proyek 1')).toBeInTheDocument();
   });
 });

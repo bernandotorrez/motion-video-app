@@ -4,7 +4,6 @@ import {
   AIError,
   assertAnimateContextTokens,
   autoFixDocument,
-  createLibraryIndex,
   customPricingFrom,
   exampleSvgsForTheme,
   generateScenes,
@@ -22,12 +21,9 @@ import {
   resolveUserLibraryRefs,
   priceFor,
   promptThemeOf,
-  resolveThemeColor,
   segment,
   segmentInputFor,
   styleGuideForTheme,
-  themeLibraryItemsFor,
-  themeValidationIds,
   toStoryboard,
   usageCostUsd,
   type CriticMode,
@@ -41,8 +37,11 @@ import {
   type Usage,
 } from '@gerak/ai';
 import { resolveModelsForSettings, activeCustomProfile } from './providerFactory';
+import { codeSignature } from '../scenes/codeSignature';
+import { applySceneToProject, upsertScene } from '../scenes/persistScene';
+import { buildSceneContext } from '../scenes/sceneContext';
 import { AppError, type AppErrorData, type ErrorCode, type PromptFormatPresetData, type SettingsData } from '@gerak/ipc-contract';
-import type { AssetRefData, ProjectDocumentData, SceneData, SceneElementData, StoryboardSceneData } from '@gerak/scene-spec';
+import type { AssetRefData, ProjectDocumentData, SceneData, StoryboardSceneData } from '@gerak/scene-spec';
 import { newId } from '@gerak/scene-spec';
 
 type QualityMode = 'economy' | 'balanced' | 'max';
@@ -179,19 +178,7 @@ export function toAppError(error: unknown): AppErrorData {
   return new AppError('UNKNOWN', 'error.ai.unknown').toData();
 }
 
-/** Menyisipkan/mengganti adegan menurut urutan storyboard (adegan tanpa storyboard tetap di tempatnya). */
-export function upsertScene(doc: ProjectDocumentData, scene: SceneData): void {
-  const existing = doc.scenes.findIndex((s) => s.storyboardId === scene.storyboardId);
-  if (existing >= 0) {
-    doc.scenes[existing] = scene;
-    return;
-  }
-  const order = (storyboardId: string) => doc.storyboard.find((s) => s.id === storyboardId)?.order ?? Number.MAX_SAFE_INTEGER;
-  const mine = order(scene.storyboardId);
-  const at = doc.scenes.findIndex((s) => order(s.storyboardId) > mine);
-  if (at < 0) doc.scenes.push(scene);
-  else doc.scenes.splice(at, 0, scene);
-}
+export { upsertScene } from '../scenes/persistScene';
 
 const costOf = (usage: Usage, model: string, custom?: CustomPricing): number => {
   const price = priceFor(model, custom);
@@ -201,19 +188,6 @@ const costOf = (usage: Usage, model: string, custom?: CustomPricing): number => 
 const customPricingFor = (s: SettingsData): CustomPricing | undefined => {
   const p = activeCustomProfile(s);
   return p ? customPricingFrom(p.capabilities) : undefined;
-};
-
-/** Isi semua elemen code (id → source/props/mode); dua dokumen dengan nilai sama = tidak ada perubahan pada kode. */
-const codeSignature = (doc: ProjectDocumentData): string => {
-  const out: Record<string, unknown> = {};
-  const visit = (els: readonly SceneElementData[]) => {
-    for (const e of els) {
-      if (e.type === 'code') out[e.id] = { mode: e.mode, source: e.source, props: e.props ?? [] };
-      else if (e.type === 'group') visit(e.children);
-    }
-  };
-  doc.scenes.forEach((sc) => visit(sc.elements));
-  return JSON.stringify(out);
 };
 
 export function createPipelineService(deps: PipelineDeps): PipelineService {
@@ -297,22 +271,8 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
     return { jobId };
   }
 
-  async function buildSceneContext(project: ProjectDocumentData) {
-    const icons = await iconKeySet();
-    const themeLibIds = themeValidationIds();
-    const userItems = (await deps.userLibrary?.items()) ?? [];
-    const themeItems = themeLibraryItemsFor(project.settings.themeId);
-    const allLibraryItems = [...themeItems, ...userItems];
-    const validation = {
-      icons,
-      resolveColor: (c: string) => resolveThemeColor(c, project.settings.themeId),
-      libraryIds: {
-        ...themeLibIds,
-        illustration: new Set([...(themeLibIds.illustration ?? []), ...userItems.map((u) => u.id)]),
-      },
-    };
-    const library = allLibraryItems.length > 0 ? createLibraryIndex(allLibraryItems) : undefined;
-    return { validation, library };
+  async function buildContext(project: ProjectDocumentData) {
+    return buildSceneContext(project, (await deps.userLibrary?.items()) ?? [], await iconKeySet());
   }
 
   async function startGenerate(req: GenerateJobRequest) {
@@ -333,7 +293,7 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
     const resolvedModels = resolveModelsForSettings(s, req.quality);
     const customPrice = customPricingFor(s);
     const model = resolvedModels.scene;
-    const { validation, library } = await buildSceneContext(project);
+    const { validation, library } = await buildContext(project);
 
     const jobId = start(req.projectId, async (id, signal) => {
       const total = targets.length;
@@ -348,14 +308,8 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
         chain = chain
           .then(async () => {
             const fresh = await deps.projects.open(req.projectId);
-            const sb = fresh.storyboard.find((x) => x.id === result.storyboardId);
-            if (!sb) return; // storyboard dihapus pengguna selama generasi
-            upsertScene(fresh, scene);
-            for (const vo of fresh.audio.voiceover) {
-              if (vo.sceneId === scene.storyboardId) vo.sceneId = scene.id;
-            }
-            for (const ref of assets) if (!fresh.assets.some((a) => a.id === ref.id)) fresh.assets.push(ref);
-            sb.status = result.status === 'ready' ? 'ready' : 'error';
+            if (!fresh.storyboard.some((x) => x.id === result.storyboardId)) return; // storyboard dihapus pengguna selama generasi
+            applySceneToProject(fresh, scene, { assets, status: result.status === 'ready' ? 'ready' : 'error' });
             await deps.projects.save(req.projectId, fresh);
           })
           // Satu kegagalan tulis tidak boleh membuat adegan lain hilang; dilaporkan di akhir sebagai error job.
@@ -649,7 +603,7 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
     const resolvedModels = resolveModelsForSettings(s, 'balanced');
     const customPrice = customPricingFor(s);
     const model = resolvedModels.scene;
-    const { validation, library } = await buildSceneContext(project);
+    const { validation, library } = await buildContext(project);
     const out = await generateSceneVariations(provider, {
       project,
       storyboardId: req.storyboardId,

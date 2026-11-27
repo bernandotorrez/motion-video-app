@@ -26,6 +26,7 @@ async function setup(opts: { hasKey?: boolean; handlers?: H; backend?: string } 
       act(() => emitEvent('settings:changed', current));
       return current;
     },
+    'claudeCode:status': () => ({ state: 'missing', bundledVersion: 1, targetPath: '/home/aku/.claude/skills/gerak/SKILL.md', command: 'claude mcp add gerak -- "/app/gerak" --mcp' }),
     'secrets:has': () => key,
     'secrets:status': () => ({ backend: opts.backend ?? 'os-keychain' }),
     'secrets:set': () => { key = true; return { ok: true }; },
@@ -67,11 +68,11 @@ beforeEach(() => {
 });
 
 describe('struktur', () => {
-  it('8 bagian sebagai tab vertikal bernama; panah ↑/↓ berpindah bagian', async () => {
+  it('9 bagian sebagai tab vertikal bernama; panah ↑/↓ berpindah bagian', async () => {
     const user = userEvent.setup();
     await setup();
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(['AI', 'Suara', 'Render', 'Tampilan & Aksesibilitas', 'Penyimpanan', 'Pemakaian', 'Privasi', 'Tentang']);
+    expect(tabs).toEqual(['AI', 'Suara', 'Claude Code', 'Render', 'Tampilan & Aksesibilitas', 'Penyimpanan', 'Pemakaian', 'Privasi', 'Tentang']);
     expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
     screen.getByRole('tab', { name: 'AI' }).focus();
     await user.keyboard('{ArrowDown}');
@@ -102,6 +103,17 @@ describe('struktur', () => {
       await user.click(screen.getByRole('tab', { name }));
       expect(await axe(container), name).toHaveNoViolations();
     }
+  });
+});
+
+describe('bagian Claude Code', () => {
+  it('muncul di navigasi dan menampilkan status serta perintah pemasangan', async () => {
+    const user = userEvent.setup();
+    await setup();
+    await user.click(screen.getByRole('tab', { name: 'Claude Code' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Claude Code' })).toBeInTheDocument();
+    expect(await screen.findByText('Belum terpasang')).toBeInTheDocument();
+    expect(screen.getByText('claude mcp add gerak -- "/app/gerak" --mcp')).toBeInTheDocument();
   });
 });
 

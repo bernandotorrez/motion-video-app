@@ -31,6 +31,7 @@ export * from './stages/illustrateScene';
 export * from './stages/userLibraryRefs';
 export * from './stages/regenerate';
 export * from './stages/edit';
+export { formatPatchError } from './stages/patchOps';
 export * from './stages/critic';
 export * from './stages/voice';
 export * from './tts/normalize';

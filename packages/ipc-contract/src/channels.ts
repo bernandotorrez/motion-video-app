@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ProjectDocument } from '@gerak/scene-spec';
+import { ClaudeCodeStatus, InstallSkillRequest, InstallSkillResult } from './claudeCode';
 import { ThumbsRequest, ThumbsResult, GenerateCoversRequest, GenerateCoversResult } from './thumbs';
 import { ExportCaptionsRequest, ExportCaptionsResult, RenderEstimate, RenderEstimateRequest, RenderFileRequest, RenderPickOutputRequest, RenderPickOutputResult, RenderRequest } from './render';
 import {
@@ -205,6 +206,10 @@ export const channels = {
   },
   /** Ringkasan pemakaian token & perkiraan biaya dari SQLite `usage` (T-083). */
   'usage:summary': { input: z.void(), output: UsageSummaryResult },
+  /** Status skill Claude Code dan perintah pemasangan MCP (T-181). */
+  'claudeCode:status': { input: z.void(), output: ClaudeCodeStatus },
+  /** Memasang skill ke ~/.claude/skills/gerak/SKILL.md (jalur ditentukan main). Dipanggil hanya setelah pengguna menyetujui. */
+  'claudeCode:installSkill': { input: InstallSkillRequest, output: InstallSkillResult },
 } as const satisfies Record<string, ChannelDef>;
 
 export type ChannelName = keyof typeof channels;

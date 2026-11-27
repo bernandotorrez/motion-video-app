@@ -6,11 +6,12 @@ import { invoke } from '../../lib/api';
 import { useSettings } from '../../lib/useSettings';
 import { applyAppearance } from '../applySettings';
 import { connectSecret } from '../connectClaude';
+import { ClaudeCodeSection } from './ClaudeCodeSection';
 import { CustomProfilePanel } from './CustomProfilePanel';
 import { UsageSection } from './UsageSection';
 import { VoiceSection } from './VoiceSection';
 
-const SECTIONS = ['ai', 'voice', 'render', 'appearance', 'storage', 'usage', 'privacy', 'about'] as const;
+const SECTIONS = ['ai', 'voice', 'claudeCode', 'render', 'appearance', 'storage', 'usage', 'privacy', 'about'] as const;
 type Section = (typeof SECTIONS)[number];
 const THEMES = [
   { value: 'system', key: 'themeSystem' },
@@ -92,6 +93,9 @@ export function SettingsScreen() {
           </Panel>
           <Panel id="voice" title={t('settings.sections.voice')}>
             <VoiceSection settings={settings} save={save} />
+          </Panel>
+          <Panel id="claudeCode" title={t('settings.sections.claudeCode')}>
+            <ClaudeCodeSection />
           </Panel>
           <Panel id="render" title={t('settings.sections.render')}>
             <Soon milestone="M3" />

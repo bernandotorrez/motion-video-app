@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -172,6 +172,23 @@ describe.skipIf(!tools)('renderService', () => {
     await s.service.whenIdle();
     expect((of(s.events, 'error')[0]!.data as AppErrorData).code).toBe('CANCELLED');
     expect(s.notes).toEqual([]); // batal oleh pengguna: tanpa notifikasi
+  });
+
+  it('ekspor di proses lain (kunci hidup di renders/) → busy tanpa menyentuh folder kerja; kunci dilepas setelah selesai atau batal', async () => {
+    const s = setup();
+    await mkdir(join(s.folder, 'renders'), { recursive: true });
+    await writeFile(join(s.folder, 'renders', '.render.lock'), JSON.stringify({ pid: process.ppid, jobId: 'proses-lain' }));
+    await expect(s.service.start({ projectId: 'p1', preset: 'draft' })).rejects.toMatchObject({ userMessage: 'error.render.busy' });
+    expect(s.events).toEqual([]);
+    await rm(join(s.folder, 'renders', '.render.lock'));
+    await s.service.start({ projectId: 'p1', preset: 'draft' });
+    await s.service.whenIdle();
+    expect(await stat(join(s.folder, 'renders', '.render.lock')).then(() => true, () => false)).toBe(false);
+    const c = setup();
+    const started = await c.service.start({ projectId: 'p1', preset: 'draft' });
+    c.service.cancel(started.jobId);
+    await c.service.whenIdle();
+    expect(await stat(join(c.folder, 'renders', '.render.lock')).then(() => true, () => false)).toBe(false);
   });
 
   it('elemen code tanpa Pro → PRO_REQUIRED sebelum job dibuat; stripCode → ekspor tanpa elemen code; Pro → elemen dipertahankan', async () => {

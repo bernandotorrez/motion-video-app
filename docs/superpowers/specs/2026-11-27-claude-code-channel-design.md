@@ -97,7 +97,7 @@ Catatan:
 ### 5.4 Pemasangan (Pengaturan → bagian "Claude Code")
 - Menampilkan status: skill terpasang/versinya, jalur biner, dan perintah pemasangan MCP.
 - **Pasang skill**: dialog konfirmasi menyebut jalur tujuan (`~/.claude/skills/gerak/SKILL.md`); menulis berkas hanya setelah pengguna setuju; bila sudah ada dengan isi berbeda → tawarkan "Perbarui".
-- **Perintah MCP**: aplikasi hanya *menampilkan* `claude mcp add gerak -- "<jalur biner>" --mcp` dengan tombol Salin (kutip jalur dengan benar per OS). Aplikasi **tidak** menjalankan `claude` dan tidak menyentuh `~/.claude.json`.
+- **Perintah MCP**: aplikasi hanya *menampilkan* `claude mcp add --scope user gerak -- "<jalur biner>" --mcp` (`--scope user` karena skill berlaku di mana saja; tanpa itu server hanya terdaftar untuk satu folder) dengan tombol Salin (kutip jalur dengan benar per OS). Aplikasi **tidak** menjalankan `claude` dan tidak menyentuh `~/.claude.json`.
 - Kanal IPC baru: `claudeCode:status`, `claudeCode:installSkill` (Zod; jalur tujuan ditentukan main, bukan renderer).
 
 ### 5.5 Aturan paket (keputusan pemilik: sama dengan aplikasi)

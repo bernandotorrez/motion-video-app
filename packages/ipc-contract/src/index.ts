@@ -2,6 +2,7 @@ export * from './ai';
 export * from './assets';
 export * from './brandKit';
 export * from './bridge';
+export * from './claudeCode';
 export * from './channels';
 export * from './errors';
 export * from './events';
