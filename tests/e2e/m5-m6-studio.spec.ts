@@ -15,7 +15,7 @@ test.describe('M5 & M6 E2E — Galeri Tema, Brand Kit, Gaya Gerak, Offline, Akad
   test('menguji layar /themes, /brand-kit, /academy, /settings Pemakaian, offline Studio, SRT/VTT & Cover PNG', async () => {
     const ctx = await launchApp({ env: { AI_REPLAY: '1' } });
     const { page } = ctx;
-    const fixture = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/spec-v1.json'), 'utf8')) as {
+    const fixture = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/spec-v3.json'), 'utf8')) as {
       meta: { title: string };
       scenes: Record<string, unknown>[];
     };
@@ -47,7 +47,7 @@ test.describe('M5 & M6 E2E — Galeri Tema, Brand Kit, Gaya Gerak, Offline, Akad
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('academy-coach-mark')).toBeHidden();
 
-      // 4. Buat proyek dari spec-v1, simpan & masuk Studio
+      // 4. Buat proyek dari spec-v3, simpan & masuk Studio
       const created = await page.evaluate(() =>
         window.gerak.invoke('project:create', {
           title: 'Uji M5 M6',

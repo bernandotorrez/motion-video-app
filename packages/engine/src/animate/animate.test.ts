@@ -125,6 +125,17 @@ describe('preset keluar', () => {
   });
 });
 
+describe('elastic', () => {
+  it('melampaui ukuran akhir (efek pegas) lalu mendarat tepat di 1, berbeda dengan pop', () => {
+    const el = withEnter('elastic');
+    const scales = Array.from({ length: 21 }, (_, i) => elementState(el, ctx(10 + i)).scale);
+    expect(Math.max(...scales)).toBeGreaterThan(1.05);
+    expect(elementState(el, ctx(30)).scale).toBe(1);
+    const pop = Array.from({ length: 21 }, (_, i) => elementState(withEnter('pop'), ctx(10 + i)).scale);
+    expect(Math.max(...pop)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('preset penekanan', () => {
   const emph = (preset: string, params?: AnimationPresetData['params']) =>
     shape({ emphasis: [{ preset, at: 20, duration: 40, easing: 'linear', ...(params ? { params } : {}) }] });
@@ -133,8 +144,39 @@ describe('preset penekanan', () => {
 
   it('mencakup semua preset penekanan di spesifikasi', () => {
     expect(Object.keys(EMPHASIS_PRESETS).sort()).toEqual(
-      ['pulse', 'wiggle', 'shake', 'float', 'spin', 'highlight-sweep', 'underline', 'count-up', 'heartbeat'].sort(),
+      ['pulse', 'wiggle', 'shake', 'float', 'spin', 'highlight-sweep', 'underline', 'count-up', 'heartbeat', 'sway', 'drift', 'dash-travel'].sort(),
     );
+  });
+
+  it('sway: goyang rotasi terus-menerus (tidak meluruh) dan kembali tegak di ujung jendela', () => {
+    const el = emph('sway', { amount: 5 });
+    const rot = Array.from({ length: 41 }, (_, i) => at(el, 30 + i).rotation);
+    expect(rot[0]).toBeCloseTo(0);
+    expect(rot[40]).toBeCloseTo(0);
+    expect(Math.max(...rot)).toBeGreaterThan(4);
+    expect(Math.min(...rot)).toBeLessThan(-4);
+    // Paruh kedua masih sama kuatnya (beda dengan wiggle yang meluruh).
+    expect(Math.max(...rot.slice(20).map(Math.abs))).toBeGreaterThan(4);
+  });
+
+  it('drift: bergeser pelan sejauh distance ke arah direction, lalu MENAHAN posisi setelah jendela', () => {
+    const el = emph('drift', { direction: 'right', distance: 60 });
+    expect(at(el, 30).x).toBeCloseTo(100);
+    expect(at(el, 50).x).toBeGreaterThan(110);
+    expect(at(el, 70).x).toBeCloseTo(160);
+    expect(at(el, 110).x).toBeCloseTo(160);
+  });
+
+  it('dash-travel: pola garis berjalan di jendela (offset berubah tiap frame), tidak ada di luar jendela', () => {
+    const el = emph('dash-travel', { amount: 10, frequency: 1.5 });
+    expect(at(el, 25).dashTravel).toBeUndefined();
+    expect(at(el, 75).dashTravel).toBeUndefined();
+    const a = at(el, 40).dashTravel;
+    const b = at(el, 41).dashTravel;
+    expect(a).toBeDefined();
+    expect(a!.dash + a!.gap).toBeCloseTo(0.1);
+    expect(a!.offset).not.toBeCloseTo(b!.offset, 4);
+    expect(at(el, 40)).toEqual(at(el, 40));
   });
 
   it.each(['pulse', 'heartbeat', 'wiggle', 'shake', 'float'])('%s: diam di awal dan akhir jendela, bergerak di tengah', (preset) => {

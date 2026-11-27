@@ -7,8 +7,9 @@
   "main": "./out/main/index.js",
   "scripts": {
     "postinstall": "node scripts/ensure-electron.mjs",
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "dev": "pnpm build:sandbox && electron-vite dev",
+    "build": "electron-vite build && pnpm build:sandbox",
+    "build:sandbox": "vite build -c vite.sandbox.config.ts",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run --passWithNoTests"
@@ -51,6 +52,7 @@
     "vite": "8.3.8",
     "vitest": "catalog:",
     "vitest-axe": "0.1.0",
+    "zod": "catalog:",
     "zustand": "5.1.0"
   }
 }

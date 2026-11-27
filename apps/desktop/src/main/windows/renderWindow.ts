@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { BrowserWindow, session } from 'electron';
 import type { ProjectDocumentData } from '@gerak/scene-spec';
 import { installAssetProtocolOn } from '../protocol/assetProtocol';
+import { installSandboxProtocolOn } from '../protocol/sandboxProtocol';
 import { entryTarget } from './entries';
 import { isAllowedRenderRequest } from './renderPolicy';
 
@@ -59,6 +60,7 @@ export async function createRenderWindow(options: RenderWindowOptions): Promise<
   ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   ses.setPermissionCheckHandler(() => false);
   installAssetProtocolOn(ses);
+  installSandboxProtocolOn(ses);
 
   const win = new BrowserWindow({
     width,

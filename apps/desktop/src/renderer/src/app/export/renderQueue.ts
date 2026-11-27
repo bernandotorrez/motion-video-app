@@ -10,6 +10,8 @@ export interface QueueEntry {
   preset: ExportPreset;
   /** Token lokasi pilihan pengguna: dipakai ulang saat "Coba lagi" agar hasil jatuh ke tempat yang sama. */
   outputToken?: string | undefined;
+  /** Ekspor tanpa elemen kode animasi (Gratis / belum disetujui): dipertahankan saat "Coba lagi". */
+  stripCode?: boolean | undefined;
 }
 
 /** Antrean ekspor lintas layar (panel kanan-bawah). Hanya di memori: ekspor yang terhenti ditawarkan lanjut dari dialog Ekspor. */

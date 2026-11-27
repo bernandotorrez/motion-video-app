@@ -1,4 +1,5 @@
 import {
+  type CodeSmokeTester,
   AI_ERROR_MESSAGE_KEY,
   AIError,
   assertAnimateContextTokens,
@@ -41,7 +42,7 @@ import {
 } from '@gerak/ai';
 import { resolveModelsForSettings, activeCustomProfile } from './providerFactory';
 import { AppError, type AppErrorData, type ErrorCode, type PromptFormatPresetData, type SettingsData } from '@gerak/ipc-contract';
-import type { AssetRefData, ProjectDocumentData, SceneData, StoryboardSceneData } from '@gerak/scene-spec';
+import type { AssetRefData, ProjectDocumentData, SceneData, SceneElementData, StoryboardSceneData } from '@gerak/scene-spec';
 import { newId } from '@gerak/scene-spec';
 
 type QualityMode = 'economy' | 'balanced' | 'max';
@@ -129,6 +130,10 @@ export interface PipelineDeps {
   };
   /** Stage CRITIC (Stage 3b): merender 3 keyframe 540 px menjadi PNG; kosong = lewati evaluasi visual. */
   renderFrames?: CriticRenderFramesFn | undefined;
+  /** Hak fitur Pro (ADR-008): elemen code hanya ditawarkan/diterima bila Pro. Bawaan: tidak Pro. */
+  entitlements?: () => { pro: boolean };
+  /** Penguji asap elemen code per generate (jendela tersembunyi); kosong = tanpa uji asap. */
+  codeSmoke?: (project: ProjectDocumentData) => CodeSmokeTester & { close(): Promise<void> };
   emit: JobEmitter;
   newJobId?: () => string;
   now?: () => Date;
@@ -198,7 +203,22 @@ const customPricingFor = (s: SettingsData): CustomPricing | undefined => {
   return p ? customPricingFrom(p.capabilities) : undefined;
 };
 
+/** Isi semua elemen code (id → source/props/mode); dua dokumen dengan nilai sama = tidak ada perubahan pada kode. */
+const codeSignature = (doc: ProjectDocumentData): string => {
+  const out: Record<string, unknown> = {};
+  const visit = (els: readonly SceneElementData[]) => {
+    for (const e of els) {
+      if (e.type === 'code') out[e.id] = { mode: e.mode, source: e.source, props: e.props ?? [] };
+      else if (e.type === 'group') visit(e.children);
+    }
+  };
+  doc.scenes.forEach((sc) => visit(sc.elements));
+  return JSON.stringify(out);
+};
+
 export function createPipelineService(deps: PipelineDeps): PipelineService {
+  /** Elemen code (Pro) hanya bila lisensi Pro DAN pengaturan tidak mematikannya (dicek di main, ADR-008). */
+  const allowCodeFor = (s: SettingsData) => (deps.entitlements?.().pro ?? false) && s.ai.codeScenes === 'auto';
   const now = deps.now ?? (() => new Date());
   const newJobId = deps.newJobId ?? (() => newId(12));
   const jobs = new Map<string, { controller: AbortController; projectId: string; done: Promise<void> }>();
@@ -414,6 +434,9 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
       };
 
       deps.emit.progress(id, 'animate', 2, `0/${total}`);
+      const allowCode = allowCodeFor(s);
+      const smoke = allowCode ? deps.codeSmoke?.(project) : undefined;
+      try {
       await generateScenes(
         provider,
         {
@@ -434,6 +457,8 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
           validation,
           ...(library ? { library } : {}),
           now,
+          ...(allowCode ? { allowCode: true } : {}),
+          ...(smoke ? { codeSmoke: smoke } : {}),
         },
         {
           signal,
@@ -454,6 +479,9 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
           },
         },
       );
+      } finally {
+        await smoke?.close();
+      }
       await Promise.all(processing);
       await chain;
       if (persistError !== undefined) throw persistError;
@@ -546,12 +574,15 @@ export function createPipelineService(deps: PipelineDeps): PipelineService {
     const model = resolvedModels.edit;
     const jobId = start(req.projectId, async (id, signal) => {
       deps.emit.progress(id, 'edit', 10);
+      const allowCode = allowCodeFor(s);
       const r = await runEdit(
         provider,
-        { project, request: req.message, focus: req.focus, history: req.history, uiLanguage: req.uiLanguage, mode: req.quality, model },
+        { project, request: req.message, focus: req.focus, history: req.history, uiLanguage: req.uiLanguage, mode: req.quality, model, allowCode },
         { signal, onReply: (text) => deps.emit.delta(id, 'reply', { text }) },
       );
+      // Token sudah terpakai: catat dulu, baru tolak. Tanpa izin (Gratis/dimatikan) kode tidak boleh dibuat maupun diubah.
       deps.recordUsage({ projectId: req.projectId, provider: provider.id, model, inputTokens: r.usage.input, outputTokens: r.usage.output, cachedTokens: r.usage.cacheRead ?? 0, costUsdEstimate: costOf(r.usage, model, customPrice), task: 'edit' });
+      if (!allowCode && codeSignature(r.doc) !== codeSignature(project)) throw new AppError('PRO_REQUIRED', 'error.ai.codeScenePro');
       deps.emit.progress(id, 'edit', 100);
       return { kind: 'edit' as const, reply: r.reply, scope: r.scope, patch: r.ops, ...(r.needsRegenerate ? { needsRegenerate: r.needsRegenerate } : {}), repaired: r.repaired };
     });

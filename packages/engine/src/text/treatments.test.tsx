@@ -34,7 +34,8 @@ describe('8 treatment (docs/10 §7.1)', () => {
     for (const stop of GOLD_METAL_STOPS) expect(String(css.backgroundImage)).toContain(stop);
     expect(css).toMatchObject({ WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent' });
     expect(css.filter).toContain('drop-shadow');
-    expect(css.textShadow).toBeUndefined();
+    // Isi transparan: bayangan warisan blok (mis. ink-serif) akan tembus dan menjadi gumpalan gelap.
+    expect(css.textShadow).toBe('none');
   });
 
   it('gold-metal: shimmer menyapu SATU kali (mulai setelah masuk + 8 frame, 36 frame), di luar itu tak ada lapisan kilau', () => {
@@ -144,6 +145,14 @@ describe('TextView dengan treatment dan emphasisStyle', () => {
     const inlineShadow = String(treatmentCss(input('poster-shadow', { kind: 'inline' })).css.textShadow).split(', ');
     expect(inlineShadow).toHaveLength(8);
     expect(inlineShadow.at(-1)).toBe('0.12em 0.12em 0 #2B2350');
+  });
+
+  it('ink-serif + kata kunci gold-metal: kata emas tidak mewarisi bayangan gelap blok (tidak jadi gumpalan)', () => {
+    const html = render(headline({ treatment: 'ink-serif', emphasisStyle: { scale: 1.3, treatment: 'gold-metal' } }), 10);
+    expect(blockStyle(html)).toContain('text-shadow:0 0 0.025em rgba(30,20,10');
+    const span = /<span style="([^"]*)">HILANG<\/span>/.exec(html)?.[1] ?? '';
+    expect(span).toContain('-webkit-text-fill-color:transparent');
+    expect(span).toContain('text-shadow:none');
   });
 
   it('shimmer kata kunci emas hanya selama jendela sapuan; sesudahnya markup identik dengan sebelum', () => {

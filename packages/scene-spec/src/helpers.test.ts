@@ -8,7 +8,7 @@ import {
 
 const FPS = [24, 25, 30, 60] as const;
 const cine = (): ProjectDocumentData =>
-  ProjectDocument.parse(JSON.parse(readFileSync(new URL('../../../tests/fixtures/spec-v1-cinematic.json', import.meta.url), 'utf8')));
+  ProjectDocument.parse(JSON.parse(readFileSync(new URL('../../../tests/fixtures/spec-v3-cinematic.json', import.meta.url), 'utf8')));
 
 describe('secToFrames / framesToSec', () => {
   it.each(FPS)('1 detik = %i frame dan bolak-balik konsisten', (fps) => {

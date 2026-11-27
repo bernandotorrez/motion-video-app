@@ -92,4 +92,42 @@ describe('T-078 Snapshots & T-081 Templates + .gerak ZIP', () => {
     Buffer.from('../../bad.txt', 'utf8').copy(poisoned, idx);
     expect(() => readZipArchive(poisoned)).toThrow(/FORBIDDEN|Path berbahaya|error\.ipc\.forbidden/);
   });
+
+  it('impor .gerak berisi elemen code → proyek tidak dipercaya sampai disetujui; persetujuan tidak ikut ekspor', async () => {
+    const { readCodeTrust, writeCodeTrust } = await import('./codeTrust');
+    const { svc, tpl } = setup();
+    const doc = await svc.create({ title: 'Kode', aspect: '16:9', themeId: 'flat-2d' });
+    const withCode = { ...doc, storyboard: [{ id: 'sb1', order: 0, title: 'x', narration: '', visualIntent: 'x', targetDurationSec: 3, status: 'ready' as const }],
+      scenes: [{ id: 's1', storyboardId: 'sb1', name: 'A', recipe: 'object-spotlight' as const, durationInFrames: 60, durationLocked: false, background: { kind: 'solid' as const, color: '#000000' }, ambient: [],
+        elements: [{ id: 'k', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', transform: { x: 0, y: 0, width: 10, height: 10 } }] as never }] };
+    await svc.save(doc.id, withCode);
+    await writeCodeTrust(await svc.folderOf(doc.id), true);
+    const exported = await tpl.exportGerak(doc.id);
+    const names = readZipArchive(new Uint8Array(await readFile(exported.path))).map((e) => e.name);
+    expect(names).not.toContain('project-local.json');
+    const imported = await tpl.importGerak({ bytes: new Uint8Array(await readFile(exported.path)) });
+    expect(await readCodeTrust(await svc.folderOf(imported!.id))).toBe(false);
+    expect(await readCodeTrust(await svc.folderOf(doc.id))).toBe(true);
+  });
+
+  it('duplikat dan templat pribadi dari proyek yang belum disetujui tetap belum disetujui (tidak mencuci kepercayaan)', async () => {
+    const { readCodeTrust, writeCodeTrust } = await import('./codeTrust');
+    const { svc, tpl } = setup();
+    const doc = await svc.create({ title: 'Impor', aspect: '16:9', themeId: 'flat-2d' });
+    const withCode = { ...doc, storyboard: [{ id: 'sb1', order: 0, title: 'x', narration: '', visualIntent: 'x', targetDurationSec: 3, status: 'ready' as const }],
+      scenes: [{ id: 's1', storyboardId: 'sb1', name: 'A', recipe: 'object-spotlight' as const, durationInFrames: 60, durationLocked: false, background: { kind: 'solid' as const, color: '#000000' }, ambient: [],
+        elements: [{ id: 'k', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', transform: { x: 0, y: 0, width: 10, height: 10 } }] as never }] };
+    await svc.save(doc.id, withCode);
+    await writeCodeTrust(await svc.folderOf(doc.id), false);
+    const copy = await svc.duplicate(doc.id);
+    expect(await readCodeTrust(await svc.folderOf(copy.id))).toBe(false);
+    const saved = await tpl.saveFromProject(doc.id, 'Dari impor');
+    const fromTpl = await tpl.createProject(saved.id);
+    expect(await readCodeTrust(await svc.folderOf(fromTpl.id))).toBe(false);
+    // Proyek tepercaya tetap tepercaya lewat duplikat dan templat.
+    const own = await svc.create({ title: 'Sendiri', aspect: '16:9', themeId: 'flat-2d' });
+    await svc.save(own.id, { ...withCode, id: own.id });
+    expect(await readCodeTrust(await svc.folderOf((await svc.duplicate(own.id)).id))).toBe(true);
+  });
 });
+

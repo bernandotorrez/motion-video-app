@@ -1,0 +1,235 @@
+{
+  "specVersion": 3,
+  "id": "p_7Hk2mQ9xZa",
+  "meta": {
+    "title": "Kerajaan Sriwijaya",
+    "brief": "Shorts 30 detik tentang Sriwijaya untuk anak SD",
+    "language": "id",
+    "audience": "anak SD",
+    "createdAt": "2026-11-21T10:00:00Z",
+    "updatedAt": "2026-11-21T10:05:00Z"
+  },
+  "settings": {
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "themeId": "kids-cartoon",
+    "seed": 42
+  },
+  "storyboard": [
+    {
+      "id": "sb1",
+      "order": 0,
+      "title": "Pembuka",
+      "narration": "Tahukah kamu? Dulu ada kerajaan laut yang sangat kuat di Sumatra!",
+      "onScreenText": "Kerajaan Sriwijaya",
+      "visualIntent": "Kapal layar kartun berlayar di laut biru, judul besar memantul masuk",
+      "layoutHint": "title",
+      "targetDurationSec": 5,
+      "status": "ready"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "storyboardId": "sb1",
+      "name": "Pembuka",
+      "recipe": "hero-landscape-title",
+      "durationInFrames": 165,
+      "durationLocked": false,
+      "ambient": [],
+      "background": {
+        "kind": "gradient",
+        "stops": [
+          {
+            "color": "$sky",
+            "pos": 0
+          },
+          {
+            "color": "$sea",
+            "pos": 1
+          }
+        ],
+        "angle": 180
+      },
+      "elements": [
+        {
+          "id": "e1",
+          "type": "lottie",
+          "name": "Ombak",
+          "from": 0,
+          "transform": {
+            "x": 0,
+            "y": 380,
+            "width": 1000
+          },
+          "libraryId": "kids/waves",
+          "speed": 1,
+          "loop": true
+        },
+        {
+          "id": "e2",
+          "type": "svg",
+          "name": "Kapal",
+          "from": 6,
+          "transform": {
+            "x": -40,
+            "y": 220,
+            "width": 360
+          },
+          "assetId": "kids/ship",
+          "enter": {
+            "preset": "slide",
+            "duration": 24,
+            "easing": "easeOutBack",
+            "params": {
+              "direction": "left",
+              "distance": 600
+            }
+          },
+          "emphasis": [
+            {
+              "preset": "float",
+              "at": 30,
+              "duration": 120
+            },
+            {
+              "preset": "dash-travel",
+              "duration": 60,
+              "params": {
+                "amount": 10,
+                "frequency": 1.2
+              }
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "type": "text",
+          "name": "Judul",
+          "from": 18,
+          "transform": {
+            "x": 0,
+            "y": -300,
+            "width": 860
+          },
+          "text": "Kerajaan **Sriwijaya**",
+          "split": "word",
+          "style": {
+            "font": "$display",
+            "size": 110,
+            "weight": 800,
+            "color": "$ink",
+            "align": "center",
+            "stroke": {
+              "color": "#FFFFFF",
+              "width": 8
+            }
+          },
+          "enter": {
+            "preset": "pop",
+            "duration": 18,
+            "easing": "spring-bouncy"
+          },
+          "emphasis": [
+            {
+              "preset": "drift",
+              "duration": 60,
+              "params": {
+                "direction": "up",
+                "distance": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "e4",
+          "type": "particles",
+          "name": "Kilau",
+          "from": 30,
+          "transform": {
+            "x": 0,
+            "y": -300,
+            "width": 900,
+            "height": 300
+          },
+          "preset": "sparkles",
+          "count": 24,
+          "colors": [
+            "$accent",
+            "#FFFFFF"
+          ]
+        },
+        {
+          "id": "e9",
+          "name": "Gelombang",
+          "type": "code",
+          "from": 10,
+          "depth": 0.2,
+          "mode": "svg",
+          "transform": {
+            "x": 0,
+            "y": 200,
+            "width": 800,
+            "height": 300
+          },
+          "a11yLabel": "Gelombang biru merambat dari kiri ke kanan",
+          "source": "const pts = []; for (let i = 0; i <= 40; i++) { const x = (i / 40) * api.w; const y = api.h / 2 + Math.sin(i / 3 + api.t * 4) * api.props.amp * api.u; pts.push(x.toFixed(1) + ',' + y.toFixed(1)); } return '<polyline fill=\"none\" stroke=\"' + api.props.color + '\" stroke-width=\"6\" points=\"' + pts.join(' ') + '\"/>';",
+          "props": [
+            {
+              "name": "amp",
+              "value": 40
+            },
+            {
+              "name": "color",
+              "value": "$accent"
+            }
+          ]
+        }
+      ],
+      "transitionIn": {
+        "type": "cut",
+        "duration": 0
+      }
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "sceneId": "s1",
+        "assetPath": "audio/vo/scene-s1.mp3",
+        "durationInFrames": 153,
+        "voiceId": "eleven:xxxx"
+      }
+    ],
+    "music": {
+      "assetPath": "audio/music/happy-ukulele.mp3",
+      "volume": 0.35,
+      "fadeInFrames": 15,
+      "fadeOutFrames": 45,
+      "ducking": true
+    },
+    "sfx": [
+      {
+        "id": "fx1",
+        "assetPath": "lib:sfx/pop",
+        "atFrame": 18,
+        "volume": 0.6
+      }
+    ],
+    "masterVolume": 1
+  },
+  "captions": {
+    "enabled": true,
+    "style": {
+      "preset": "kids",
+      "position": "bottom",
+      "maxWordsPerLine": 4,
+      "font": "$display",
+      "color": "#FFFFFF",
+      "highlightColor": "$accent"
+    }
+  },
+  "assets": []
+}

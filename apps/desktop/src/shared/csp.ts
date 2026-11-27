@@ -15,6 +15,8 @@ export function buildCsp(options: { dev: boolean }): string {
     "media-src 'self' blob: gerak-asset:",
     "font-src 'self' gerak-asset:",
     `connect-src ${connectSrc}`,
+    // Runner elemen code (iframe sandbox, origin opaque); eval hanya diizinkan di sana, tidak di halaman ini.
+    'frame-src gerak-sandbox:',
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

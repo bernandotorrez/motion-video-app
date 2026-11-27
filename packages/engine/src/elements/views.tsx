@@ -9,7 +9,7 @@ import { r4 } from '../stage/css';
 import { useTrackedImage } from '../readiness/react';
 import { hashInts, hashString } from '../time/noise';
 import { parseMarkup, splitUnits, type TextUnit } from './markup';
-import { applyDrawOn, drawOnProgress } from '../illustration/markup';
+import { applyDashTravel, applyDrawOn, drawOnProgress } from '../illustration/markup';
 import { treatmentCss } from '../text/treatments';
 import { shapeGeometry } from './shapes';
 
@@ -155,6 +155,7 @@ export function ShapeView({ el, s, style }: ViewProps<'shape'>) {
     stroke: strokeColor,
     strokeWidth: r4((el.strokeWidth ?? 0) * u),
     ...(drawing ? { strokeDasharray: 1, strokeDashoffset: r4(1 - draw), fillOpacity: r4(Math.min(1, Math.max(0, (draw - 0.7) / 0.3))) } : {}),
+    ...(!drawing && s.dashTravel && el.stroke ? { strokeDasharray: `${r4(s.dashTravel.dash)} ${r4(s.dashTravel.gap)}`, strokeDashoffset: r4(s.dashTravel.offset) } : {}),
   };
   const Tag = geo.kind;
   return (
@@ -203,7 +204,8 @@ export function SvgView({ el, s, style, frame }: ViewProps<'svg'> & { frame?: nu
     if (!clean) ctx.reportWarning?.(`Markup SVG ditolak untuk elemen ${el.id}`);
     // drawOn: garis tergambar (sama dengan ilustrasi); selesai (≥ 1) = markup apa adanya.
     const draw = frame === undefined ? s.drawProgress : drawOnProgress(el, s.drawProgress, frame);
-    const html = clean && draw !== undefined ? applyDrawOn(clean, draw) : clean;
+    const drawn = clean && draw !== undefined ? applyDrawOn(clean, draw) : clean;
+    const html = drawn && s.dashTravel && (draw === undefined || draw >= 1) ? applyDashTravel(drawn, s.dashTravel) : drawn;
     return <div data-gk-el={el.id} data-gk-svg {...(color ? { 'data-gk-colorize': '' } : {})} style={wrapper} dangerouslySetInnerHTML={{ __html: html }} />;
   }
   if (!assetUrl) return <Missing id={el.id} style={style} what={`Aset ${el.assetId ?? '(kosong)'}`} ctx={ctx} />;

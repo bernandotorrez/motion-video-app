@@ -19,7 +19,7 @@ const haveFfmpeg = (() => {
 test.skip(!haveFfmpeg, 'ffmpeg/ffprobe tidak ada di PATH');
 
 let ctx: LaunchedApp;
-const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as {
+const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as {
   meta: { title: string };
   settings: Record<string, unknown>;
   scenes: Record<string, unknown>[];

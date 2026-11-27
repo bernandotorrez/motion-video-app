@@ -62,10 +62,12 @@ export interface PreviewPanelProps {
   voiceLevel?: ((frame: number) => number | undefined) | undefined;
   assetUrl?: ((assetId: string) => string | undefined) | undefined;
   generating?: PreviewGeneratingState | undefined;
+  /** Jalankan elemen code di pratinjau (false: belum disetujui atau dimatikan di pengaturan). Bawaan true. */
+  codeEnabled?: boolean | undefined;
 }
 
 /** Preview + transport (docs/06 §4.5): kanvas, zoom, area aman, putar/jeda, adegan, loop, slider posisi dan pintasan. */
-export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture, voiceLevel, assetUrl, generating }: PreviewPanelProps) {
+export function PreviewPanel({ doc, controller, timeline, reducedMotion, selection, onSelect, onEdit, onEndGesture, voiceLevel, assetUrl, generating, codeEnabled }: PreviewPanelProps) {
   const { t } = useTranslation();
   const [viewAspect, setViewAspect] = useState<VideoAspect | undefined>();
   const activeAspect = viewAspect ?? doc.settings.aspect;
@@ -305,6 +307,7 @@ export function PreviewPanel({ doc, controller, timeline, reducedMotion, selecti
               showSafeArea={safeArea}
               {...(voiceLevel ? { voiceLevel } : {})}
               {...(assetUrl ? { assetUrl } : {})}
+              {...(codeEnabled === false ? { codeEnabled: false } : {})}
             />
             {empty ? null : (
               <CanvasOverlay

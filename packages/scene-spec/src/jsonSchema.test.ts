@@ -9,7 +9,7 @@ const fixture = (name: string): Doc =>
 
 /** Adegan sinematik dalam bentuk keluaran LLM (tanpa id/storyboardId yang diisi sistem). */
 const llmScene = (): Doc => {
-  const scene = structuredClone(fixture('spec-v1-cinematic.json')['scenes'][0]);
+  const scene = structuredClone(fixture('spec-v3-cinematic.json')['scenes'][0]);
   delete scene.id;
   delete scene.storyboardId;
   return scene;
@@ -140,7 +140,7 @@ describe('LLMScene', () => {
   });
 
   it('adegan lengkap tetap valid di skema penuh (Scene) dan grup 1 tingkat valid di LLMScene', () => {
-    expect(Scene.safeParse(fixture('spec-v1-cinematic.json')['scenes'][0]).success).toBe(true);
+    expect(Scene.safeParse(fixture('spec-v3-cinematic.json')['scenes'][0]).success).toBe(true);
     const s = llmScene();
     s['elements'].push({ id: 'g', type: 'group', name: 'Grup', from: 0, transform: { x: 0, y: 0 }, children: [s['elements'][0]] });
     expect(LLMScene.safeParse(s).success).toBe(true);

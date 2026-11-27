@@ -1,7 +1,7 @@
 import { AppError, EXPORT_FORMATS, RenderEstimate, type ExportFormat, type RenderEstimateData } from '@gerak/ipc-contract';
 import { ASPECTS, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
 import { Button, Dialog, RadioGroup, Select, Switch } from '@gerak/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '../../lib/api';
@@ -13,6 +13,9 @@ export interface ExportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+/** Elemen code, termasuk yang ada di dalam grup. */
+const isCodeElement = (e: ProjectDocumentData['scenes'][number]['elements'][number]): boolean => e.type === 'code' || (e.type === 'group' && e.children.some(isCodeElement));
 
 const PRESETS: readonly ExportPreset[] = ['draft', 'standard', 'high'];
 const DEFAULT_PRESET: ExportPreset = 'standard';
@@ -40,11 +43,13 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
   const [estimateFailed, setEstimateFailed] = useState(false);
   const [location, setLocation] = useState<{ token: string; fileName: string; folder: string } | undefined>();
   const [resume, setResume] = useState(true);
+  const [stripCode, setStripCode] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [extraStatus, setExtraStatus] = useState<string | undefined>();
 
   const hasScenes = doc.scenes.length > 0;
+  const hasCode = useMemo(() => doc.scenes.some((s) => s.elements.some(isCodeElement)), [doc.scenes]);
   const scenesKey = doc.scenes.map((s) => `${s.id}:${s.durationInFrames}`).join('|');
 
   // Perkiraan diperbarui saat dialog dibuka, preset berganti, atau adegan berubah.
@@ -90,8 +95,9 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
         ...(hardwareAccel ? { hardwareAccel: true } : {}),
         ...(location ? { outputToken: location.token } : {}),
         ...(resumable && resume ? { resume: true } : {}),
+        ...(hasCode && stripCode ? { stripCode: true } : {}),
       });
-      renderQueue.add({ jobId, projectId, title: doc.meta.title, preset, outputToken: location?.token });
+      renderQueue.add({ jobId, projectId, title: doc.meta.title, preset, outputToken: location?.token, ...(hasCode && stripCode ? { stripCode: true } : {}) });
       close();
     } catch (e) {
       setError(e instanceof AppError ? e.userMessage : 'error.render.failed');
@@ -159,6 +165,14 @@ export function ExportDialog({ doc, projectId, isOpen, onOpenChange }: ExportDia
           <Switch isSelected={hardwareAccel} onChange={setHardwareAccel}>
             {t('export.hardwareAccel')}
           </Switch>
+          {hasCode ? (
+            <div className="flex flex-col gap-1">
+              <Switch isSelected={stripCode} onChange={setStripCode}>
+                {t('export.stripCode')}
+              </Switch>
+              <p className="text-caption text-ui-ink-2">{t('export.stripCodeHint')}</p>
+            </div>
+          ) : null}
           <div role="group" aria-label={t('export.extras')} className="flex flex-col gap-2">
             <p className="text-label font-semibold text-ui-ink">{t('export.extras')}</p>
             <div className="flex flex-wrap gap-2">

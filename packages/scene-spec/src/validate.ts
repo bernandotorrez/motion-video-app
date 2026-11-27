@@ -1,3 +1,4 @@
+import { lintCodeElements } from './codeLint';
 import { contrastRatio, bestTextColor, hexToRgb } from './contrast';
 import { canvasUnits, estimateTextBox, exceeds, safeRect, stripMarkup } from './geometry';
 import { makeIssue, issuesFromZod, type Issue } from './issues';
@@ -289,7 +290,7 @@ export function validateDocument(input: unknown, ctx: ValidationContext = {}): V
   const parsed = ProjectDocument.safeParse(input);
   if (!parsed.success) return { ok: false, errors: issuesFromZod(parsed.error, input), warnings: [] };
   const doc = parsed.data;
-  const errors = validateSemantics(doc, ctx);
+  const errors = [...validateSemantics(doc, ctx), ...lintCodeElements(doc)];
   const warnings = [...lintDocument(doc, ctx), ...lintSceneQuality(doc, ctx.themeHasLook === undefined ? {} : { themeHasLook: ctx.themeHasLook })];
   return errors.length > 0 ? { ok: false, errors, warnings } : { ok: true, doc, warnings };
 }

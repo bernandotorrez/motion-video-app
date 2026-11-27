@@ -40,6 +40,8 @@ export interface CompositionProps {
   voiceLevel?: StageOptions['voiceLevel'];
   reportWarning?: StageOptions['reportWarning'];
   readiness?: ReadinessRegistry;
+  /** Runtime elemen `code` (CodeHost di aplikasi). */
+  codeRunner?: StageOptions['codeRunner'];
   /** Gambar bingkai area aman teks (bantu penyusunan layout). */
   showSafeArea?: boolean;
 }
@@ -181,7 +183,7 @@ function Inner({ props }: { props: CompositionProps }) {
  * sama persis oleh preview dan render ekspor.
  */
 export function Composition(props: CompositionProps) {
-  const { doc, theme, mode, outputWidth, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, reportWarning, readiness } = props;
+  const { doc, theme, mode, outputWidth, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, reportWarning, readiness, codeRunner } = props;
   const { width, height, fps, seed } = doc.settings;
   const captionCues = useMemo(
     () => (doc.captions?.enabled && doc.audio ? buildTimelineCaptions(doc.audio, doc.captions, doc.scenes) : []),
@@ -202,8 +204,9 @@ export function Composition(props: CompositionProps) {
       captionCues,
       globalFrame: props.frame,
       ...(reportWarning ? { reportWarning } : {}),
+      ...(codeRunner ? { codeRunner } : {}),
     });
-  }, [outputWidth, width, height, fps, seed, mode, theme, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, captionCues, props.frame, reportWarning]);
+  }, [outputWidth, width, height, fps, seed, mode, theme, assetUrl, resolveIcon, sanitizeSvg, svgSource, lutSource, lookQuality, voiceLevel, captionCues, props.frame, reportWarning, codeRunner]);
 
   return (
     <StageProvider value={stage}>

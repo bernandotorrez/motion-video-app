@@ -7,6 +7,8 @@ import { logger } from '../logging/logger';
 import { appWindows, dialogParent } from '../windows/appWindows';
 import { createRenderWindow } from '../windows/renderWindow';
 import { resolveFfmpeg } from './ffmpeg';
+import { currentEntitlements } from '../license/entitlements';
+import { codeGate } from '../projects/projects.ipc';
 import { createRenderService, type RenderService } from './renderService';
 
 let service: RenderService | undefined;
@@ -17,6 +19,8 @@ export function registerRenderHandlers(): RenderService {
     settings: () => settings().get(),
     ffmpeg: () => resolveFfmpeg({ env: process.env, packaged: app.isPackaged, resourcesPath: process.resourcesPath, platform: process.platform }),
     createWindow: (size) => createRenderWindow(size),
+    entitlements: () => currentEntitlements({ packaged: app.isPackaged, env: process.env }),
+    codeRunnable: (projectId) => codeGate().runnable(projectId),
     emit: {
       progress: (jobId, stage, pct, message) => broadcastEvent('job:progress', { jobId, stage, pct, ...(message !== undefined ? { message } : {}) }),
       delta: (jobId, kind, payload) => broadcastEvent('job:delta', { jobId, kind, payload }),

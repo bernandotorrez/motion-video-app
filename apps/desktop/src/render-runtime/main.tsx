@@ -4,6 +4,8 @@ import { resolveThemeLut, resolveThemeSvg, toRenderTheme } from '@gerak/themes';
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { CodeHost } from '../sandbox-host/CodeHost';
+import { createCodeHost, docHasCode } from '../sandbox-host/useCodeHost';
 
 /**
  * Halaman yang dimuat jendela offscreen saat ekspor/thumbnail (T-087). Ukuran jendela = ukuran keluaran persis, jadi
@@ -16,6 +18,10 @@ interface RuntimeState {
 }
 
 const registry = new ReadinessRegistry();
+/** Dibuat sekali saat dokumen pertama yang berisi elemen code dimuat (render selalu menunggu hasil sandbox). */
+let codeHost: CodeHost | undefined;
+/** Galat elemen code pada frame yang sedang dirender: ekspor berhenti dengan pesan, bukan frame kosong diam-diam. */
+let codeFailure: string | undefined;
 let state: RuntimeState = { doc: undefined, frame: 0 };
 const listeners = new Set<() => void>();
 const set = (next: RuntimeState) => {
@@ -53,6 +59,7 @@ function App() {
         lutSource={resolveThemeLut}
         assetUrl={assetUrl}
         readiness={registry}
+        {...(codeHost ? { codeRunner: codeHost } : {})}
       />
     </div>
   );
@@ -66,12 +73,17 @@ flushSync(() => reactRoot.render(<App />));
 window.gerakRender?.register({
   async load(raw) {
     const parsed = ProjectDocument.parse(raw);
+    if (!codeHost && docHasCode(parsed)) codeHost = createCodeHost('render', (elementId, r) => (codeFailure = `${elementId} (${r.phase}): ${r.message}`));
     flushSync(() => set({ doc: parsed, frame: 0 }));
     await settle();
   },
   async seek(frame) {
     if (!Number.isFinite(frame)) throw new RangeError('Frame harus bilangan');
-    flushSync(() => set({ doc: state.doc, frame: Math.max(0, frame) }));
+    const next = Math.max(0, frame);
+    // Frame yang sama dengan yang sudah digambar (mis. frame 0 sesudah load) tidak digambar ulang, jadi galatnya dipertahankan.
+    if (next !== state.frame) codeFailure = undefined;
+    flushSync(() => set({ doc: state.doc, frame: next }));
     await settle();
+    if (codeFailure) throw new Error(`CODE_SCENE_TIMEOUT: ${codeFailure}`);
   },
 });

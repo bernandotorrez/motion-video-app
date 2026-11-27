@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Versi skema dokumen. Naikkan SETIAP kali skema berubah, lengkap dengan migrasi + fixture (docs/03 aturan emas). */
-export const SPEC_VERSION = 1 as const;
+export const SPEC_VERSION = 3 as const;
 
 export const MAX_DURATION_SEC = 600;
 export const MAX_FPS = 60;

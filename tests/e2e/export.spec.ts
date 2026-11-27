@@ -15,7 +15,7 @@ const haveFfmpeg = (() => {
 })();
 test.skip(!haveFfmpeg, 'ffmpeg/ffprobe tidak ada di PATH');
 
-const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as { meta: { title: string }; scenes: Record<string, unknown>[] };
+const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as { meta: { title: string }; scenes: Record<string, unknown>[] };
 
 /** Tangkapan layar hanya bila diminta (inspeksi manual): `GERAK_E2E_SHOTS=<folder>`. */
 const shot = async (page: Page, name: string) => {

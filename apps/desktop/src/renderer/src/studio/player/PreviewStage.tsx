@@ -2,6 +2,7 @@ import { Composition, type CompositionProps, resolveFrame } from '@gerak/engine'
 import { resolveThemeLut, resolveThemeSvg, toRenderTheme } from '@gerak/themes';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { docHasCode, useCodeHost } from '../../../../sandbox-host/useCodeHost';
 import type { PlayerController } from './PlayerController';
 import { usePlayer } from './usePlayer';
 
@@ -11,17 +12,20 @@ export interface PreviewStageProps extends Omit<CompositionProps, 'frame' | 'mod
   controller: PlayerController;
   /** Lebar awal (px) sebelum pengukuran, juga dipakai saat render di server/test. */
   initialWidth?: number;
+  /** false = elemen code tidak dijalankan (belum disetujui/dimatikan): tampil sebagai kotak kosong. */
+  codeEnabled?: boolean;
 }
 
 /**
  * Menampilkan frame pemutar. Komposisi digambar pada resolusi `lebar × kualitas` lalu diperbesar dengan CSS,
  * sehingga penurunan kualitas adaptif mengurangi beban render tanpa mengubah ukuran tampilan.
  */
-export function PreviewStage({ controller, initialWidth = 640, doc, ...rest }: PreviewStageProps) {
+export function PreviewStage({ controller, initialWidth = 640, doc, codeEnabled = true, ...rest }: PreviewStageProps) {
   const { t } = useTranslation();
   const { frame, quality } = usePlayer(controller);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(initialWidth);
+  const codeHost = useCodeHost('preview', codeEnabled && rest.codeRunner === undefined && docHasCode(doc));
 
   useEffect(() => {
     const node = host.current;
@@ -73,6 +77,7 @@ export function PreviewStage({ controller, initialWidth = 640, doc, ...rest }: P
           theme={rest.theme ?? toRenderTheme(doc.settings.themeId)}
           svgSource={rest.svgSource ?? resolveThemeSvg}
           lutSource={rest.lutSource ?? resolveThemeLut}
+          {...(rest.codeRunner ?? codeHost ? { codeRunner: rest.codeRunner ?? codeHost } : {})}
         />
       </div>
     </div>

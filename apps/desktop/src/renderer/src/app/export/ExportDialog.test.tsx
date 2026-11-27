@@ -179,4 +179,48 @@ describe('ExportDialog', () => {
     await screen.findByText(/1080 × 1920/);
     expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations();
   });
+
+  describe('elemen kode animasi (Pro)', () => {
+    const withCode = () => {
+      const d = makeDoc();
+      d.scenes[0]!.elements.push({ id: 'kode', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', transform: { x: 0, y: 0, width: 10, height: 10 } } as never);
+      return d;
+    };
+
+    it('proyek tanpa elemen kode: sakelar "tanpa elemen kode" tidak ada', async () => {
+      setup();
+      await screen.findByText(/1080 × 1920/);
+      expect(screen.queryByRole('switch', { name: /tanpa elemen kode/i })).toBeNull();
+    });
+
+    it('proyek berisi elemen kode: sakelar tersedia; bila dinyalakan render:start membawa stripCode, dan antrean mengingatnya', async () => {
+      const user = userEvent.setup();
+      const t = setup({ doc: withCode() });
+      await screen.findByText(/1080 × 1920/);
+      await user.click(screen.getByRole('switch', { name: /tanpa elemen kode/i }));
+      await user.click(screen.getByRole('button', { name: 'Mulai ekspor' }));
+      await waitFor(() => expect(t.calls['start']).toHaveLength(1));
+      expect(t.calls['start']![0]).toEqual({ projectId: 'p1', preset: 'standard', stripCode: true });
+      expect(renderQueue.getSnapshot()[0]).toMatchObject({ stripCode: true });
+    });
+
+    it('tanpa menyalakan sakelar, stripCode tidak dikirim (main yang memutuskan Pro/persetujuan)', async () => {
+      const user = userEvent.setup();
+      const t = setup({ doc: withCode() });
+      await screen.findByText(/1080 × 1920/);
+      await user.click(screen.getByRole('button', { name: 'Mulai ekspor' }));
+      await waitFor(() => expect(t.calls['start']).toHaveLength(1));
+      expect(t.calls['start']![0]).toEqual({ projectId: 'p1', preset: 'standard' });
+    });
+
+    it('ditolak Pro/persetujuan (PRO_REQUIRED): pesan tampil dan sakelar sudah ada untuk memilih jalan kedua', async () => {
+      const user = userEvent.setup();
+      setup({ doc: withCode(), handlers: { 'render:start': () => { throw ipcError('PRO_REQUIRED', 'error.render.codeScenePro'); } } });
+      await screen.findByText(/1080 × 1920/);
+      await user.click(screen.getByRole('button', { name: 'Mulai ekspor' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Tingkatkan ke Pro');
+      expect(screen.getByRole('switch', { name: /tanpa elemen kode/i })).toBeInTheDocument();
+    });
+  });
 });
+

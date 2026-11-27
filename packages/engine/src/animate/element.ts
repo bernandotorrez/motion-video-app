@@ -24,6 +24,7 @@ const DEFAULT_ENTER_EASING: EasingName = 'easeOutCubic';
 const DEFAULT_EXIT_EASING: EasingName = 'easeInCubic';
 const DEFAULT_EMPHASIS_EASING: EasingName = 'easeInOutCubic';
 const DEFAULT_KEYFRAME_EASING: EasingName = 'easeInOutCubic';
+const HOLDS_AFTER_WINDOW: ReadonlySet<string> = new Set(['drift']);
 
 function baseState(el: SceneElementData): ElementVisualState {
   const t = el.transform;
@@ -44,6 +45,7 @@ function baseState(el: SceneElementData): ElementVisualState {
     highlight: undefined,
     glitch: 0,
     countUp: undefined,
+    dashTravel: undefined,
     color: undefined,
     fill: undefined,
     value: undefined,
@@ -158,8 +160,10 @@ export function elementState(el: SceneElementData, ctx: ElementContext): Element
   // Penekanan (default mulai setelah animasi masuk selesai)
   for (const emphasis of el.emphasis ?? []) {
     const windowStart = start + (emphasis.at ?? (enter ? enter.duration * enterScale : 0));
-    if (ctx.frame < windowStart || ctx.frame > windowStart + emphasis.duration) continue;
-    const raw = (ctx.frame - windowStart) / emphasis.duration;
+    if (ctx.frame < windowStart) continue;
+    // Preset yang berpindah tempat (drift) menahan posisi akhirnya; lainnya kembali ke dasar setelah jendela.
+    if (ctx.frame > windowStart + emphasis.duration && !HOLDS_AFTER_WINDOW.has(emphasis.preset)) continue;
+    const raw = Math.min(1, (ctx.frame - windowStart) / emphasis.duration);
     runPreset(EMPHASIS_PRESETS, emphasis, s, env(raw, getEasing(emphasis.easing ?? DEFAULT_EMPHASIS_EASING)(raw), emphasis.duration));
   }
 

@@ -1,3 +1,4 @@
+import { readCodeTrust, writeCodeTrust } from './codeTrust';
 import { constants } from 'node:fs';
 import { cp, mkdir, open, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -313,6 +314,8 @@ export function createProjectService(options: ProjectServiceOptions): ProjectSer
         for (const sub of ['assets', 'audio', 'thumbs']) {
           if (await exists(join(source.path, sub))) await cp(join(source.path, sub), join(folder, sub), { recursive: true });
         }
+        // Persetujuan menjalankan kode ikut salinan: duplikat proyek impor yang belum disetujui tidak boleh menjadi tepercaya.
+        if (!(await readCodeTrust(source.path))) await writeCodeTrust(folder, false);
         await writeJsonAtomic(join(folder, PROJECT_FILE), copy);
       } catch (e) {
         await rm(folder, { recursive: true, force: true });

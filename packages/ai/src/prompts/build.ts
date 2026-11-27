@@ -14,6 +14,7 @@ import regenUser from './regen.user.md?raw';
 import planUser from './plan.user.md?raw';
 import repairSystem from './repair.system.md?raw';
 import repairUser from './repair.user.md?raw';
+import codeSystem from './code.system.md?raw';
 import sceneSystem from './scene.system.md?raw';
 import sceneUser from './scene.user.md?raw';
 import segmentSystem from './segment.system.md?raw';
@@ -65,9 +66,11 @@ function themeVars(theme: PromptTheme): PromptVars {
   };
 }
 
-function catalogVars(): PromptVars {
+/** Katalog elemen; varian `code` (Pro) hanya disebut bila diizinkan, supaya model tidak mencoba memakainya. */
+function catalogVars(allowCode = false): PromptVars {
   const c = elementCatalog();
-  return { elementTypesDoc: c.types, elementCommonDoc: c.common, elementCatalogDoc: c.elements, presetCatalogDoc: presetCatalogDoc() };
+  const elements = allowCode ? c.elements : c.elements.split('\n').filter((line) => !line.startsWith('code:')).join('\n');
+  return { elementTypesDoc: c.types, elementCommonDoc: c.common, elementCatalogDoc: elements, presetCatalogDoc: presetCatalogDoc() };
 }
 
 // ---------- PLAN ----------
@@ -219,6 +222,8 @@ export interface ScenePromptInput {
   iconCandidates: readonly string[];
   libraryCandidates: readonly string[];
   userAssets: readonly string[];
+  /** Tawarkan elemen `code` (Pro; diputuskan main). */
+  allowCode?: boolean;
 }
 
 /**
@@ -226,10 +231,10 @@ export interface ScenePromptInput {
  * cacheable agar adegan paralel berbagi cache. Isi per-adegan hanya di pesan user. Tidak ada cap waktu/UUID di sini
  * (pembatal cache diam-diam).
  */
-export function buildSceneSystemBlock(canvas: PromptCanvas, theme: PromptTheme): string {
+export function buildSceneSystemBlock(canvas: PromptCanvas, theme: PromptTheme, allowCode = false): string {
   const units = canvasUnits(canvas);
   const safe = safeRect(canvas);
-  return renderTemplate(sceneSystem, {
+  const base = renderTemplate(sceneSystem, {
     width: canvas.width,
     height: canvas.height,
     fps: canvas.fps,
@@ -239,11 +244,13 @@ export function buildSceneSystemBlock(canvas: PromptCanvas, theme: PromptTheme):
     safeTop: round(safe.top),
     safeBottom: round(safe.bottom),
     theme: themeVars(theme),
-    ...catalogVars(),
+    ...catalogVars(allowCode),
     exitWindow: theme.motion.exitFrames,
     minHeadline: 64,
     minBody: 36,
   });
+  // Elemen code (Pro) hanya ditawarkan bila main mengizinkan (lisensi + pengaturan); kalau tidak, tak sepatah kata pun.
+  return allowCode ? `${base}\n\n${codeSystem.trim()}` : base;
 }
 
 export function buildScenePrompt(input: ScenePromptInput): BuiltPrompt {
@@ -273,7 +280,7 @@ export function buildScenePrompt(input: ScenePromptInput): BuiltPrompt {
     userAssets: some(input.userAssets),
   });
   return {
-    system: [{ text: buildSceneSystemBlock(input.canvas, input.theme), cacheable: true }],
+    system: [{ text: buildSceneSystemBlock(input.canvas, input.theme, input.allowCode === true), cacheable: true }],
     messages: [{ role: 'user', content: user }],
   };
 }
@@ -372,14 +379,17 @@ export interface EditPromptInput {
   projectOutline: string;
   /** Mis. `scene s2, element title` atau `none`. */
   selection?: string;
+  /** Tawarkan elemen `code` (Pro; diputuskan main). */
+  allowCode?: boolean;
 }
 
 export function buildEditPrompt(input: EditPromptInput): BuiltPrompt {
-  const system = renderTemplate(editSystem, {
+  const editBase = renderTemplate(editSystem, {
     uiLanguageName: languageName(input.uiLanguage),
     theme: themeVars(input.theme),
-    ...catalogVars(),
+    ...catalogVars(input.allowCode === true),
   });
+  const system = input.allowCode ? `${editBase}\n\n${codeSystem.trim()}` : editBase;
   const user = renderTemplate(editUser, {
     selection: input.selection ?? 'none',
     projectOutline: input.projectOutline,

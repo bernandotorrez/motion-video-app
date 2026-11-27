@@ -118,6 +118,14 @@ describe('RenderQueuePanel', () => {
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
   });
 
+  it('Coba lagi mempertahankan pilihan "tanpa elemen kode"', async () => {
+    const user = userEvent.setup();
+    const { jobId, calls } = setup({ stripCode: true });
+    act(() => emitEvent('job:error', { jobId, error: { code: 'RENDER_FAILED', userMessage: 'error.render.failed', retryable: true } }));
+    await user.click(await screen.findByRole('button', { name: 'Coba lagi' }));
+    await waitFor(() => expect(calls).toEqual([{ channel: 'start', input: { projectId: 'p1', preset: 'standard', resume: true, stripCode: true } }]));
+  });
+
   it('dibatalkan pengguna: pesan netral (bukan galat) dan tombol "Ekspor lagi"', async () => {
     const { jobId } = setup();
     act(() => emitEvent('job:error', { jobId, error: { code: 'CANCELLED', userMessage: 'error.render.cancelled', retryable: false } }));

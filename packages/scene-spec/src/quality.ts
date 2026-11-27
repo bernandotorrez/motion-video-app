@@ -1,5 +1,6 @@
 import type { ProjectDocumentData } from './document';
 import type { SceneElementData } from './elements';
+import type { SceneData } from './scene';
 import { estimateTextBox, stripMarkup } from './geometry';
 import { makeIssue, type Issue } from './issues';
 
@@ -14,12 +15,92 @@ export const OVERLAP_MAX = 0.3;
 /** Ilustrasi dengan depth ≥ ini dianggap latar/pemandangan (langit, gunung jauh), bukan titik fokus: teks boleh di atasnya. */
 export const BACKDROP_DEPTH = 0.6;
 
+const DEFAULT_DEPTH = 0.3;
+
+/** Jeda terpanjang tanpa momen baru (detik) sebelum adegan terasa membeku. */
+export const MAX_IDLE_SEC = 2;
+/** Adegan lebih pendek dari ini tidak diperiksa ritmenya. */
+export const BEATS_MIN_SCENE_SEC = 2.5;
+/** Elemen dengan depth ≥ ini = latar paling jauh; kemunculannya bukan "momen" bagi penonton. */
+export const FAR_BACKDROP_DEPTH = 0.9;
+/** Penekanan yang memberi gerak berkelanjutan bila jendelanya menutupi sebagian besar umur elemen. */
+export const CONTINUOUS_EMPHASIS: ReadonlySet<string> = new Set(['float', 'sway', 'drift', 'dash-travel', 'spin']);
+/** Porsi umur elemen yang harus bergerak agar dianggap "hidup". */
+export const CONTINUOUS_SHARE = 0.5;
+
+export interface MotionBeats {
+  /** Frame (relatif adegan) saat sesuatu yang baru terjadi: masuk, penekanan, keluar, keyframe. Terurut, unik. */
+  beats: number[];
+  /** Jeda terpanjang antar-momen (termasuk awal dan akhir adegan), dalam frame. */
+  longestGap: number;
+  gapStart: number;
+}
+
+/** Momen-momen gerak sebuah adegan (docs/10 §8 ritme). Murni, dipakai lint dan auto-fix. */
+export function motionBeats(scene: Pick<SceneData, 'elements' | 'durationInFrames'>): MotionBeats {
+  const dur = scene.durationInFrames;
+  const set = new Set<number>();
+  for (const el of scene.elements) {
+    if ((el.depth ?? DEFAULT_DEPTH) >= FAR_BACKDROP_DEPTH || el.type === 'particles') continue;
+    set.add(el.from);
+    const enterDur = el.enter && el.enter.preset !== 'none' ? el.enter.duration : 0;
+    for (const em of el.emphasis ?? []) set.add(el.from + (em.at ?? enterDur));
+    const end = el.duration !== undefined ? el.from + el.duration : dur;
+    if (el.exit && el.exit.preset !== 'none') set.add(el.exit.at !== undefined ? el.from + el.exit.at : end - el.exit.duration);
+    if (el.duration !== undefined) set.add(end);
+    for (const frames of Object.values(el.keyframes ?? {})) for (const k of frames ?? []) set.add(k.frame);
+  }
+  const beats = [...set].filter((f) => f >= 0 && f < dur).sort((a, b) => a - b);
+  const points = [0, ...beats, dur];
+  let longestGap = 0;
+  let gapStart = 0;
+  for (let i = 1; i < points.length; i++) {
+    const gap = points[i]! - points[i - 1]!;
+    if (gap > longestGap) {
+      longestGap = gap;
+      gapStart = points[i - 1]!;
+    }
+  }
+  return { beats, longestGap, gapStart };
+}
+
+/** Elemen punya gerak berkelanjutan (bukan hanya animasi masuk)? */
+export function hasContinuousMotion(el: SceneElementData, sceneDuration: number): boolean {
+  const life = Math.max(1, el.duration ?? sceneDuration - el.from);
+  if (el.type === 'illustration' && (el.partMotion?.length ?? 0) > 0) return true;
+  for (const frames of Object.values(el.keyframes ?? {})) {
+    if (frames && frames.length >= 2 && frames[frames.length - 1]!.frame - frames[0]!.frame >= life * CONTINUOUS_SHARE) return true;
+  }
+  return (el.emphasis ?? []).some((em) => CONTINUOUS_EMPHASIS.has(em.preset) && em.duration >= life * CONTINUOUS_SHARE);
+}
+
+/** Tipe yang wajib "hidup" bila berada di depan (ilustrasi utama dan garis/gelombang). */
+export const LIVING_TYPES: ReadonlySet<SceneElementData['type']> = new Set(['illustration', 'svg', 'route']);
+
+/** Ilustrasi/garis di lapisan depan wajib bergerak terus; rute putus-putus/titik sudah berpola dan biasanya membawa traveler. */
+export function needsContinuousMotion(el: SceneElementData): boolean {
+  if (!LIVING_TYPES.has(el.type) || (el.depth ?? DEFAULT_DEPTH) >= BACKDROP_DEPTH) return false;
+  return !(el.type === 'route' && el.style !== 'solid');
+}
+
+/**
+ * Skor gerak 1..5 dari JSON adegan (deterministik; model CRITIC hanya melihat 3 frame diam sehingga tidak bisa menilai
+ * gerak). −1 per detik penuh membeku di atas batas, −1 per ilustrasi/garis depan yang diam (maks. −2).
+ */
+export function motionScore(scene: SceneData, fps: number): number {
+  if (STATIC_RECIPES.has(scene.recipe)) return 5;
+  const dur = scene.durationInFrames;
+  const gap = dur >= BEATS_MIN_SCENE_SEC * fps ? motionBeats(scene).longestGap : 0;
+  const idle = Math.max(0, Math.floor((gap - MAX_IDLE_SEC * fps) / fps));
+  const still = Math.min(2, scene.elements.filter((e) => needsContinuousMotion(e) && !hasContinuousMotion(e, dur)).length);
+  return Math.min(5, Math.max(1, 5 - idle - still));
+}
+
 export interface QualityOptions {
   /** Tema punya look bawaan? `false` + adegan tanpa `look` = peringatan; undefined = tidak diperiksa. */
   themeHasLook?: boolean;
 }
 
-const DEFAULT_DEPTH = 0.3;
 const HERO = new Set<SceneElementData['type']>(['illustration', 'model3d', 'character']);
 
 type Box = { l: number; t: number; r: number; b: number };
@@ -99,6 +180,27 @@ export function lintSceneQuality(doc: ProjectDocumentData, options: QualityOptio
       if (!headline.treatment) warn('quality-headline', `${base}/elements/${i}/treatment`, `Judul "${stripMarkup(headline.text).slice(0, 30)}" tidak memakai treatment tema (mis. clean-bold, gold-metal).`);
       if (!/==[^=]+==/.test(headline.text)) warn('quality-headline', `${base}/elements/${i}/text`, 'Judul belum menandai kata kunci dengan ==kata== untuk ditonjolkan.');
     }
+
+    // 10. Ritme: tidak ada jeda > 2 detik tanpa momen baru (docs/10 §8)
+    const fps = doc.settings.fps;
+    if (!statik && scene.durationInFrames >= BEATS_MIN_SCENE_SEC * fps) {
+      const { longestGap, gapStart } = motionBeats(scene);
+      if (longestGap > MAX_IDLE_SEC * fps) {
+        warn(
+          'quality-beats',
+          `${base}/elements`,
+          `Adegan membeku ${(longestGap / fps).toFixed(1)} dtk (frame ${gapStart}–${gapStart + longestGap}) tanpa momen baru. Sebar masuk/penekanan/keyframe ke 3–4 momen sepanjang adegan (maks. ${MAX_IDLE_SEC} dtk tanpa kejadian).`,
+        );
+      }
+    }
+
+    // 11. Ilustrasi utama & garis di depan terus bergerak, bukan hanya animasi masuk
+    top.forEach((e, i) => {
+      if (statik || !needsContinuousMotion(e)) return;
+      if (!hasContinuousMotion(e, scene.durationInFrames)) {
+        warn('quality-hero-motion', `${base}/elements/${i}`, `"${e.name}" diam setelah masuk. Beri gerak berkelanjutan: emphasis float/sway/dash-travel sepanjang adegan, partMotion, atau keyframe.`);
+      }
+    });
 
     // 9. Teks tidak menutupi ilustrasi utama (latar jauh dikecualikan)
     for (const t of texts) {

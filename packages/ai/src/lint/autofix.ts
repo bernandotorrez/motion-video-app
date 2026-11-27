@@ -1,5 +1,6 @@
 import {
   applyIdPatch,
+  choreographScene,
   estimateTextBox,
   lintDocument,
   safeRect,
@@ -22,7 +23,10 @@ export type AutoFixRule =
   | 'preset-duration'
   | 'flash-rate'
   | 'element-timing'
-  | 'keyframe-range';
+  | 'keyframe-range'
+  | 'spread-beats'
+  | 'accent-beat'
+  | 'continuous-motion';
 
 export interface AppliedFix {
   rule: AutoFixRule;
@@ -35,6 +39,8 @@ export interface AppliedFix {
 export interface AutoFixOptions extends ValidationContext {
   /** Jeda stagger tema (frame) untuk elemen yang semua masuk di frame 0. Default 4. */
   stagger?: number;
+  /** Jalankan koreografi (sebar momen + gerak berkelanjutan). Default true; false hanya untuk menguji aturan lain terpisah. */
+  choreograph?: boolean;
 }
 
 export interface AutoFixResult {
@@ -141,6 +147,13 @@ export function autoFixDocument(input: ProjectDocumentData, options: AutoFixOpti
   const fixes: AppliedFix[] = [];
   const stagger = options.stagger ?? 4;
   for (const scene of doc.scenes) fixScene(scene, doc, stagger, fixes);
+  // Koreografi setelah perbaikan struktural (stagger/late-entrance) agar momen dihitung dari `from` final.
+  const CHOREO_RULE = { spread: 'spread-beats', accent: 'accent-beat', continuous: 'continuous-motion' } as const;
+  if (options.choreograph !== false) doc.scenes = doc.scenes.map((scene) => {
+    const { scene: next, changes } = choreographScene(scene, doc.settings.fps);
+    for (const c of changes) fixes.push({ rule: CHOREO_RULE[c.kind], sceneId: scene.id, elementId: c.elementId, detail: c.detail });
+    return next;
+  });
 
   // Perbaikan yang diusulkan linter. Satu operasi per path agar patch tidak bertabrakan.
   const ctx: ValidationContext = { ...(options.icons ? { icons: options.icons } : {}), ...(options.libraryIds ? { libraryIds: options.libraryIds } : {}), ...(options.resolveColor ? { resolveColor: options.resolveColor } : {}) };

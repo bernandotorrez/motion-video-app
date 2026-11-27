@@ -188,6 +188,35 @@ export const SvgElement = z
   })
   .refine(exactlyOne(['markup', 'assetId']), exactlyOneMsg(['markup', 'assetId']));
 
+/** Batas elemen `code` (docs/superpowers/specs/2026-11-26-custom-code-scene-design.md §5.1). */
+export const CODE_SOURCE_MAX = 8000;
+export const CODE_PROPS_MAX = 24;
+export const CODE_MARKUP_MAX_BYTES = 2 * 1024 * 1024;
+export const CODE_CANVAS_MAX_PX = 4096;
+export const CodeElement = z
+  .strictObject({
+    ...base,
+    type: z.literal('code'),
+    /** svg: `draw()` mengembalikan markup; canvas: `draw()` menggambar ke `api.ctx`. */
+    mode: z.enum(['svg', 'canvas']),
+    /** BADAN fungsi `(api) => …`, dievaluasi ulang tiap frame di sandbox (tanpa state antar-frame). */
+    source: z.string().min(1).max(CODE_SOURCE_MAX),
+    /** Parameter yang bisa diedit di inspector; warna boleh token tema (`$accent`). Array bertipe (bukan record) demi structured output. */
+    props: z
+      .array(z.strictObject({ name: z.string().regex(/^[a-z][a-zA-Z0-9]{0,31}$/, 'Nama props: huruf kecil di depan, huruf/angka, maks 32'), value: z.union([z.number(), z.string().max(200), z.boolean()]) }))
+      .max(CODE_PROPS_MAX)
+      .optional(),
+  })
+  .refine((el) => (el.transform.width ?? 0) > 0 && (el.transform.height ?? 0) > 0, { message: 'Elemen code wajib punya transform.width dan transform.height > 0', path: ['transform'] });
+export type CodeElementData = z.infer<typeof CodeElement>;
+
+/** Props sebagai objek untuk sandbox; token warna (`$x`) di-resolve ke hex. */
+export function codePropsRecord(el: Pick<CodeElementData, 'props'>, resolveColor: (c: string) => string): Record<string, number | string | boolean> {
+  const out: Record<string, number | string | boolean> = {};
+  for (const p of el.props ?? []) out[p.name] = typeof p.value === 'string' && p.value.startsWith('$') ? resolveColor(p.value) : p.value;
+  return out;
+}
+
 export const ICON_WEIGHTS = ['thin', 'light', 'regular', 'bold', 'fill', 'duotone'] as const;
 export const IconElement = z.strictObject({
   ...base,
@@ -292,7 +321,8 @@ type FlatElement =
   | z.infer<typeof Model3DElement>
   | z.infer<typeof ParticlesElement>
   | z.infer<typeof CharacterElement>
-  | z.infer<typeof CaptionElement>;
+  | z.infer<typeof CaptionElement>
+  | CodeElementData;
 
 export type GroupElementData = z.infer<typeof GroupShape> & { children: SceneElementData[] };
 /** Satu elemen adegan (union terdiskriminasi pada `type`). Diberi nama khusus agar tidak bentrok dengan `Element` DOM. */
@@ -319,6 +349,7 @@ export const SceneElement: z.ZodType<SceneElementData> = z.discriminatedUnion('t
   ParticlesElement,
   CharacterElement,
   CaptionElement,
+  CodeElement,
   GroupElement,
 ]);
 
@@ -333,7 +364,7 @@ const LLMGroup = GroupShape.extend({
       z.discriminatedUnion('type', [
         TextElement, IllustrationElement, FaceElement, OrnamentElement, RouteElement, ShapeElement, ImageElement,
         SvgElement, IconElement, LottieElement, ChartElement, Model3DElement, ParticlesElement, CharacterElement,
-        CaptionElement,
+        CaptionElement, CodeElement,
       ]),
     )
     .max(40),
@@ -341,12 +372,12 @@ const LLMGroup = GroupShape.extend({
 export const LLMSceneElement = z.discriminatedUnion('type', [
   TextElement, IllustrationElement, FaceElement, OrnamentElement, RouteElement, ShapeElement, ImageElement,
   SvgElement, IconElement, LottieElement, ChartElement, Model3DElement, ParticlesElement, CharacterElement,
-  CaptionElement, LLMGroup,
+  CaptionElement, CodeElement, LLMGroup,
 ]);
 
 export const ELEMENT_TYPES = [
   'text', 'illustration', 'face', 'ornament', 'route', 'shape', 'image', 'svg', 'icon', 'lottie',
-  'chart', 'group', 'model3d', 'particles', 'character', 'caption',
+  'chart', 'group', 'model3d', 'particles', 'character', 'caption', 'code',
 ] as const;
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 

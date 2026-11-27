@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { useSettings } from '../../lib/useSettings';
 import { invoke } from '../../lib/api';
+import { useCodeAccess } from './useCodeAccess';
 import { useJob } from '../../lib/useJob';
 import { SnapshotDialog } from './SnapshotDialog';
 import { SceneVariationsDialog } from './SceneVariationsDialog';
@@ -250,6 +251,7 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
   const { t } = useTranslation();
   const { controller, timeline, audioEngine } = usePlayerController(doc);
   const thumbnails = useSceneThumbnails(projectId, doc, controller);
+  const codeAccess = useCodeAccess(projectId);
   const [selectedSceneId, setSelectedSceneId] = useState<string | undefined>();
   const [selection, setSelection] = useState<ElementSelection | undefined>();
   const [mix, setMix] = useState<TrackMixState>({ voMuted: false, musicMuted: false, sfxMuted: false, solo: undefined });
@@ -336,6 +338,7 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             voiceLevel={audioEngine.voiceLevelAtGlobalFrame}
             assetUrl={assetUrl}
             generating={generating}
+            codeEnabled={codeAccess.enabled}
           />
         }
         inspector={
@@ -345,6 +348,7 @@ function StudioWorkspace({ session, doc, projectId, mode, layout, reducedMotion,
             selection={selection}
             onEdit={(label, recipe, gesture) => void session.apply(label, recipe, gesture ? { gesture } : undefined)}
             onEndGesture={() => session.endGesture()}
+            codeAccess={codeAccess}
           />
         }
         layers={

@@ -35,4 +35,10 @@ describe('isAllowedRenderRequest', () => {
     expect(isAllowedRenderRequest('https://localhost:5173/', 'http://localhost:5173')).toBe(false);
     expect(isAllowedRenderRequest('https://example.com/', 'http://localhost:5173')).toBe(false);
   });
+
+  it('runner sandbox elemen code diizinkan, host sandbox lain tidak', () => {
+    expect(isAllowedRenderRequest('gerak-sandbox://runner/index.html')).toBe(true);
+    expect(isAllowedRenderRequest('gerak-sandbox://runner/assets/runner-x.js')).toBe(true);
+    expect(isAllowedRenderRequest('gerak-sandbox://lain/x.js')).toBe(false);
+  });
 });

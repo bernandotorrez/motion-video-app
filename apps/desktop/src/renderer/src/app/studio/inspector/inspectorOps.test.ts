@@ -5,8 +5,7 @@ import { locate } from '../canvas/elementOps';
 import {
   MAX_AMBIENT_PER_SCENE, RANGES, addSceneAmbient, inRange, isEasing, removeSceneAmbient, setAnimation, setCaptionPosition, setCaptionsEnabled,
   setDurationLocked, setElementTiming, setProjectTitle, setSceneAmbientIntensity, setSceneBackgroundColor, setSceneLook, setSceneName, setSceneRecipe,
-  setSceneTransition, setShapeStyle, setStoryboardNarration, setTextStyle, setThemeId, setTransformValue,
-} from './inspectorOps';
+  setSceneTransition, setShapeStyle, setStoryboardNarration, setTextStyle, setThemeId, setTransformValue, setCodeProp, setCodeSource } from './inspectorOps';
 
 const base = { from: 0, transform: { x: 0, y: 0 } };
 function doc(): ProjectDocumentData {
@@ -221,3 +220,31 @@ describe('look, ambient, dan recipe (T-156)', () => {
     expect(valid(full)).toEqual([]);
   });
 });
+
+describe('elemen code', () => {
+  const docWithCode = () => {
+    const d = createEmptyProject({ title: 't', aspect: '16:9', themeId: 'flat-2d', id: 'p1', seed: 1 });
+    d.scenes = [{ id: 's1', storyboardId: 'sb1', name: 'A', recipe: 'object-spotlight', durationInFrames: 60, durationLocked: false, background: { kind: 'solid', color: '#000000' }, ambient: [],
+      elements: [{ id: 'kode', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', props: [{ name: 'amp', value: 3 }, { name: 'on', value: true }], transform: { x: 0, y: 0, width: 10, height: 10 } }] as never }];
+    return d;
+  };
+  const code = (d: ProjectDocumentData) => d.scenes[0]!.elements[0] as unknown as { props: { name: string; value: unknown }[]; source: string };
+
+  it('setCodeProp mengubah nilai props bertipe sama; tipe beda atau nama tak dikenal ditolak', () => {
+    const d = docWithCode();
+    expect(setCodeProp(d, 's1', 'kode', 'amp', 7)).toBe(true);
+    expect(code(d).props[0]!.value).toBe(7);
+    expect(setCodeProp(d, 's1', 'kode', 'amp', 'tujuh')).toBe(false);
+    expect(setCodeProp(d, 's1', 'kode', 'tidakada', 1)).toBe(false);
+    expect(setCodeProp(d, 's1', 'kode', 'on', false)).toBe(true);
+  });
+
+  it('setCodeSource hanya menerima kode yang lolos cek sintaks dan batas panjang', () => {
+    const d = docWithCode();
+    expect(setCodeSource(d, 's1', 'kode', 'return "<g/>";')).toBe(true);
+    expect(code(d).source).toBe('return "<g/>";');
+    expect(setCodeSource(d, 's1', 'kode', 'return <g')).toBe(false);
+    expect(setCodeSource(d, 's1', 'kode', 'x'.repeat(8001))).toBe(false);
+  });
+});
+

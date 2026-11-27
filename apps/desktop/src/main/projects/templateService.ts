@@ -1,4 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { docHasCodeElements } from '../render/stripCode';
+import { readCodeTrust, writeCodeTrust } from './codeTrust';
 import { dirname, join } from 'node:path';
 import { AppError, type PersonalTemplateData } from '@gerak/ipc-contract';
 import { migrate, newId, type ProjectDocumentData } from '@gerak/scene-spec';
@@ -28,6 +30,8 @@ export interface TemplateService {
 interface StoredTemplatePayload {
   name: string;
   doc: ProjectDocumentData;
+  /** false = dibuat dari proyek yang kodenya belum disetujui; proyek turunan juga belum disetujui. */
+  codeTrusted?: boolean;
 }
 
 async function collectSubdirEntries(baseDir: string, prefix: string): Promise<ZipEntry[]> {
@@ -94,7 +98,8 @@ export function createTemplateService(deps: TemplateServiceDeps): TemplateServic
           updatedAt: createdAt,
         },
       };
-      const payload: StoredTemplatePayload = { name: cleanName, doc: templateDoc };
+      const trusted = await readCodeTrust(await deps.projects.folderOf(projectId));
+      const payload: StoredTemplatePayload = { name: cleanName, doc: templateDoc, ...(trusted ? {} : { codeTrusted: false }) };
       deps.db
         .insert(templates)
         .values({
@@ -140,6 +145,7 @@ export function createTemplateService(deps: TemplateServiceDeps): TemplateServic
         },
       };
       await deps.projects.save(created.id, hydrated);
+      if (payload.codeTrusted === false) await writeCodeTrust(await deps.projects.folderOf(created.id), false);
       return hydrated;
     },
 
@@ -222,6 +228,8 @@ export function createTemplateService(deps: TemplateServiceDeps): TemplateServic
           },
         };
         await deps.projects.save(created.id, importedDoc);
+        // Kode dari berkas orang lain tidak dijalankan sebelum pengguna menyetujuinya (spec custom-code-scene §5.6).
+        if (docHasCodeElements(importedDoc)) await writeCodeTrust(destDir, false);
         return importedDoc;
       } catch (e) {
         await rm(destDir, { recursive: true, force: true }).catch(() => undefined);

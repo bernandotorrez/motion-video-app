@@ -121,7 +121,7 @@ async function startMockOpenAIServer(): Promise<MockState> {
 const chooseRadio = (ctx: LaunchedApp, group: string, name: string) =>
   ctx.page.getByRole('radiogroup', { name: group }).locator('label').filter({ hasText: new RegExp(name) }).click();
 
-const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as {
+const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as {
   meta: { title: string };
   scenes: Record<string, unknown>[];
 };

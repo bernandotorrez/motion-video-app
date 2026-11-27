@@ -78,6 +78,8 @@ const AI = z.strictObject({
   models: AIModels.default({}),
   maxParallel: z.number().int().min(1).max(8).default(3),
   criticMode: z.enum(CRITIC_MODES).default('fast'),
+  /** Elemen code (Pro): `off` = AI tidak menawarkannya dan elemen yang ada tidak dijalankan. */
+  codeScenes: z.enum(['auto', 'off']).default('auto'),
 });
 
 /**
@@ -123,7 +125,7 @@ export const Settings = z
     version: z.literal(SETTINGS_VERSION).default(SETTINGS_VERSION),
     locale: z.enum(LOCALES).default('id'),
     appearance: Appearance.default({ theme: 'system', reducedMotion: 'system', uiScale: 1 }),
-    ai: AI.default({ provider: 'anthropic', profiles: [], models: {}, maxParallel: 3, criticMode: 'fast' }),
+    ai: AI.default({ provider: 'anthropic', profiles: [], models: {}, maxParallel: 3, criticMode: 'fast', codeScenes: 'auto' }),
     tts: TTS.default({ provider: 'none', speed: 1 }),
     render: Render.default({ workers: 2, defaultPreset: 'standard', outputDir: '', hwAccel: true }),
     projectsDir: z.string().max(1000).default(''),
@@ -161,6 +163,7 @@ export const SettingsPatch = z.strictObject({
       models: AIModels.optional(),
       maxParallel: z.number().int().min(1).max(8).optional(),
       criticMode: z.enum(CRITIC_MODES).optional(),
+      codeScenes: z.enum(['auto', 'off']).optional(),
     })
     .optional(),
   tts: TTSPatch.optional(),

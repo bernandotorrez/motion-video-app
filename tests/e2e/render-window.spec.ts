@@ -9,7 +9,7 @@ import { launchApp, type LaunchedApp } from './helpers/launch';
  * uji (`GERAK_E2E_TEST_HOOKS=1`); frame diringkas di main (ukuran, hash, piksel non-hitam) agar bitmap 8 MB tak melintasi IPC.
  */
 let ctx: LaunchedApp;
-const doc = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as unknown;
+const doc = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as unknown;
 
 interface FrameSummary {
   width: number;

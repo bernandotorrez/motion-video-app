@@ -50,6 +50,9 @@ describe('buildCsp', () => {
     expect(csp).toContain("connect-src 'self' gerak-asset:");
     expect(csp).toContain("object-src 'none'");
     expect(csp).not.toMatch(/https?:\/\//);
+    // Satu-satunya bingkai yang boleh dimuat: runner sandbox elemen code; halaman aplikasi sendiri tetap tanpa eval.
+    expect(csp).toContain('frame-src gerak-sandbox:');
+    expect(csp).not.toContain('unsafe-eval');
   });
   it('dev: mengizinkan inline script dan websocket localhost untuk HMR', () => {
     const csp = buildCsp({ dev: true });

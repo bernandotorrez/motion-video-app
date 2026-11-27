@@ -50,6 +50,8 @@ export interface ChannelDef {
  * Nama channel juga harus ditambahkan ke `CHANNEL_NAMES` di `names.ts` (dijaga oleh tes).
  */
 export const channels = {
+  /** Hak fitur Pro (dicek di main, ADR-008); UI hanya mencerminkan, penegakan tetap di main. */
+  'app:entitlements': { input: z.void(), output: z.object({ pro: z.boolean() }) },
   'app:ping': {
     input: z.object({ message: z.string().min(1).max(200) }),
     output: z.object({ pong: z.string(), at: z.string(), appVersion: z.string() }),
@@ -88,6 +90,9 @@ export const channels = {
   'project:list': { input: z.object({ query: z.string().max(120).optional() }), output: z.array(ProjectSummary) },
   'project:create': { input: CreateProjectInput, output: ProjectDocument },
   'project:open': { input: z.object({ id: z.string() }), output: ProjectDocument },
+  /** Apakah elemen code proyek ini boleh dijalankan (proyek impor dari luar butuh persetujuan sekali). */
+  'project:codeTrust': { input: z.object({ id: z.string() }), output: z.object({ trusted: z.boolean() }) },
+  'project:trustCode': { input: z.object({ id: z.string() }), output: z.object({ trusted: z.literal(true) }) },
   'project:save': { input: z.object({ id: z.string(), doc: ProjectDocument }), output: z.object({ savedAt: z.string() }) },
   'project:rename': { input: z.object({ id: z.string(), title: z.string().trim().min(1).max(120) }), output: ProjectSummary },
   'project:duplicate': { input: z.object({ id: z.string() }), output: ProjectSummary },

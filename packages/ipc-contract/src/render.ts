@@ -17,6 +17,8 @@ export const RenderRequest = z.strictObject({
   outputToken: z.string().min(1).max(64).optional(),
   /** Lanjutkan ekspor sebelumnya (potongan yang selesai dilewati) bila dokumen dan preset masih sama. */
   resume: z.boolean().optional(),
+  /** Ekspor tanpa elemen code (pengguna Gratis memilih ini saat diminta Pro). */
+  stripCode: z.boolean().optional(),
 });
 
 export const ExportCaptionsRequest = z.strictObject({

@@ -38,6 +38,8 @@ export const PRESET_NAMES = [
   'word-by-word', 'char-cascade', 'draw-on', 'bounce', 'drop', 'elastic', 'zoom-through', 'glitch', 'none',
   // penekanan
   'pulse', 'wiggle', 'shake', 'float', 'spin', 'highlight-sweep', 'underline', 'count-up', 'heartbeat',
+  // gerak berkelanjutan (v2): goyang terus, geser pelan, pola garis berjalan
+  'sway', 'drift', 'dash-travel',
 ] as const;
 export const PresetName = z.enum(PRESET_NAMES);
 

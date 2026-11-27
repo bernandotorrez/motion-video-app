@@ -1,5 +1,6 @@
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
+import { docHasCodeElements, stripCodeElements } from './stripCode';
 import { AppError, type AppErrorData, type ExportFormat, type RenderEstimateData, type SettingsData } from '@gerak/ipc-contract';
 import { buildTimelineCaptions, exportCaptionsSrt, exportCaptionsVtt, newId, reframeDocumentForAspect, type ProjectDocumentData, type VideoAspect } from '@gerak/scene-spec';
 import { detectHardwareEncoder, ffmpegMissing, gifPaletteArgs, gifRenderArgs, pngSequenceArgs, runTool, spawnEncoder, webmTranscodeArgs, type FfmpegPaths } from './ffmpeg';
@@ -30,6 +31,10 @@ export interface RenderServiceDeps {
   newJobId?: () => string;
   now?: () => Date;
   log?: { warn(...a: unknown[]): void };
+  /** Hak fitur Pro (dicek di main, ADR-008). Bawaan: tidak Pro. */
+  entitlements?: () => { pro: boolean };
+  /** Boleh menjalankan elemen code proyek ini (disetujui + pengaturan tidak off). Bawaan: tidak (gagal-tertutup). */
+  codeRunnable?: (projectId: string) => Promise<boolean>;
 }
 
 export interface StartRequest {
@@ -41,6 +46,7 @@ export interface StartRequest {
   hardwareAccel?: boolean | undefined;
   outputToken?: string | undefined;
   resume?: boolean | undefined;
+  stripCode?: boolean | undefined;
 }
 
 export interface RenderService {
@@ -67,6 +73,8 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$
 /** Error ekspor → `AppErrorData`. Pesan proses (path, stderr ffmpeg) hanya masuk `detail` untuk log, bukan ke pengguna. */
 export function toRenderError(e: unknown): AppErrorData {
   if (e instanceof AppError) return e.toData();
+  // Render runtime melempar `CODE_SCENE_TIMEOUT: <elemen> (<fase>)` lewat executeJavaScript (pesan dibungkus Electron).
+  if (e instanceof Error && e.message.includes('CODE_SCENE_TIMEOUT')) return new AppError('CODE_SCENE_TIMEOUT', 'error.render.codeSceneFailed', true, e.message.slice(0, 300)).toData();
   return new AppError('RENDER_FAILED', 'error.render.failed', true, e instanceof Error ? e.message.slice(0, 300) : undefined).toData();
 }
 
@@ -133,8 +141,14 @@ export function createRenderService(deps: RenderServiceDeps): RenderService {
     if ([...jobs.values()].some((j) => j.projectId === req.projectId)) throw new AppError('VALIDATION', 'error.render.busy');
     const tools = deps.ffmpeg();
     if (!tools) throw ffmpegMissing();
-    const doc = await deps.projects.open(req.projectId);
-    if (doc.scenes.length === 0) throw new AppError('RENDER_FAILED', 'error.render.empty');
+    const opened = await deps.projects.open(req.projectId);
+    if (opened.scenes.length === 0) throw new AppError('RENDER_FAILED', 'error.render.empty');
+    const hasCode = docHasCodeElements(opened);
+    if (hasCode && !req.stripCode) {
+      if (!(await (deps.codeRunnable?.(req.projectId) ?? Promise.resolve(false)))) throw new AppError('FORBIDDEN', 'error.render.codeNotRunnable');
+      if (!(deps.entitlements?.().pro ?? false)) throw new AppError('PRO_REQUIRED', 'error.render.codeScenePro');
+    }
+    const doc = hasCode && req.stripCode ? stripCodeElements(opened) : opened;
     const folder = await deps.projects.folderOf(req.projectId);
     const settings = deps.settings();
     const preset = req.preset ?? settings.render.defaultPreset;

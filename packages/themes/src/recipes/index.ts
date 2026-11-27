@@ -1,4 +1,4 @@
-import type { SceneData } from '@gerak/scene-spec';
+import { choreographScene, type SceneData } from '@gerak/scene-spec';
 import { bigNumber } from './_recipes/bigNumber';
 import { characterExplain } from './_recipes/characterExplain';
 import { cutawayDiagram } from './_recipes/cutawayDiagram';
@@ -61,7 +61,7 @@ export interface RecipeSceneMeta {
 export function buildRecipeScene<I extends RecipeId>(recipe: I, slots: SlotsOf<I>, ctx: RecipeContext, meta: RecipeSceneMeta): SceneData {
   const def = RECIPES[recipe] as unknown as RecipeDefinition<SlotsOf<I>>;
   const parts = def.build(slots, ctx);
-  return {
+  const scene: SceneData = {
     id: meta.id,
     storyboardId: meta.storyboardId,
     name: meta.name,
@@ -76,6 +76,8 @@ export function buildRecipeScene<I extends RecipeId>(recipe: I, slots: SlotsOf<I
     camera: parts.camera,
     elements: parts.elements,
   };
+  // Recipe hanya menata komposisi; ritme (momen sepanjang adegan + gerak berkelanjutan) dari koreografi bersama.
+  return choreographScene(scene, ctx.fps).scene;
 }
 
 /** Ringkasan recipe untuk prompt (`RECIPES:` di scene.system.md): id, slot, dan kamera. */

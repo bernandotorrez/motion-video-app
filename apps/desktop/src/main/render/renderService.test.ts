@@ -33,7 +33,7 @@ interface Ev {
   data: unknown;
 }
 
-function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps['chooseSavePath']; ffmpeg?: boolean; frames?: number } = {}) {
+function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps['chooseSavePath']; ffmpeg?: boolean; frames?: number; withCode?: boolean; pro?: boolean; codeRunnable?: boolean } = {}) {
   const folder = join(root, `proj-${Math.random().toString(36).slice(2, 8)}`);
   const events: Ev[] = [];
   const emit: RenderEmitter = {
@@ -47,6 +47,8 @@ function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps[
   const notes: { kind: string; title: string; fileName?: string | undefined }[] = [];
   let failAt = over.failAtFrame;
   const doc = makeDoc(over.frames);
+  if (over.withCode) doc.scenes[0]!.elements.push({ id: 'kode', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', transform: { x: 0, y: 0, width: 10, height: 10 } } as never);
+  const loaded: ProjectDocumentData[] = [];
   let n = 0;
   const service = createRenderService({
     projects: { open: async () => structuredClone(doc), folderOf: async () => folder },
@@ -55,7 +57,7 @@ function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps[
     createWindow: async (size) => {
       let frame = 0;
       const w: RenderWindowLike = {
-        load: async () => undefined,
+        load: async (d: ProjectDocumentData) => void loaded.push(d),
         seek: async (f) => {
           if (failAt !== undefined && f === failAt) throw new Error('jendela jatuh');
           frame = f;
@@ -66,6 +68,8 @@ function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps[
       return w;
     },
     emit,
+    entitlements: () => ({ pro: over.pro === true }),
+    codeRunnable: async () => over.codeRunnable !== false,
     ...(over.chooseSavePath ? { chooseSavePath: over.chooseSavePath } : {}),
     openPath: async (p) => void opened.push(p),
     revealPath: (p) => void revealed.push(p),
@@ -73,7 +77,7 @@ function setup(over: { failAtFrame?: number; chooseSavePath?: RenderServiceDeps[
     newJobId: () => `job${++n}`,
     now: () => new Date('2026-11-22T10:20:30Z'),
   });
-  return { service, events, opened, revealed, notes, folder, doc, clearFailure: () => (failAt = undefined) };
+  return { service, events, opened, revealed, notes, folder, doc, loaded, clearFailure: () => (failAt = undefined) };
 }
 const of = (events: Ev[], kind: Ev['kind']) => events.filter((e) => e.kind === kind);
 
@@ -169,4 +173,33 @@ describe.skipIf(!tools)('renderService', () => {
     expect((of(s.events, 'error')[0]!.data as AppErrorData).code).toBe('CANCELLED');
     expect(s.notes).toEqual([]); // batal oleh pengguna: tanpa notifikasi
   });
+
+  it('elemen code tanpa Pro → PRO_REQUIRED sebelum job dibuat; stripCode → ekspor tanpa elemen code; Pro → elemen dipertahankan', async () => {
+    const free = setup({ withCode: true });
+    await expect(free.service.start({ projectId: 'p1' })).rejects.toMatchObject({ code: 'PRO_REQUIRED', userMessage: 'error.render.codeScenePro' });
+    const stripped = setup({ withCode: true });
+    await stripped.service.start({ projectId: 'p1', stripCode: true });
+    await stripped.service.whenIdle();
+    expect(stripped.loaded.length).toBeGreaterThan(0);
+    expect(stripped.loaded.every((d) => d.scenes[0]!.elements.every((e) => e.type !== 'code'))).toBe(true);
+    const pro = setup({ withCode: true, pro: true });
+    await pro.service.start({ projectId: 'p1' });
+    await pro.service.whenIdle();
+    expect(pro.loaded.some((d) => d.scenes[0]!.elements.some((e) => e.type === 'code'))).toBe(true);
+  });
+
+  it('galat runtime elemen code saat ekspor → CODE_SCENE_TIMEOUT dengan pesan i18n, bukan RENDER_FAILED umum', async () => {
+    const { toRenderError } = await import('./renderService');
+    expect(toRenderError(new Error('Error invoking remote method: CODE_SCENE_TIMEOUT: Gelombang (draw)'))).toMatchObject({ code: 'CODE_SCENE_TIMEOUT', userMessage: 'error.render.codeSceneFailed' });
+  });
+
+  it('elemen code pada proyek yang belum disetujui / dimatikan di pengaturan → ekspor ditolak (FORBIDDEN) kecuali stripCode; Pro tidak mengubahnya', async () => {
+    const blocked = setup({ withCode: true, pro: true, codeRunnable: false });
+    await expect(blocked.service.start({ projectId: 'p1' })).rejects.toMatchObject({ code: 'FORBIDDEN', userMessage: 'error.render.codeNotRunnable' });
+    const stripped = setup({ withCode: true, pro: true, codeRunnable: false });
+    await stripped.service.start({ projectId: 'p1', stripCode: true });
+    await stripped.service.whenIdle();
+    expect(stripped.loaded.every((d) => d.scenes[0]!.elements.every((e) => e.type !== 'code'))).toBe(true);
+  });
 });
+

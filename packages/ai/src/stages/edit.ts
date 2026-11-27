@@ -41,6 +41,8 @@ export interface EditInput {
   mode?: QualityMode | undefined;
   /** Menimpa model (settings.ai.models.edit). */
   model?: string | undefined;
+  /** Elemen `code` (Pro) boleh dibuat/diubah; diputuskan main. */
+  allowCode?: boolean | undefined;
 }
 
 export interface EditWarning {
@@ -73,11 +75,18 @@ export interface EditCallbacks {
 export function projectOutline(project: ProjectDocumentData, focus?: EditFocus): string {
   const focused = project.scenes.find((s) => s.id === focus?.sceneId) ?? undefined;
   const summarize = (els: ProjectDocumentData['scenes'][number]['elements']): unknown[] => els.map((e) => ({ id: e.id, type: e.type, name: e.name, ...(e.type === 'group' ? { children: summarize(e.children) } : {}) }));
+  // Kode elemen `code` (≤ 8000 karakter) hanya dikirim bila elemen itu yang dipilih; selain itu cukup ringkasan + props.
+  const trimCode = (els: ProjectDocumentData['scenes'][number]['elements']): unknown[] =>
+    els.map((e) => {
+      if (e.type === 'group') return { ...e, children: trimCode(e.children) };
+      if (e.type !== 'code' || e.id === focus?.elementId) return e;
+      return { ...e, source: `<${e.source.length} karakter; pilih elemen ini untuk menyunting kodenya>` };
+    });
   return JSON.stringify({
     title: project.meta.title,
     language: project.meta.language,
     canvas: { width: project.settings.width, height: project.settings.height, fps: project.settings.fps },
-    scenes: project.scenes.map((s) => (s === focused ? s : { id: s.id, name: s.name, durationInFrames: s.durationInFrames, elements: summarize(s.elements) })),
+    scenes: project.scenes.map((s) => (s === focused ? { ...s, elements: trimCode(s.elements) } : { id: s.id, name: s.name, durationInFrames: s.durationInFrames, elements: summarize(s.elements) })),
   });
 }
 
@@ -95,6 +104,7 @@ function messagesFor(input: EditInput): Message[] {
     request: input.request,
     projectOutline: projectOutline(input.project, input.focus),
     selection: selectionText(input.project, input.focus),
+    ...(input.allowCode ? { allowCode: true } : {}),
   });
   const history: Message[] = (input.history ?? []).slice(-EDIT_HISTORY_MAX).map((t) => ({ role: t.role, content: t.text }));
   // Pesan harus diawali `user` dan bergantian: buang `assistant` yang membuka riwayat.
@@ -109,6 +119,7 @@ export function editRequest(input: EditInput, extra: Message[] = []): Structured
     request: input.request,
     projectOutline: projectOutline(input.project, input.focus),
     selection: selectionText(input.project, input.focus),
+    ...(input.allowCode ? { allowCode: true } : {}),
   });
   return {
     model: input.model ?? claudeModelsFor(input.mode ?? 'balanced').edit,

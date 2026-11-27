@@ -28,6 +28,10 @@ const CRITIC_OPTS = [
   { value: 'fast', key: 'criticFast' },
   { value: 'full', key: 'criticFull' },
 ] as const;
+const CODE_OPTS = [
+  { value: 'auto', key: 'codeScenesAuto' },
+  { value: 'off', key: 'codeScenesOff' },
+] as const;
 const SCALE_MIN = 90;
 const SCALE_MAX = 150;
 const SCALE_SAVE_DELAY_MS = 250;
@@ -393,6 +397,16 @@ function AiSection({ settings, save }: { settings: SettingsData; save: (p: Setti
         selectedKey={settings.ai.criticMode}
         onSelectionChange={(k) => {
           if ((k === 'off' || k === 'fast' || k === 'full') && k !== settings.ai.criticMode) void save({ ai: { criticMode: k } });
+        }}
+      />
+      <Select
+        label={t('settings.ai.codeScenes')}
+        description={t('settings.ai.codeScenesDesc')}
+        placeholder={t('settings.ai.codeScenes')}
+        options={CODE_OPTS.map((o) => ({ id: o.value, label: t(`settings.ai.${o.key}`) }))}
+        selectedKey={settings.ai.codeScenes}
+        onSelectionChange={(k) => {
+          if ((k === 'auto' || k === 'off') && k !== settings.ai.codeScenes) void save({ ai: { codeScenes: k } });
         }}
       />
     </>

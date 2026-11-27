@@ -22,6 +22,11 @@ export interface ElementVisualState {
   highlight: { kind: 'sweep' | 'underline'; progress: number } | undefined;
   /** Kekuatan efek glitch 0..1 (renderer menerapkan pergeseran warna/jitter). */
   glitch: number;
+  /**
+   * Pola garis berjalan (preset dash-travel), dalam satuan pathLength=1: panjang garis, celah, dan offset.
+   * Renderer menerapkannya pada stroke; undefined = garis utuh.
+   */
+  dashTravel: { dash: number; gap: number; offset: number } | undefined;
   /** Kemajuan penghitung angka 0..1 (preset count-up). */
   countUp: number | undefined;
   /** Nilai dari keyframe `color`/`fill`/`value` (mis. warna teks, tinggi chart). */

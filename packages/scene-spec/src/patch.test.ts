@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyIdPatch, ProjectDocument, type PatchOp, type ProjectDocumentData } from './index';
 
 const load = (): ProjectDocumentData =>
-  ProjectDocument.parse(JSON.parse(readFileSync(new URL('../../../tests/fixtures/spec-v1-cinematic.json', import.meta.url), 'utf8')));
+  ProjectDocument.parse(JSON.parse(readFileSync(new URL('../../../tests/fixtures/spec-v3-cinematic.json', import.meta.url), 'utf8')));
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
 
 const apply = (ops: PatchOp[], doc = load(), opts = {}) => applyIdPatch(doc, ops, opts);

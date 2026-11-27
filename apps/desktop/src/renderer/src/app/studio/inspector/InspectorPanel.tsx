@@ -7,6 +7,7 @@ import type { PlayerController } from '../../../studio/player';
 import { locate } from '../canvas/elementOps';
 import { trimScene } from '../timeline/sceneOps';
 import { CommitTextField, EasingCurve, NumField, useGestureEdit, type Recipe } from './fields';
+import { CodeStyle, type CodeAccess } from './CodeStyle';
 import { DetailEditor } from './DetailEditor';
 import { MotionStyleTab } from './MotionStyleTab';
 import {
@@ -27,6 +28,8 @@ export interface InspectorPanelProps {
   selection: InspectorSelection | undefined;
   onEdit: (label: string, recipe: Recipe, gesture?: string) => void;
   onEndGesture: () => void;
+  /** Hak & kepercayaan elemen code; tanpa ini elemen code diperlakukan sebagai Gratis + dipercaya. */
+  codeAccess?: CodeAccess;
 }
 
 type TabKey = 'project' | 'scene' | 'element' | 'style' | 'motion';
@@ -93,7 +96,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * Inspector (docs/06 §4.5, T-070): Proyek · Adegan · Elemen · Gaya. Perubahan langsung diterapkan ke dokumen (pratinjau ikut
  * berubah di render yang sama) sebagai langkah undo berlabel; nilai tak valid ditolak dengan pesan.
  */
-export function InspectorPanel({ doc, controller, selection, onEdit, onEndGesture }: InspectorPanelProps) {
+export function InspectorPanel({ doc, controller, selection, onEdit, onEndGesture, codeAccess }: InspectorPanelProps) {
   const { t } = useTranslation();
   const sceneIndex = useSyncExternalStore(controller.subscribe, () => controller.sceneIndex, () => 0);
   const scene = doc.scenes[sceneIndex];
@@ -116,7 +119,7 @@ export function InspectorPanel({ doc, controller, selection, onEdit, onEndGestur
       </TabPanel>
       <TabPanel id="scene">{scene ? <SceneTab doc={doc} scene={scene} edit={edit} onEndGesture={onEndGesture} /> : <p className="text-body text-ui-ink-2">{t('studio.inspector.noScene')}</p>}</TabPanel>
       <TabPanel id="element">{scene && found ? <ElementTab scene={scene} el={found} edit={edit} /> : null}</TabPanel>
-      <TabPanel id="style">{scene && found ? <StyleTab themeId={doc.settings.themeId} scene={scene} el={found} edit={edit} /> : null}</TabPanel>
+      <TabPanel id="style">{scene && found ? <StyleTab themeId={doc.settings.themeId} scene={scene} el={found} edit={edit} codeAccess={codeAccess} /> : null}</TabPanel>
       <TabPanel id="motion">
         <MotionStyleTab doc={doc} scene={scene} el={found} onEdit={edit} onEndGesture={onEndGesture} />
         {scene && found ? <DetailEditor sceneId={scene.id} el={found} onEdit={edit} /> : null}
@@ -458,7 +461,9 @@ function ElementTab({ scene, el, edit }: { scene: SceneData; el: SceneElementDat
   );
 }
 
-function StyleTab({ themeId, scene, el, edit }: { themeId: string; scene: SceneData; el: SceneElementData; edit: Edit }) {
+const NO_CODE_ACCESS: CodeAccess = { pro: false, trusted: true, onTrust: () => undefined };
+
+function StyleTab({ themeId, scene, el, edit, codeAccess }: { themeId: string; scene: SceneData; el: SceneElementData; edit: Edit; codeAccess?: CodeAccess | undefined }) {
   const { t } = useTranslation();
   const locked = el.locked === true;
   const sid = scene.id;
@@ -508,6 +513,17 @@ function StyleTab({ themeId, scene, el, edit }: { themeId: string; scene: SceneD
         <ColorField label={t('studio.inspector.fields.stroke')} value={el.stroke} background={bg} themeId={themeId} onChange={onStroke} />
         <NumField label={t('studio.inspector.fields.strokeWidth')} value={el.strokeWidth ?? 0} min={RANGES.strokeWidth[0]} max={RANGES.strokeWidth[1]} disabled={locked} onCommit={onStrokeWidth} />
       </div>
+    );
+  }
+  if (el.type === 'code') {
+    return (
+      <CodeStyle
+        sceneId={sid}
+        el={el}
+        access={codeAccess ?? NO_CODE_ACCESS}
+        edit={edit}
+        renderColor={(label, value, onChange, disabled) => (disabled ? <p className="text-caption text-ui-ink-2">{`${label}: ${value}`}</p> : <ColorField label={label} value={value} background={bg} themeId={themeId} onChange={onChange} />)}
+      />
     );
   }
   return <p className="pt-3 text-body text-ui-ink-2">{t('studio.inspector.noStyle', { type: t(`studio.layers.types.${el.type}`, { defaultValue: el.type }) })}</p>;

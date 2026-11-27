@@ -16,6 +16,10 @@ export const ErrorCode = z.enum([
   'SECRET_STORE_UNAVAILABLE',
   'DISK_FULL',
   'CANCELLED',
+  /** Fitur Pro dipakai tanpa lisensi Pro (ADR-008). */
+  'PRO_REQUIRED',
+  /** Elemen code gagal/macet saat ekspor (spec custom-code-scene §5.3). */
+  'CODE_SCENE_TIMEOUT',
   'UNKNOWN',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

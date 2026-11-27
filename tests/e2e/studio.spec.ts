@@ -103,7 +103,7 @@ test.describe('preview + transport dengan adegan nyata', () => {
 
   test.beforeAll(async () => {
     const { page } = ctx;
-    const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as { meta: { title: string }; scenes: Record<string, unknown>[] };
+    const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as { meta: { title: string }; scenes: Record<string, unknown>[] };
     // Dua adegan agar urutan bisa diuji; adegan kedua = salinan dengan id dan nama berbeda.
     fixture.scenes = [fixture.scenes[0]!, { ...fixture.scenes[0]!, id: 'scene00002', name: 'Adegan kedua' }];
     const created = await page.evaluate(() => window.gerak.invoke('project:create', { title: 'Dengan adegan', brief: 'x', language: 'id', aspect: '9:16', themeId: 'kids-cartoon' }));
@@ -373,7 +373,8 @@ test.describe('chat edit (Stage EDIT, replay tanpa biaya)', () => {
   test.beforeAll(async () => {
     const { page } = ctx;
     // Proyek terpisah dengan dokumen fixture UTUH: permintaan ke model (dan hash rekamannya) harus identik dengan yang direkam.
-    const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as { meta: { title: string } };
+    // Isi v1 (tanpa preset v2) dinaikkan versinya saja, agar pesan ke model sama dengan rekaman.
+    const fixture = { ...JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')), specVersion: 3 } as { meta: { title: string } };
     const created = await page.evaluate(() => window.gerak.invoke('project:create', { title: 'Chat', brief: 'x', language: 'id', aspect: '9:16', themeId: 'kids-cartoon' }));
     if (!created.ok) throw new Error('project:create gagal');
     chatProjectId = created.data.id;
@@ -438,7 +439,7 @@ test.describe('thumbnail adegan (T-073)', () => {
 
   test.beforeAll(async () => {
     const { page } = ctx;
-    const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v1.json'), 'utf8')) as { meta: { title: string } };
+    const fixture = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'spec-v3.json'), 'utf8')) as { meta: { title: string } };
     const created = await page.evaluate(() => window.gerak.invoke('project:create', { title: 'Thumb', brief: 'x', language: 'id', aspect: '9:16', themeId: 'kids-cartoon' }));
     if (!created.ok) throw new Error('project:create gagal');
     thumbProjectId = created.data.id;

@@ -174,3 +174,29 @@ describe('runEdit', () => {
     expect(EditOutput.safeParse(good).success).toBe(true);
   });
 });
+
+describe('projectOutline — elemen code', () => {
+  it('source lengkap hanya bila elemen code dipilih; selain itu diringkas (hemat token)', async () => {
+    const { createEmptyProject } = await import('@gerak/scene-spec');
+    const d = createEmptyProject({ title: 't', aspect: '9:16', themeId: 'flat-2d', id: 'p1', seed: 1, now: new Date('2026-01-01T00:00:00Z') });
+    const source = "return '" + 'x'.repeat(500) + "';";
+    d.scenes.push({ id: 's1', storyboardId: 'sb1', name: 's', recipe: 'object-spotlight', durationInFrames: 90, durationLocked: false, ambient: [], background: { kind: 'solid', color: '#000' },
+      elements: [{ id: 'kode', name: 'Kode', type: 'code', from: 0, mode: 'svg', source, a11yLabel: 'Gelombang', props: [{ name: 'amp', value: 3 }], transform: { x: 0, y: 0, width: 100, height: 100 } }] } as never);
+    const scoped = projectOutline(d, { sceneId: 's1' });
+    expect(scoped).not.toContain('x'.repeat(500));
+    expect(scoped).toContain('Gelombang');
+    expect(scoped).toContain('"amp"');
+    expect(projectOutline(d, { sceneId: 's1', elementId: 'kode' })).toContain('x'.repeat(500));
+  });
+});
+
+describe('editRequest — allowCode', () => {
+  it('dokumen API elemen code hanya di system EDIT bila allowCode', async () => {
+    const { createEmptyProject } = await import('@gerak/scene-spec');
+    const project = createEmptyProject({ title: 't', aspect: '9:16', themeId: 'kids-cartoon', id: 'p1', seed: 1, now: new Date('2026-01-01T00:00:00Z') });
+    const sys = (allowCode: boolean) => editRequest({ project, request: 'x', uiLanguage: 'id', allowCode }).system!.map((b) => b.text).join('\n');
+    expect(sys(false)).not.toContain('api.props');
+    expect(sys(true)).toContain('api.props');
+  });
+});
+

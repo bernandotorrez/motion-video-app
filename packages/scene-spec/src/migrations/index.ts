@@ -6,9 +6,14 @@ export type Migration = (doc: Doc) => Doc;
 
 /**
  * Migrasi dari versi N ke N+1, kunci = N. Setiap migrasi WAJIB menaikkan `specVersion` dan punya fixture
- * `tests/fixtures/spec-v{N}.json` beserta tes round-trip (docs/03 aturan emas). Kosong selama baru v1.
+ * `tests/fixtures/spec-v{N}.json` beserta tes round-trip (docs/03 aturan emas).
  */
-export const migrations: Record<number, Migration> = {};
+export const migrations: Record<number, Migration> = {
+  // v2 hanya menambah preset penekanan (sway, drift, dash-travel): dokumen v1 tetap sah apa adanya.
+  1: (doc) => ({ ...doc, specVersion: 2 }),
+  // v3 hanya menambah elemen `code`: dokumen v2 tetap sah apa adanya.
+  2: (doc) => ({ ...doc, specVersion: 3 }),
+};
 
 export type MigrateErrorCode = 'NOT_AN_OBJECT' | 'NO_VERSION' | 'SPEC_TOO_NEW' | 'MISSING_MIGRATION' | 'INVALID';
 export type MigrateResult =

@@ -34,6 +34,7 @@
       "readFailed": "Berkas tidak dapat dibaca."
     },
     "ai": {
+      "codeScenePro": "Elemen kode animasi adalah fitur Pro. Tingkatkan ke Pro untuk membuat atau mengubahnya lewat chat.",
       "authInvalid": "Key ditolak oleh penyedia AI. Periksa kembali key Anda.",
       "quotaExceeded": "Kuota atau kredit akun penyedia AI habis.",
       "rateLimited": "Penyedia AI sedang membatasi permintaan. Coba lagi sebentar lagi.",
@@ -71,7 +72,10 @@
       "failed": "Ekspor gagal. Coba lagi; bila berulang, kurangi jumlah pekerja render di Pengaturan.",
       "badLocation": "Lokasi simpan tidak dikenal. Pilih lokasi lagi.",
       "fileMissing": "Berkas hasil ekspor sudah tidak ada di lokasinya.",
-      "cannotWrite": "Folder tujuan tidak bisa dipakai. Pilih lokasi lain."
+      "cannotWrite": "Folder tujuan tidak bisa dipakai. Pilih lokasi lain.",
+      "codeNotRunnable": "Proyek ini berisi kode animasi yang belum disetujui atau dimatikan di Pengaturan, jadi belum bisa diekspor. Setujui kodenya di Studio, atau ekspor tanpa elemen kode.",
+      "codeScenePro": "Proyek ini berisi elemen kode animasi, fitur Pro. Tingkatkan ke Pro, atau ekspor tanpa elemen kode.",
+      "codeSceneFailed": "Elemen kode animasi gagal digambar saat ekspor. Buka adegannya untuk melihat galatnya, lalu perbaiki atau minta AI memperbaikinya."
     },
     "tts": {
       "disabled": "Narasi suara belum diaktifkan. Pilih ElevenLabs atau Gemini di Pengaturan → Suara."
@@ -132,6 +136,10 @@
       "critic": "Evaluasi visual (CRITIC)",
       "criticDesc": "AI meninjau frame hasil untuk merapikan kedalaman, teks, dan komposisi secara otomatis.",
       "criticPlaceholder": "Pilih mode CRITIC",
+      "codeScenes": "Elemen kode animasi (Pro)",
+      "codeScenesDesc": "AI boleh menulis kode untuk visual yang menjelaskan proses (gelombang, orbit, hamburan cahaya). Matikan bila tidak ingin kode dijalankan.",
+      "codeScenesAuto": "Aktif",
+      "codeScenesOff": "Mati",
       "criticOff": "Mati (tanpa peninjauan)",
       "criticFast": "Cepat (adegan pembuka saja)",
       "criticFull": "Penuh (semua adegan + verifikasi ulang)",
@@ -708,6 +716,7 @@
     "inspector": {
       "label": "Inspector",
       "title": "Inspector",
+      "code": {"title": "Kode animasi", "proBadge": "Pro", "proHint": "Elemen kode animasi adalah fitur Pro. Anda tetap bisa melihatnya, tetapi mengubah dan mengekspornya butuh Pro.", "untrusted": "Proyek ini berisi kode animasi dari luar. Kode belum dijalankan sampai Anda mengizinkannya.", "trust": "Jalankan kode", "error": "Kode gagal ({{phase}}): {{message}}", "askAi": "Minta AI memperbaiki", "askAiPrompt": "Perbaiki kode animasi \"{{name}}\": gagal saat {{phase}} dengan pesan: {{message}}", "edit": "Sunting kode", "editorTitle": "Kode animasi — {{name}}", "sourceLabel": "Kode", "cancel": "Batalkan", "save": "Simpan", "editAction": "Ubah kode {{name}}"},
       "tabs": "Bagian Inspector",
       "project": "Proyek",
       "scene": "Adegan",
@@ -998,6 +1007,7 @@
       },
       "types": {
         "text": "Teks",
+        "code": "Kode animasi",
         "illustration": "Gambar",
         "shape": "Bentuk",
         "image": "Foto",
@@ -1183,6 +1193,8 @@
       "png-sequence": "Urutan PNG (per frame)"
     },
     "multiAspect": "Ekspor rasio tambahan sekaligus",
+    "stripCode": "Ekspor tanpa elemen kode animasi",
+    "stripCodeHint": "Elemen kode animasi diganti kotak kosong di video hasil. Berguna bila Anda belum memakai Pro atau belum menyetujui kode dari proyek impor.",
     "hardwareAccel": "Percepat dengan GPU bila tersedia (otomatis kembali ke CPU bila gagal)",
     "extras": "Takarir & gambar sampul",
     "downloadSrt": "Unduh SRT",

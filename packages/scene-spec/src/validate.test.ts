@@ -5,8 +5,8 @@ import { formatIssuesForLLM, resolveIdPath, toIdPath, validateDocument, type Val
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- fixture JSON dimutasi dinamis di tes
 const load = (name: string): Doc =>
   JSON.parse(readFileSync(new URL(`../../../tests/fixtures/${name}`, import.meta.url), 'utf8'));
-const kids = () => load('spec-v1.json');
-const cine = () => load('spec-v1-cinematic.json');
+const kids = () => load('spec-v3.json');
+const cine = () => load('spec-v3-cinematic.json');
 
 const run = (doc: Doc, ctx?: ValidationContext) => validateDocument(doc, ctx);
 const ruleIds = (r: ReturnType<typeof run>) => [

@@ -71,6 +71,15 @@ export function ChatPanel({ doc, projectId, controller, selection, session, onRe
   const element = scene && selection?.sceneId === scene.id ? scene.elements.find((e) => e.id === selection.elementId) : undefined;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
+  // "Minta AI memperbaiki" dari inspector elemen code mengisi kotak pesan (pengguna tetap yang menekan Kirim).
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const text = (e as CustomEvent<unknown>).detail;
+      if (typeof text === 'string') setInput(text.slice(0, 2000));
+    };
+    window.addEventListener('gerak:chat-prefill', onPrefill);
+    return () => window.removeEventListener('gerak:chat-prefill', onPrefill);
+  }, []);
   const [pending, setPending] = useState<Pending | undefined>();
   const [working, setWorking] = useState(false);
   const [askRegen, setAskRegen] = useState<string | undefined>();

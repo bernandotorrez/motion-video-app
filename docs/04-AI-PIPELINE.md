@@ -187,6 +187,7 @@ flowchart TD
 ### Stage 4 — REPAIR
 - Prompt repair berisi: JSON asli, daftar error (path, pesan, nilai yang diizinkan), dan instruksi "kembalikan JSON lengkap yang sudah diperbaiki, jangan ubah bagian yang valid".
 - Gagal 2× → `fallbackScene(storyboard)` (latar tema + judul + teks narasi) dan status `error` dengan tombol "Coba lagi".
+- **Elemen code (Pro, T-130):** dokumen API (`prompts/code.system.md`) dan baris `code:` di katalog hanya disertakan bila `allowCode` (lisensi Pro + `ai.codeScenes = auto`, diputuskan main). Tanpa izin, elemen code dari model diganti ilustrasi `source.request` di `assembleScene`. Dengan izin, setelah adegan valid main menjalankan **uji asap runtime** (`CodeSmokeTester`: frame awal/tengah/akhir di jendela render tersembunyi); gagal → satu putaran REPAIR khusus berisi galat runtime (di luar anggaran 2× di atas); gagal lagi → elemen diganti ilustrasi + peringatan. EDIT hanya mengirim `source` lengkap bila elemen code itu yang dipilih.
 
 ### Stage 5 — EDIT via chat
 - **Input:** pesan pengguna, **konteks terfokus** (adegan aktif + elemen terpilih dalam JSON lengkap; adegan lain hanya ringkasan ID+nama+elemen), riwayat chat 10 pesan terakhir.

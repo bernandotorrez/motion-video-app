@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyProject, lintSceneQuality, validateDocument, type ProjectDocumentData } from './index';
-import cinematic from '../../../tests/fixtures/spec-v1-cinematic.json';
+import { createEmptyProject, lintSceneQuality, motionBeats, motionScore, validateDocument, type ProjectDocumentData, type SceneData } from './index';
+import cinematic from '../../../tests/fixtures/spec-v3-cinematic.json';
 
 const base = (scenes: unknown[]): ProjectDocumentData => {
   const d = createEmptyProject({ title: 't', aspect: '9:16', themeId: 'flat-2d', id: 'p1', seed: 1, now: new Date('2026-01-01T00:00:00Z') });
@@ -120,5 +120,61 @@ describe('lintSceneQuality', () => {
     const d = base([scene({ elements: [el('i', 'icon', { set: 'phosphor', iconName: 'x' })] })]);
     const r = validateDocument(d, { themeHasLook: false }); // (ada galat semantik lain pada dokumen mini ini; peringatan tetap dikumpulkan)
     expect(r.warnings.map((w) => w.rule)).toEqual(expect.arrayContaining(['quality-hero', 'quality-look']));
+  });
+
+  it('beats: semua elemen masuk di 1 detik pertama adegan 6 detik → jeda kosong > 2 detik dilaporkan', () => {
+    const e = (id: string, from: number) => el(id, 'shape', { shape: 'rect', from, depth: 0.2, enter: { preset: 'fade', duration: 20 } });
+    const front = base([scene({ durationInFrames: 180, elements: [e('a', 4), e('b', 10), e('c', 16), e('d', 22)] })]);
+    expect(rules(front)).toContain('quality-beats');
+    expect(motionBeats(front.scenes[0]!).longestGap).toBeGreaterThan(150);
+    const spread = base([scene({ durationInFrames: 180, elements: [e('a', 4), e('b', 40), e('c', 80), e('d', 120)] })]);
+    expect(rules(spread)).not.toContain('quality-beats');
+  });
+
+  it('beats: penekanan, keluar, dan keyframe di tengah adegan dihitung sebagai momen; latar jauh tidak', () => {
+    const e = (id: string, extra: Record<string, unknown>) => el(id, 'shape', { shape: 'rect', from: 4, depth: 0.2, ...extra });
+    const beats = motionBeats(base([scene({ durationInFrames: 180, elements: [
+      e('a', { emphasis: [{ preset: 'pulse', at: 60, duration: 20 }] }),
+      e('b', { exit: { preset: 'fade', duration: 20, at: 100 } }),
+      e('c', { keyframes: { x: [{ frame: 130, value: 0 }, { frame: 150, value: 100 }] } }),
+      el('langit', 'shape', { shape: 'rect', from: 90, depth: 0.95 }),
+    ] })]).scenes[0]!).beats;
+    expect(beats).toEqual(expect.arrayContaining([4, 64, 104, 130, 150]));
+    expect(beats).not.toContain(90);
+  });
+
+  it('beats: adegan pendek (< 2,5 detik) dan recipe statis tidak diperiksa', () => {
+    const e = (id: string) => el(id, 'shape', { shape: 'rect', from: 0, depth: 0.2 });
+    expect(rules(base([scene({ durationInFrames: 70, elements: [e('a')] })]))).not.toContain('quality-beats');
+  });
+
+  it('hero-motion: ilustrasi utama tanpa gerak berkelanjutan dilaporkan; float panjang/partMotion/keyframe/dash-travel memenuhi', () => {
+    const hero = (extra: Record<string, unknown> = {}) => el('hero', 'illustration', { source: { libraryId: 'x' }, depth: 0.2, enter: { preset: 'scale', duration: 20 }, ...extra });
+    const r = (extra: Record<string, unknown>) => rules(base([scene({ durationInFrames: 180, elements: [hero(extra)] })]));
+    expect(r({})).toContain('quality-hero-motion');
+    expect(r({ emphasis: [{ preset: 'pulse', duration: 20 }] })).toContain('quality-hero-motion'); // sekali denyut bukan gerak berkelanjutan
+    expect(r({ emphasis: [{ preset: 'float', duration: 150 }] })).not.toContain('quality-hero-motion');
+    expect(r({ partMotion: [{ part: 'part-ray', preset: 'flicker', amplitude: 6, speed: 1 }] })).not.toContain('quality-hero-motion');
+    expect(r({ keyframes: { y: [{ frame: 0, value: 0 }, { frame: 170, value: -40 }] } })).not.toContain('quality-hero-motion');
+    const wave = el('gel', 'svg', { markup: '<svg/>', depth: 0.2, emphasis: [{ preset: 'dash-travel', duration: 150 }] });
+    expect(rules(base([scene({ durationInFrames: 180, elements: [wave] })]))).not.toContain('quality-hero-motion');
+    // Latar jauh boleh diam (ambient adegan yang menghidupkannya).
+    expect(r({ depth: 0.9 })).not.toContain('quality-hero-motion');
+  });
+
+  it('motionScore: 5 untuk adegan bermomen dan hidup; turun per detik membeku dan per ilustrasi diam; dijepit 1..5', () => {
+    const hero = (id: string, from: number, extra: Record<string, unknown> = {}) => el(id, 'illustration', { source: { libraryId: 'x' }, from, depth: 0.2, ...extra });
+    const float = { emphasis: [{ preset: 'float', duration: 170 }] };
+    const live = scene({ durationInFrames: 180, elements: [hero('a', 4, float), hero('b', 50, float), hero('c', 100, float)] }) as unknown as SceneData;
+    expect(motionScore(live, 30)).toBe(5);
+    const frozen = scene({ durationInFrames: 180, elements: [hero('a', 4), hero('b', 10), hero('c', 16)] }) as unknown as SceneData;
+    expect(motionScore(frozen, 30)).toBeLessThanOrEqual(2);
+    expect(motionScore(frozen, 30)).toBeGreaterThanOrEqual(1);
+    expect(motionScore({ ...frozen, recipe: 'quote-kinetic' } as SceneData, 30)).toBe(5);
+  });
+
+  it('elemen code dihitung hidup (gerak ada di dalam kodenya): tidak memicu hero-motion', () => {
+    const c = el('kode', 'code', { depth: 0.2, mode: 'svg', source: 'return "";', a11yLabel: 'x', from: 4 });
+    expect(rules(base([scene({ durationInFrames: 180, elements: [c] })]))).not.toContain('quality-hero-motion');
   });
 });

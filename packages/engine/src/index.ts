@@ -22,3 +22,4 @@ export * from './look/index';
 export * from './captions/CaptionView';
 export * from './stage3d/index';
 export * from './motionStyle/index';
+export * from './code';

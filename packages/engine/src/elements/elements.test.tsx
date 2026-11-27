@@ -365,3 +365,37 @@ describe('elemen yang belum didukung', () => {
     expect(out).toContain('<img');
   });
 });
+
+describe('dash-travel (pola garis berjalan)', () => {
+  const travel = { preset: 'dash-travel', at: 0, duration: 90, params: { amount: 10, frequency: 1.5 } };
+  const dashOf = (out: string) => /stroke-dasharray[:=]"?([\d.]+[ ,]+[\d.]+)/.exec(out)?.[1];
+  const offsetOf = (out: string) => /stroke-dashoffset[:=]"?(-?[\d.]+)/.exec(out)?.[1];
+
+  it('shape berstroke: dasharray pathLength=1 + offset yang bergerak antar-frame', () => {
+    const { html } = setup();
+    const line = el({ type: 'shape', shape: 'line', stroke: '$accent', strokeWidth: 6, transform: { x: 0, y: 0, width: 400, height: 10 }, emphasis: [travel] });
+    const a = html(line, 20);
+    expect(dashOf(a)).toBeDefined();
+    expect(offsetOf(a)).not.toBe(offsetOf(html(line, 21)));
+    expect(dashOf(html(line, 120))).toBeUndefined();
+  });
+
+  it('svg markup: path/polyline diberi pathLength=1 + pola berjalan; di luar jendela markup apa adanya', () => {
+    const { html } = setup();
+    const markup = '<svg viewBox="0 0 100 20"><path d="M0 10 Q 25 0 50 10 T 100 10" stroke="#4FD1C5" fill="none"/></svg>';
+    const wave = el({ type: 'svg', markup, transform: { x: 0, y: 0, width: 400, height: 80 }, emphasis: [travel] });
+    const a = html(wave, 20);
+    expect(a).toContain('pathLength="1"');
+    expect(dashOf(a)).toBeDefined();
+    expect(offsetOf(a)).not.toBe(offsetOf(html(wave, 22)));
+    expect(html(wave, 120)).not.toContain('stroke-dasharray');
+  });
+
+  it('route solid: pathLength=1 + pola berjalan', () => {
+    const { html } = setup();
+    const r = el({ type: 'route', points: [[0, 0], [200, -100], [400, 0]], transform: { x: 0, y: 0 }, emphasis: [travel] });
+    const a = html(r, 20);
+    expect(a).toContain('pathLength="1"');
+    expect(dashOf(a)).toBeDefined();
+  });
+});

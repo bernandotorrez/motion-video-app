@@ -589,7 +589,7 @@ describe('ai:chatEdit', () => {
     return d;
   }
 
-  function editSetup(answer: unknown, over: { project?: ProjectDocumentData } = {}) {
+  function editSetup(answer: unknown, over: { project?: ProjectDocumentData; pro?: boolean } = {}) {
     const store = new Store(over.project ?? projectWithScene());
     const rec = recorder();
     const usage: UsageRow[] = [];
@@ -604,9 +604,45 @@ describe('ai:chatEdit', () => {
       },
     } as unknown as LLMProvider;
     let n = 0;
-    const service = createPipelineService({ projects: store, settings: () => Settings.parse({}), provider: async () => provider, recordUsage: (r) => usage.push(r), emit: rec.emit, newJobId: () => `job${++n}` });
+    const service = createPipelineService({ projects: store, settings: () => Settings.parse({}), provider: async () => provider, recordUsage: (r) => usage.push(r), emit: rec.emit, newJobId: () => `job${++n}`, entitlements: () => ({ pro: over.pro === true }) });
     return { service, store, rec, usage, calls };
   }
+
+  describe('elemen code (Pro)', () => {
+    const withCode = (): ProjectDocumentData => {
+      const d = projectWithScene();
+      d.scenes[0]!.elements.push({ id: 'kode', name: 'Kode', type: 'code', from: 0, mode: 'svg', source: 'return "";', a11yLabel: 'x', props: [{ name: 'amp', value: 3 }], transform: { x: 0, y: 0, width: 10, height: 10 } } as never);
+      return d;
+    };
+    const ask = { ...edit, focus: { sceneId: 's1', elementId: 'kode' } };
+
+    it.each([
+      ['props', [{ op: 'replace', path: '/scenes/@s1/elements/@kode/props/0/value', valueJson: '9' }]],
+      ['source', [{ op: 'replace', path: '/scenes/@s1/elements/@kode/source', valueJson: '"return \\"<g/>\\";"' }]],
+      ['mode', [{ op: 'replace', path: '/scenes/@s1/elements/@kode/mode', valueJson: '"canvas"' }]],
+    ])('Gratis: mengubah %s elemen code yang sudah ada ditolak PRO_REQUIRED, dan token tetap tercatat', async (_what, patch) => {
+      const s = editSetup({ reply: 'ok', patch, scope: 'element' }, { project: withCode() });
+      await s.service.chatEdit(ask);
+      await s.service.whenIdle();
+      expect(s.rec.of('error')[0]!.data).toMatchObject({ code: 'PRO_REQUIRED', userMessage: 'error.ai.codeScenePro' });
+      expect(s.usage.map((u) => u.task)).toEqual(['edit']);
+    });
+
+    it('Gratis: mengubah elemen LAIN di proyek berisi code tetap diterima', async () => {
+      const s = editSetup(good, { project: withCode() });
+      await s.service.chatEdit(edit);
+      await s.service.whenIdle();
+      expect(s.rec.of('error')).toEqual([]);
+      expect(s.rec.of('done')).toHaveLength(1);
+    });
+
+    it('Pro: mengubah props elemen code diterima', async () => {
+      const s = editSetup({ reply: 'ok', patch: [{ op: 'replace', path: '/scenes/@s1/elements/@kode/props/0/value', valueJson: '9' }], scope: 'element' }, { project: withCode(), pro: true });
+      await s.service.chatEdit(ask);
+      await s.service.whenIdle();
+      expect(s.rec.of('error')).toEqual([]);
+    });
+  });
 
   it('balasan mengalir lewat job:delta, hasil + patch lewat job:done; proyek TIDAK disimpan atau diubah', async () => {
     const s = editSetup(good);

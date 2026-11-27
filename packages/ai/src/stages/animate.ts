@@ -1,4 +1,5 @@
 import {
+  choreographScene,
   formatIssuesForLLM,
   issuesFromZod,
   LLMScene,
@@ -17,6 +18,7 @@ import { libraryCandidateLines, type LibraryIndex } from '../library/search';
 import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
 import { assertAnimateContextTokens } from '../providers/probe';
+import { replaceAllCode, sceneHasCode, type CodeSmokeTester } from './codeSmoke';
 import type { LLMProvider, StructuredRequest, Usage } from '../providers/types';
 import { buildScenePrompt, type ScenePromptInput } from '../prompts/build';
 import type { PromptCanvas, PromptTheme } from '../prompts/types';
@@ -56,6 +58,10 @@ export interface AnimateInput {
   validation?: ValidationContext;
   makeId?: () => string;
   now?: () => Date;
+  /** Elemen `code` (Pro) boleh dipakai; diputuskan main (lisensi + pengaturan). Bawaan: tidak. */
+  allowCode?: boolean;
+  /** Uji asap runtime elemen code (disuntik main). */
+  codeSmoke?: CodeSmokeTester;
 }
 
 export interface AnimateCallbacks {
@@ -171,6 +177,7 @@ export async function scenePromptFor(input: AnimateInput, specs: readonly Animat
         visualIntent: storyboard.visualIntent,
       },
       durationInFrames: frames,
+      ...(input.allowCode ? { allowCode: true } : {}),
       ...(spec.wordTimings ? { wordTimings: spec.wordTimings } : {}),
       ...(prev ? { prevSummary: summarize(prev) } : {}),
       ...(next ? { nextSummary: summarize(next) } : {}),
@@ -206,6 +213,7 @@ export function assembleScene(args: {
   validation?: ValidationContext;
   sceneId: string;
   now: Date;
+  allowCode?: boolean;
 }): OkBody | InvalidBody {
   const invalid = (issues: Issue[], truncated = false) => ({ status: 'invalid' as const, sceneId: args.sceneId, raw: args.data, rawText: args.rawText, issues, usage: args.usage, model: args.model, truncated });
 
@@ -221,13 +229,18 @@ export function assembleScene(args: {
   if (parsed.data.durationInFrames !== args.frames) {
     warnings.push(`duration: durasi dari AI (${parsed.data.durationInFrames} frame) diganti ke durasi yang diminta (${args.frames} frame)`);
   }
-  const scene: SceneData = {
+  const raw: SceneData = {
     ...parsed.data,
     id: args.sceneId,
     storyboardId: args.storyboard.id,
     durationInFrames: args.frames,
     generatedBy: { provider: args.provider, model: args.model, at: args.now.toISOString() },
   };
+  // Elemen code tanpa izin (Pro) tidak pernah lolos: diganti ilustrasi agar pengguna Gratis tetap mendapat adegan utuh.
+  const gated = !args.allowCode && sceneHasCode(raw) ? replaceAllCode(raw) : raw;
+  if (gated !== raw) warnings.push('code: elemen kode animasi adalah fitur Pro; diganti ilustrasi');
+  // Model cenderung menumpuk semua entrance di detik pertama lalu membeku: ritme dijamin di sini (deterministik).
+  const scene = choreographScene(gated, args.project.settings.fps).scene;
 
   const doc: ProjectDocumentData = { ...args.project, storyboard: [args.storyboard], scenes: [scene] };
   const result = validateDocument(doc, args.validation);
@@ -286,6 +299,7 @@ export async function animate(provider: LLMProvider, input: AnimateInput, callba
         ...(input.validation ? { validation: input.validation } : {}),
         sceneId: sceneIds[index]!,
         now: now(),
+        ...(input.allowCode ? { allowCode: true } : {}),
       });
       finish({ ...assembled, index, storyboardId });
     } catch (error) {

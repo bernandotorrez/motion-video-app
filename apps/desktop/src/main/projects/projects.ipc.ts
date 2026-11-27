@@ -1,3 +1,5 @@
+import { createCodeGate, type CodeGate } from './codeGate';
+import { readCodeTrust, writeCodeTrust } from './codeTrust';
 import { dialog, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
@@ -57,6 +59,11 @@ export function registerProjectHandlers(): void {
   handle('project:list', ({ query }) => projectService().list(query));
   handle('project:create', (input) => projectService().create(input));
   handle('project:open', ({ id }) => projectService().open(id));
+  handle('project:codeTrust', async ({ id }) => ({ trusted: await readCodeTrust(await projectService().folderOf(id)) }));
+  handle('project:trustCode', async ({ id }) => {
+    await writeCodeTrust(await projectService().folderOf(id), true);
+    return { trusted: true as const };
+  });
   handle('project:save', ({ id, doc }) => projectService().save(id, doc));
   handle('project:rename', ({ id, title }) => projectService().rename(id, title));
   handle('project:duplicate', ({ id }) => projectService().duplicate(id));
@@ -71,4 +78,11 @@ export function registerProjectHandlers(): void {
   handle('template:delete', ({ templateId }) => templatesSvc!.delete(templateId));
   handle('template:exportGerak', ({ projectId }) => templatesSvc!.exportGerak(projectId));
   handle('template:importGerak', (req) => templatesSvc!.importGerak(req));
+}
+
+let gate: CodeGate | undefined;
+/** Gerbang menjalankan elemen code untuk semua jalur render di main (lihat codeGate.ts). */
+export function codeGate(): CodeGate {
+  gate ??= createCodeGate({ folderOf: (id) => projectService().folderOf(id), codeScenes: () => settings().get().ai.codeScenes });
+  return gate;
 }

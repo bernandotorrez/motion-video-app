@@ -16,5 +16,7 @@ export * from './helpers';
 export * from './captions';
 export * from './treatment';
 export * from './quality';
+export * from './choreography';
+export * from './codeLint';
 export * from './reframe';
 export * from './subtitleExport';

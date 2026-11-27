@@ -71,7 +71,9 @@ export function treatmentCss(i: TreatmentInput): TreatmentOutput {
           backgroundClip: 'text',
           WebkitTextFillColor: 'transparent',
           color: 'transparent',
-          // Bevel (tepi bawah gelap tipis) + cahaya hangat; text-shadow tidak dipakai karena isinya transparan.
+          // Isi transparan membuat text-shadow (termasuk warisan blok, mis. ink-serif) tembus jadi gumpalan gelap.
+          textShadow: 'none',
+          // Bevel (tepi bawah gelap tipis) + cahaya hangat lewat filter.
           filter: 'drop-shadow(0 0.014em 0 #7A4B0F) drop-shadow(0 0 0.07em rgba(255,200,90,0.55))',
           ...(inline ? { display: 'inline-block' } : {}),
         },

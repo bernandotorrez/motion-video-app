@@ -12,6 +12,7 @@ import { IllustrationView } from '../illustration/IllustrationView';
 import { LottieView } from '../lottie/LottieView';
 import { CaptionView } from '../captions/CaptionView';
 import { resolveEffectiveMotionStyle } from '../motionStyle/map';
+import { CodeView } from '../code/CodeView';
 import { CharacterView } from './CharacterView';
 import { layoutOffsets, type Offset } from './layout';
 import { IconView, ImageView, ParticlesView, ShapeView, SvgView, TextView } from './views';
@@ -68,6 +69,7 @@ export function ElementView({ el, frame, sceneDuration, origin = 'canvas', offse
     case 'face': return <FaceView el={el} s={s} frame={frame} sceneDuration={sceneDuration} origin={origin} />;
     case 'illustration': return <IllustrationView el={el} s={s} style={style} frame={frame} />;
     case 'character': return <CharacterView el={el} s={s} style={style} frame={frame} />;
+    case 'code': return <CodeView el={el} s={s} style={style} frame={frame} sceneDuration={sceneDuration} />;
     case 'group': {
       const offsets = layoutOffsets(el);
       return (

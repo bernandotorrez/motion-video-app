@@ -121,7 +121,7 @@ Asumsi video 30 detik, 6 adegan: PLAN (±3K input / ±4,5K output), ANIMATE 6× 
 | Paket | Harga (usulan) | Isi |
 |-------|----------------|-----|
 | **Gratis** | Rp 0 | Semua fitur editor, 3 tema (cinematic-story, kawaii-explainer, kids-cartoon), ekspor 720p dengan watermark kecil, BYOK, Akademi Gerak |
-| **Pro Seumur Hidup** | **Rp 149.000** (harga tetap, ditetapkan pemilik produk) | Semua tema & fitur, ekspor 1080p–4K tanpa watermark, multi-format, dubbing, Mode Seri/Batch, update 12 bulan, 2 perangkat. Setelah 12 bulan aplikasi tetap jalan; update lanjutan opsional Rp 99.000/tahun |
+| **Pro Seumur Hidup** | **Rp 149.000** (harga tetap, ditetapkan pemilik produk) | Semua tema & fitur, ekspor 1080p–4K tanpa watermark, multi-format, dubbing, Mode Seri/Batch, elemen kode animasi (AI menulis visual mekanisme), update 12 bulan, 2 perangkat. Setelah 12 bulan aplikasi tetap jalan; update lanjutan opsional Rp 99.000/tahun |
 | **Sekolah & Tim** | Rp 799.000 / 5 perangkat | Pro + lisensi terkelola + materi Akademi untuk kelas. Diskon guru/sekolah 50% dengan verifikasi |
 | *(Fase 2)* **Kredit AI** | mis. Rp 49.000 ≈ 25 video Seimbang | Tanpa API key, lewat proxy Gerak |
 

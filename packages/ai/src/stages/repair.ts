@@ -1,4 +1,4 @@
-import { fallbackScene, secToFrames, type Issue, type SceneData, type StoryboardSceneData } from '@gerak/scene-spec';
+import { fallbackScene, makeIssue, secToFrames, type Issue, type SceneData, type StoryboardSceneData } from '@gerak/scene-spec';
 import { LLMScene } from '@gerak/scene-spec';
 import { claudeModelsFor, defaultModelsFor, type QualityMode } from '../models';
 import { AIError } from '../providers/errors';
@@ -15,6 +15,7 @@ import {
   type AnimateSceneSpec,
   type InvalidBody,
 } from './animate';
+import { applyCodeSmoke, replaceCodeWithIllustration, sceneHasCode, withWarning } from './codeSmoke';
 
 /** docs/04 Stage 4: maksimal 2 putaran perbaikan sebelum adegan cadangan. */
 export const MAX_REPAIR_ROUNDS = 2;
@@ -120,6 +121,7 @@ export async function repairScene(provider: LLMProvider, args: RepairArgs): Prom
       ...(input.validation ? { validation: input.validation } : {}),
       sceneId: current.sceneId,
       now: now(),
+      ...(input.allowCode ? { allowCode: true } : {}),
     });
     if (assembled.status === 'ok') return { ...base, status: 'ready', scene: assembled.scene, repairRounds: round, warnings: assembled.warnings, usage };
     current = assembled;
@@ -158,22 +160,47 @@ export async function generateScenes(provider: LLMProvider, input: GenerateScene
     callbacks.onSceneResult?.(r);
   };
 
+  const queue: (() => Promise<void>)[] = [];
+  const fps = input.project.settings.fps;
+  /**
+   * Uji asap runtime elemen code: gagal → SATU putaran REPAIR khusus (di luar anggaran REPAIR skema) dengan pesan galat
+   * runtime; gagal lagi → elemen diganti ilustrasi `request` dan adegan tetap jadi (spec custom-code-scene §5.4).
+   */
+  const smoke = async (r: SceneResult): Promise<SceneResult> => {
+    if (r.status !== 'ready' || !input.codeSmoke || !sceneHasCode(r.scene)) return r;
+    const first = await applyCodeSmoke(r.scene, input.codeSmoke, fps);
+    if (!first.failure) return r;
+    const f = first.failure;
+    const spec = specs[r.index]!;
+    const issue = makeIssue({}, 'error', 'code-runtime', `/elements/@${f.elementId}/source`, `Elemen code gagal saat dijalankan (${f.phase}): ${f.message}. Perbaiki kodenya; ingat draw dipanggil ulang tiap frame tanpa state.`);
+    const repaired = await repairScene(provider, {
+      input, spec, index: r.index, maxRounds: 1, ...(callbacks.signal ? { signal: callbacks.signal } : {}),
+      invalid: { status: 'invalid', sceneId: r.scene.id, raw: r.scene, rawText: JSON.stringify(r.scene), issues: [issue], usage: { input: 0, output: 0 }, model: '', truncated: false },
+    });
+    const usage = addUsage(r.usage, repaired.usage);
+    if (repaired.status === 'ready' && !(await applyCodeSmoke(repaired.scene, input.codeSmoke, fps)).failure) return { ...repaired, repairRounds: r.repairRounds + 1, usage };
+    const scene = withWarning(replaceCodeWithIllustration(r.scene, f.elementId), `code: elemen kode animasi diganti ilustrasi karena gagal dijalankan (${f.phase}: ${f.message.slice(0, 160)})`);
+    return { ...r, scene, usage };
+  };
+
   const animated = await animate(provider, { ...input, scenes: specs }, {
     ...(callbacks.signal ? { signal: callbacks.signal } : {}),
     ...(callbacks.onSceneStart ? { onSceneStart: callbacks.onSceneStart } : {}),
     onSceneDone: (o) => {
       callbacks.onSceneDone?.(o);
-      if (o.status === 'ok') emit({ index: o.index, storyboardId: o.storyboardId, status: 'ready', scene: o.scene, repairRounds: 0, warnings: o.warnings, usage: o.usage });
+      if (o.status !== 'ok') return;
+      const ready: SceneResult = { index: o.index, storyboardId: o.storyboardId, status: 'ready', scene: o.scene, repairRounds: 0, warnings: o.warnings, usage: o.usage };
+      if (input.codeSmoke && sceneHasCode(o.scene)) queue.push(async () => emit(await smoke(ready)));
+      else emit(ready);
     },
   });
 
-  const queue: (() => Promise<void>)[] = [];
   for (const o of animated.outcomes) {
     const spec = specs[o.index]!;
     const base = { index: o.index, storyboardId: o.storyboardId };
     if (o.status === 'invalid') {
       queue.push(async () => {
-        emit(await repairScene(provider, { input, spec, index: o.index, invalid: o, ...(input.maxRepairRounds !== undefined ? { maxRounds: input.maxRepairRounds } : {}), ...(callbacks.signal ? { signal: callbacks.signal } : {}), onRound: (round) => callbacks.onRepairRound?.(o.index, round) }));
+        emit(await smoke(await repairScene(provider, { input, spec, index: o.index, invalid: o, ...(input.maxRepairRounds !== undefined ? { maxRounds: input.maxRepairRounds } : {}), ...(callbacks.signal ? { signal: callbacks.signal } : {}), onRound: (round) => callbacks.onRepairRound?.(o.index, round) })));
       });
     } else if (o.status === 'failed') {
       queue.push(async () => emit({ ...base, status: 'error', scene: fallbackFor(input, spec), repairRounds: 0, reason: 'provider-error', error: o.error, usage: { input: 0, output: 0 } }));

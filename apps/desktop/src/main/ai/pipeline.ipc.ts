@@ -12,9 +12,14 @@ import { projectService } from '../projects/projects.ipc';
 import { secrets } from '../secrets/secrets.ipc';
 import { settings } from '../settings/settings.ipc';
 import { createDiskIllustrationCache } from './illustrationCache';
-import { renderCriticFrames } from './criticFrames';
+import { createCriticFrameRenderer } from './criticFrames';
+import { gateRenderWindow } from '../projects/codeGate';
+import { codeGate } from '../projects/projects.ipc';
 import { brandKitService } from '../brandKit/brandKit.ipc';
 import { formatBrandKitPromptAddendum } from '../brandKit/brandKitService';
+import { currentEntitlements } from '../license/entitlements';
+import { createRenderWindow } from '../windows/renderWindow';
+import { createCodeSmokeTester } from './codeSmokeTester';
 import { createPipelineService, type JobEmitter, type PipelineService } from './pipelineService';
 import { buildProviderFromSettings, listModelsForSettings, probeAndSaveProfile } from './providerFactory';
 
@@ -71,7 +76,14 @@ export function registerPipelineHandlers(options: { fetch?: typeof fetch | undef
         return outcome.ok ? { ref: outcome.ref } : undefined;
       },
     },
-    renderFrames: renderCriticFrames,
+    renderFrames: createCriticFrameRenderer(async (size) => gateRenderWindow(await createRenderWindow(size), codeGate())),
+    entitlements: () => currentEntitlements({ packaged: app.isPackaged, env: process.env }),
+    // Uji asap elemen code: jendela render kecil tersembunyi, dipakai ulang selama satu generate.
+    codeSmoke: (project) =>
+      createCodeSmokeTester({
+        project,
+        openHiddenRuntime: () => createRenderWindow({ width: 360, height: Math.max(1, Math.round((360 * project.settings.height) / project.settings.width)) }),
+      }),
     emit: emitter,
     log: logger,
   });

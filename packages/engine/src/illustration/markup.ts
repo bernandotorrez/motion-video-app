@@ -105,6 +105,21 @@ export function applyDrawOn(markup: string, progress: number): string {
   );
 }
 
+const OPEN_STROKES = new Set(['path', 'line', 'polyline']);
+const q = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/**
+ * Pola garis berjalan (preset dash-travel) pada garis terbuka (path/line/polyline), dalam satuan pathLength=1.
+ * Isian tidak terpengaruh dash, jadi bentuk berisi tetap utuh; hanya stroke yang "mengalir".
+ */
+export function applyDashTravel(markup: string, dt: { dash: number; gap: number; offset: number }): string {
+  return patchTags(markup, (tag) =>
+    OPEN_STROKES.has(tag)
+      ? { attrs: { pathLength: '1' }, css: `stroke-dasharray:${q(dt.dash)} ${q(dt.gap)};stroke-dashoffset:${q(dt.offset)}` }
+      : undefined,
+  );
+}
+
 /** `viewBox` root: [x, y, w, h] atau undefined. */
 export function rootViewBox(markup: string): [number, number, number, number] | undefined {
   const root = /<svg\b[^>]*>/i.exec(markup)?.[0];

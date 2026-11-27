@@ -132,6 +132,22 @@ describe('rekam → putar ulang', () => {
     await expect(player.structured({ ...request, messages: [{ role: 'user', content: 'halo!' }] })).rejects.toMatchObject({ name: 'ReplayError', replayCode: 'MISSING_FIXTURE' });
   });
 
+  it('rekey: system prompt berubah, pesan sama → respons lama dipakai ulang di kunci baru, tanpa jaringan; pesan berbeda tetap MISSING', async () => {
+    const real = (async () => sseResponse('{"a":5}')) as unknown as typeof fetch;
+    await new AnthropicProvider({ apiKey: 'sk-ant-api03-KUNCI-1234567890', fetch: createAIFetch({ mode: 'record', dir, baseFetch: real, stage: 'animate' }) }).structured({ ...request, system: [{ text: 'aturan lama' }] });
+    const rekeyer = new AnthropicProvider({ apiKey: 'replay-valid-0000000000', fetch: createAIFetch({ mode: 'replay', rekey: true, dir, baseFetch: failingFetch, stage: 'animate' }) });
+    expect((await rekeyer.structured({ ...request, system: [{ text: 'aturan BARU' }] })).data).toEqual({ a: 5 });
+    expect(await readdir(join(dir, 'anthropic', 'animate'))).toHaveLength(2);
+    // Setelah rekey, replay biasa menemukan fixture baru.
+    const player = new AnthropicProvider({ apiKey: 'replay-valid-0000000000', fetch: createAIFetch({ mode: 'replay', dir, baseFetch: failingFetch, stage: 'animate' }) });
+    expect((await player.structured({ ...request, system: [{ text: 'aturan BARU' }] })).data).toEqual({ a: 5 });
+    // Skema keluaran yang bertambah (aditif) juga boleh berbeda.
+    const wider = { ...request, schema: z.object({ a: z.number(), b: z.string().optional() }), system: [{ text: 'aturan BARU' }] };
+    expect((await rekeyer.structured(wider)).data).toEqual({ a: 5 });
+    await expect(rekeyer.structured({ ...request, system: [{ text: 'aturan BARU' }], messages: [{ role: 'user', content: 'lain' }] })).rejects.toMatchObject({ replayCode: 'MISSING_FIXTURE' });
+    expect(failingFetch).not.toHaveBeenCalled();
+  });
+
   it('rekaman ditolak (SECRET_IN_FIXTURE) bila isi respons mirip API key', async () => {
     const leaky = (async () => new Response(JSON.stringify({ oops: 'sk-ant-api03-BOCOR-1234567890' }), { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
     const f = createAIFetch({ mode: 'record', dir, baseFetch: leaky });

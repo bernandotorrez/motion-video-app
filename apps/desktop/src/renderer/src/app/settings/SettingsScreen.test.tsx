@@ -285,4 +285,13 @@ describe('API key (AC: bisa dihapus)', () => {
     await user.click(await screen.findByRole('option', { name: /Penuh/ }));
     await waitFor(() => expect(of('settings:set')).toContainEqual({ ai: { criticMode: 'full' } }));
   });
+
+  it('elemen kode animasi dapat dimatikan dan tersimpan ke ai.codeScenes', async () => {
+    const user = userEvent.setup();
+    const { of } = await setup();
+    await user.click(screen.getByRole('button', { name: /Elemen kode animasi/ }));
+    await user.click(await screen.findByRole('option', { name: 'Mati' }));
+    await waitFor(() => expect(of('settings:set')).toContainEqual({ ai: { codeScenes: 'off' } }));
+  });
 });
+

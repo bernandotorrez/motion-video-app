@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   applyIdPatch,
+  motionScore,
   type PatchOp,
   type ProjectDocumentData,
   type SceneData,
@@ -65,11 +66,16 @@ export interface EvaluateSceneInput {
   framesPngBase64: readonly string[];
   mode?: QualityMode | undefined;
   model?: string | undefined;
+  /** fps proyek untuk skor gerak (default 30). */
+  fps?: number | undefined;
 }
 
 export interface EvaluateSceneResult {
   output: CriticOutputData;
+  /** Rata-rata 5 kriteria visual dari model (dasar keputusan patch/revert). */
   avgScore: number;
+  /** Skor gerak 1..5 dari JSON adegan (model hanya melihat 3 frame diam, jadi gerak dinilai terpisah). */
+  motionScore: number;
   usage: Usage;
 }
 
@@ -89,6 +95,8 @@ export interface CriticSceneResult {
   scene: SceneData;
   scoreBefore: number;
   scoreAfter: number;
+  /** Skor gerak 1..5 adegan akhir (dari JSON: ritme momen + gerak berkelanjutan, docs/10 §8). */
+  motionScore: number;
   patched: boolean;
   reverted: boolean;
   issues: string[];
@@ -187,9 +195,11 @@ export async function evaluateScene(provider: LLMProvider, input: EvaluateSceneI
   if (res.stopReason === 'refusal') throw new AIError('REFUSAL', 'Model menolak mengevaluasi adegan ini.');
   const parsed = CriticOutput.safeParse(res.data);
   if (!parsed.success) throw new AIError('INVALID_OUTPUT', 'Format keluaran CRITIC tidak sesuai skema.');
+  const motion = motionScore(input.scene, input.fps ?? 30);
   return {
     output: parsed.data,
     avgScore: averageCriticScore(parsed.data.scores),
+    motionScore: motion,
     usage: res.usage,
   };
 }
@@ -235,6 +245,11 @@ function tryApplyCriticPatch(
  * maksimal 1 putaran patch perbaikan. Di mode `full`, mengevaluasi ulang adegan terpatch dan membatalkan patch jika skor turun.
  */
 export async function runCriticOnScene(provider: LLMProvider, input: CriticSceneInput, signal?: AbortSignal): Promise<CriticSceneResult> {
+  const result = await criticOnScene(provider, input, signal);
+  return { ...result, motionScore: motionScore(result.scene, input.project.settings.fps) };
+}
+
+async function criticOnScene(provider: LLMProvider, input: CriticSceneInput, signal?: AbortSignal): Promise<Omit<CriticSceneResult, 'motionScore'>> {
   const theme = input.theme ?? promptThemeOf(input.project);
   const originalScene = input.project.scenes.find((s) => s.id === input.sceneId);
   if (!originalScene) throw new RangeError(`Adegan ${input.sceneId} tidak ditemukan di proyek.`);
@@ -245,7 +260,7 @@ export async function runCriticOnScene(provider: LLMProvider, input: CriticScene
 
   const initial = await evaluateScene(
     provider,
-    { scene: originalScene, theme, framesPngBase64: framesBefore, mode: input.quality, model: input.model },
+    { scene: originalScene, theme, framesPngBase64: framesBefore, mode: input.quality, model: input.model, fps: input.project.settings.fps },
     signal,
   );
   let totalUsage = initial.usage;
@@ -302,7 +317,7 @@ export async function runCriticOnScene(provider: LLMProvider, input: CriticScene
   const framesAfter = rawAfter.map(toBase64);
   const reEval = await evaluateScene(
     provider,
-    { scene: candidate.scene, theme, framesPngBase64: framesAfter, mode: input.quality, model: input.model },
+    { scene: candidate.scene, theme, framesPngBase64: framesAfter, mode: input.quality, model: input.model, fps: input.project.settings.fps },
     signal,
   );
   totalUsage = addUsage(totalUsage, reEval.usage);

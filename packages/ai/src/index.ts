@@ -23,6 +23,7 @@ export * from './pricing';
 export * from './library';
 export * from './stages/animate';
 export * from './stages/repair';
+export * from './stages/codeSmoke';
 export * from './pipeline';
 export * from './prompts/interimTheme';
 export * from './stages/illustrate';

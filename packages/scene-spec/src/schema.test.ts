@@ -7,7 +7,7 @@ const fixture = (name: string): unknown =>
 const clone = <T>(v: T): T => structuredClone(v);
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- fixture JSON dimutasi dinamis di tes
-const base = () => clone(fixture('spec-v1.json')) as Doc;
+const base = () => clone(fixture('spec-v3.json')) as Doc;
 
 /** Hasil parse → daftar `path: pesan` yang mudah dibaca dan dibandingkan. */
 function problems(doc: unknown): string[] {
@@ -20,12 +20,12 @@ const firstPath = (doc: unknown): string => {
 };
 
 describe('fixture valid', () => {
-  it.each(['spec-v1.json', 'spec-v1-cinematic.json'])('%s lolos parse', (name) => {
+  it.each(['spec-v3.json', 'spec-v3-cinematic.json'])('%s lolos parse', (name) => {
     expect(problems(fixture(name))).toEqual([]);
   });
 
   it('hasil parse sama dengan masukan (tanpa default tersembunyi)', () => {
-    const doc = fixture('spec-v1-cinematic.json');
+    const doc = fixture('spec-v3-cinematic.json');
     expect(ProjectDocument.parse(doc)).toEqual(doc);
   });
 });
@@ -131,5 +131,17 @@ describe('sinkron tipe', () => {
   it('GroupElementData menyertakan children bertipe SceneElementData', () => {
     expectTypeOf<GroupElementData['children']>().toEqualTypeOf<SceneElementData[]>();
     expectTypeOf<Extract<SceneElementData, { type: 'text' }>['text']>().toEqualTypeOf<string>();
+  });
+
+  it('elemen code: batas source 8000, props 24, dan width > 0', () => {
+    const scene = () => clone(fixture('spec-v3-code.json')) as Doc;
+    const codeOf = (d: Doc) => (d['scenes'] as { elements: Record<string, unknown>[] }[])[0]!.elements.find((e) => e['type'] === 'code')!;
+    expect(ProjectDocument.safeParse(scene()).success).toBe(true);
+    const long = scene(); codeOf(long)['source'] = 'x'.repeat(8001);
+    expect(ProjectDocument.safeParse(long).success).toBe(false);
+    const many = scene(); codeOf(many)['props'] = Array.from({ length: 25 }, (_, i) => ({ name: `p${i}`, value: i }));
+    expect(ProjectDocument.safeParse(many).success).toBe(false);
+    const zero = scene(); (codeOf(zero)['transform'] as Record<string, unknown>)['width'] = 0;
+    expect(ProjectDocument.safeParse(zero).success).toBe(false);
   });
 });

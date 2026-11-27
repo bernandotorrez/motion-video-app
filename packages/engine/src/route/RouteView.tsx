@@ -28,6 +28,7 @@ export function RouteView({ el, s, origin }: Pick<ViewProps<'route'>, 'el' | 's'
   const color = ctx.resolveColor(s.color ?? el.color ?? '$ink');
   // Titik awal rute = pusat kanvas + transform; anchor diabaikan (koordinat titik sudah relatif terhadap asal itu).
   const style = boxStyle({ ...el, transform: { ...el.transform, anchor: [0, 0] } } as SceneElementData, { ...s, width: undefined, height: undefined }, ctx, origin);
+  const travel = s.dashTravel && el.style !== 'dashed' && el.style !== 'dotted' ? s.dashTravel : undefined;
   const dash = el.style === 'dashed' ? `${r4(width * 2.6)} ${r4(width * 2)}` : el.style === 'dotted' ? `0 ${r4(width * 2.2)}` : undefined;
 
   return (
@@ -41,6 +42,7 @@ export function RouteView({ el, s, origin }: Pick<ViewProps<'route'>, 'el' | 's'
           strokeLinecap={el.style === 'dashed' ? 'butt' : 'round'}
           strokeLinejoin="round"
           {...(dash ? { strokeDasharray: dash } : {})}
+          {...(travel ? { pathLength: 1, strokeDasharray: `${r4(travel.dash)} ${r4(travel.gap)}`, strokeDashoffset: r4(travel.offset) } : {})}
         />
       </svg>
     </div>

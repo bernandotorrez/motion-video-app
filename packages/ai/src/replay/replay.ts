@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { AIError } from '../providers/errors';
 
@@ -9,6 +9,9 @@ import { AIError } from '../providers/errors';
  *
  * - `AI_RECORD=1`  : panggil API sungguhan, simpan respons ke fixture.
  * - `AI_REPLAY=1`  : TIDAK PERNAH memanggil jaringan; hanya memutar fixture (hilang → error yang menjelaskan cara merekam).
+ * - `AI_REKEY=1`   : (bersama replay) bila fixture hilang tetapi ada fixture dengan permintaan identik KECUALI system
+ *   prompt dan skema keluaran, responsnya disalin ke kunci baru. Untuk perubahan aturan/katalog/skema aditif tanpa
+ *   biaya API; pesan pengguna yang berbeda tetap MISSING (perlu rekaman sungguhan).
  * - Fixture tidak menyimpan header permintaan (key) dan menolak ditulis bila isinya mirip key.
  */
 export type AIMode = 'live' | 'record' | 'replay';
@@ -87,6 +90,8 @@ export interface Fixture {
   recordedAt: string;
   /** true = ditulis tangan/sintetis, bukan rekaman API sungguhan. */
   synthetic?: boolean;
+  /** Hash fixture asal bila respons disalin oleh AI_REKEY (system prompt berubah, pesan sama). */
+  rekeyedFrom?: string;
   provider: string;
   stage: string;
   variant: string;
@@ -111,7 +116,65 @@ export interface AIFetchOptions {
   stage?: string;
   /** Tandai fixture sebagai sintetis (ditulis tangan/dihasilkan skrip, bukan rekaman API sungguhan). */
   synthetic?: boolean;
+  /** Replay: salin respons fixture yang hanya berbeda system prompt (default dari env `AI_REKEY`). */
+  rekey?: boolean;
   now?: () => Date;
+}
+
+/**
+ * Permintaan tanpa system prompt (Anthropic `system`, Gemini `systemInstruction`, pesan ber-role system) dan tanpa
+ * skema keluaran (Anthropic `output_config.format.schema`, Gemini `generationConfig.responseSchema/responseJsonSchema`).
+ */
+function withoutSystem(body: unknown): unknown {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return body;
+  const rest = structuredClone(body) as Record<string, unknown>;
+  delete rest['system'];
+  delete rest['systemInstruction'];
+  if (Array.isArray(rest['messages'])) rest['messages'] = (rest['messages'] as { role?: string }[]).filter((m) => m?.role !== 'system');
+  const format = (rest['output_config'] as { format?: Record<string, unknown> } | undefined)?.format;
+  if (format) delete format['schema'];
+  const gen = rest['generationConfig'] as Record<string, unknown> | undefined;
+  if (gen) {
+    delete gen['responseSchema'];
+    delete gen['responseJsonSchema'];
+  }
+  return rest;
+}
+
+const commonPrefix = (a: string, b: string) => {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+};
+
+/** Fixture di folder yang sama yang permintaannya identik kecuali system prompt (paling mirip system-nya bila > 1). */
+async function findRekeySource(folder: string, method: string, path: string, body: unknown): Promise<{ fixture: Fixture; hash: string } | undefined> {
+  let names: string[];
+  try {
+    names = (await readdir(folder)).filter((n) => n.endsWith('.json'));
+  } catch {
+    return undefined;
+  }
+  const target = stableStringify(withoutSystem(body));
+  const system = stableStringify((body as Record<string, unknown> | null)?.['system'] ?? (body as Record<string, unknown> | null)?.['systemInstruction'] ?? null);
+  let best: { fixture: Fixture; hash: string; score: number } | undefined;
+  for (const name of names.sort()) {
+    const f = JSON.parse(await readFile(join(folder, name), 'utf8')) as Fixture;
+    if (f.request.method !== method || f.request.path !== path || stableStringify(withoutSystem(f.request.body)) !== target) continue;
+    const b = f.request.body as Record<string, unknown> | null;
+    const score = commonPrefix(system, stableStringify(b?.['system'] ?? b?.['systemInstruction'] ?? null));
+    if (!best || score > best.score) best = { fixture: f, hash: name.replace(/\.json$/, ''), score };
+  }
+  return best;
+}
+
+async function writeFixture(path: string, fixture: Fixture): Promise<void> {
+  const serialized = `${JSON.stringify(fixture, null, 2)}\n`;
+  if (SECRET.test(serialized)) throw new ReplayError('Fixture ditolak: isinya mirip API key. Periksa prompt/respons sebelum merekam.', 'SECRET_IN_FIXTURE');
+  await mkdir(dirname(path), { recursive: true });
+  const tmp = `${path}.tmp`;
+  await writeFile(tmp, serialized);
+  await rename(tmp, path);
 }
 
 const providerFromHost = (url: string): string => {
@@ -150,6 +213,7 @@ function sseStream(text: string): ReadableStream<Uint8Array> {
 
 export function createAIFetch(options: AIFetchOptions): typeof fetch {
   const now = options.now ?? (() => new Date());
+  const rekey = options.rekey ?? truthy(typeof process === 'undefined' ? undefined : process.env['AI_REKEY']);
 
   return async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -168,13 +232,18 @@ export function createAIFetch(options: AIFetchOptions): typeof fetch {
       try {
         fixture = JSON.parse(await readFile(path, 'utf8')) as Fixture;
       } catch (e) {
-        if ((e as { code?: string }).code === 'ENOENT') {
+        const source = (e as { code?: string }).code === 'ENOENT' && rekey ? await findRekeySource(dirname(path), method, normalizeUrl(url), body ?? null) : undefined;
+        if (source) {
+          fixture = { ...source.fixture, rekeyedFrom: source.hash, request: { method, path: normalizeUrl(url), body: body ?? null } };
+          await writeFixture(path, fixture);
+        } else if ((e as { code?: string }).code === 'ENOENT') {
           throw new ReplayError(
             `Fixture AI tidak ditemukan (${provider}/${options.stage ?? '_'}/${variant}/${hash}). Prompt/model berubah? Rekam ulang dengan AI_RECORD=1.`,
             'MISSING_FIXTURE',
           );
+        } else {
+          throw new ReplayError(`Fixture AI rusak: ${path}`, 'BAD_FIXTURE');
         }
-        throw new ReplayError(`Fixture AI rusak: ${path}`, 'BAD_FIXTURE');
       }
       if (fixture.version !== 1 || typeof fixture.response?.status !== 'number') throw new ReplayError(`Fixture AI tidak dikenali: ${path}`, 'BAD_FIXTURE');
       const isSse = (fixture.response.headers['content-type'] ?? '').includes('text/event-stream');
@@ -201,12 +270,7 @@ export function createAIFetch(options: AIFetchOptions): typeof fetch {
       request: { method, path: normalizeUrl(url), body: body ?? null },
       response: { status: response.status, headers: kept, body: text },
     };
-    const serialized = `${JSON.stringify(fixture, null, 2)}\n`;
-    if (SECRET.test(serialized)) throw new ReplayError('Fixture ditolak: isinya mirip API key. Periksa prompt/respons sebelum merekam.', 'SECRET_IN_FIXTURE');
-    await mkdir(dirname(path), { recursive: true });
-    const tmp = `${path}.tmp`;
-    await writeFile(tmp, serialized);
-    await rename(tmp, path);
+    await writeFixture(path, fixture);
     return response;
   };
 }

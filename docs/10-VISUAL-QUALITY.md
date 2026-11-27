@@ -145,6 +145,8 @@ Look diterapkan juga di preview (kualitas preview "Hemat" boleh mematikan bloom 
 | Stagger | 3–6 frame antar item; kata judul 2–4 frame |
 | Durasi masuk | Kecil 10–16 frame, sedang 16–24, hero 24–40 (30 fps) |
 | Hold | Teks utama diam terbaca ≥ 1,2 dtk sebelum keluar/transisi |
+| Ritme (momen) | 3–4 momen tersebar di seluruh adegan; **tidak ada jeda > 2 dtk tanpa kejadian baru** (masuk, penekanan, keluar, keyframe). Pembuka 0–20%, penjelasan 25–65%, payoff 70–95% |
+| Gerak berkelanjutan | Ilustrasi/svg/route di lapisan depan terus bergerak setelah masuk (`float`, `sway`, `drift`, `dash-travel`, `partMotion`, atau keyframe) selama ≥ 50% umurnya |
 | Arah | Masuk searah alur cerita (perjalanan ke kanan = masuk dari kiri) |
 | Transisi | Match-cut bentuk/warna, whip-pan dengan motion blur, wipe ornamen. Crossfade polos dipakai paling sedikit |
 | Motion blur | Gerak cepat (> 40 px/frame) diberi blur arah gerak (sub-frame sampling 4–8× saat render) |
@@ -161,15 +163,17 @@ Adegan lolos bila **semua** benar:
 - [ ] Judul memakai treatment tema, dengan satu kata kunci ditonjolkan.
 - [ ] Palet ≤ 2 dominan + 1 aksen, kontras teks lolos.
 - [ ] Tidak ada elemen yang masuk bersamaan tanpa stagger; tidak ada `linear` pada entrance.
+- [ ] Tidak ada jeda > 2 dtk tanpa momen baru; ilustrasi/garis depan tidak membeku setelah masuk.
 - [ ] Teks berada di safe area dan tidak menutupi titik fokus ilustrasi.
 
-Linter (`lintSceneQuality()`) memeriksa poin yang bisa diukur (jumlah layer, ambient, kamera, treatment, stagger, easing). Poin estetis dinilai Stage CRITIC.
+Linter (`lintSceneQuality()`) memeriksa poin yang bisa diukur (jumlah layer, ambient, kamera, treatment, stagger, easing, `quality-beats`, `quality-hero-motion`). Poin estetis dinilai Stage CRITIC. Ritme dan gerak berkelanjutan juga **diperbaiki otomatis** oleh `choreographScene` (recipe, tahap ANIMATE, auto-fix).
 
 ## 10. Stage CRITIC (Evaluasi Visual oleh AI)
 - Render 3 frame kunci per adegan (25%, 60%, 95%) ke PNG 540 px.
 - Kirim ke model multimodal (Claude/Gemini) dengan rubrik: komposisi, kedalaman, keterbacaan, kesesuaian tema, "terlihat murahan/generik?" (skor 1–5 + alasan).
 - Skor rata-rata < 3,5 → minta **patch perbaikan** (maks. 1 putaran) dengan masukan spesifik ("tambah lapisan gunung jauh", "judul terlalu kecil", "hero prop terlalu ke kiri").
 - Mode: **Mati** · **Cepat** (hanya adegan pembuka) · **Penuh** (semua adegan). Default **Cepat**. Biaya ditampilkan di estimasi.
+- **Skor gerak** (`motionScore`, 1–5) dihitung dari JSON adegan, bukan oleh model (3 frame diam tidak bisa menunjukkan gerak): −1 per detik penuh membeku di atas 2 dtk, −1 per ilustrasi/garis depan yang diam (maks. −2). Dilaporkan terpisah dari rata-rata visual yang menjadi dasar patch/revert.
 
 ## 11. Golden Scenes
 - Setiap tema memiliki 6–10 **golden scene** buatan desainer (JSON + aset) yang menjadi: contoh few-shot untuk AI, baseline visual regression, dan materi galeri tema.

@@ -20,10 +20,10 @@
 ## 2. Struktur Tingkat Atas
 
 ```ts
-const SPEC_VERSION = 1;
+const SPEC_VERSION = 3;
 
 ProjectDocument = {
-  specVersion: 1,
+  specVersion: 3,
   id: string,
   meta: {
     title: string,
@@ -143,7 +143,7 @@ BaseElement = {
 | `particles` | `preset: 'confetti'\|'snow'\|'sparkles'\|'bubbles'\|'stars'\|'dust'`, `count`, `colors` | Deterministik dengan `settings.seed` |
 | `character` | `libraryId` (maskot bawaan tema), `pose`, `expression`, `lookAt?`, `talking?: boolean` | `talking` = gerak mulut sinkron dengan amplitudo VO |
 | `caption` | `trackRef: 'main'`, `style: CaptionStyle` | Biasanya otomatis, satu per adegan |
-| `code` *(1.x)* | `source` (JS), `props` | Sandbox, lihat ARCHITECTURE §8 |
+| `code` *(v3, Pro)* | `mode` (`svg`\|`canvas`), `source` (badan `function (api)`, ≤ 8.000 karakter), `props?` (≤ 24 `{name, value}`; warna boleh token), wajib `transform.width/height` & `a11yLabel`; maks 1 per adegan | Sandbox (ARCHITECTURE §8, ADR-013). `api`: `frame,t,p,fps,w,h,u,seed,props,rand(i),ease,ctx` |
 
 ### 3.2 AnimationPreset
 ```ts
@@ -163,6 +163,11 @@ PresetName =
   | 'zoom-through' | 'glitch' | 'none'
   // penekanan
   | 'pulse' | 'wiggle' | 'shake' | 'float' | 'spin' | 'highlight-sweep' | 'underline' | 'count-up' | 'heartbeat'
+  // gerak berkelanjutan (v2)
+  | 'sway'         // goyang rotasi ±amount° (bawaan 4), tidak meluruh, kembali tegak di ujung jendela
+  | 'drift'        // geser pelan sejauh distance (bawaan 40) ke direction (bawaan right); MENAHAN posisi akhir setelah jendela
+  | 'dash-travel'  // pola garis berjalan pada stroke (path/line/polyline, shape berstroke, route solid):
+                   // amount = jumlah ruas sepanjang garis (bawaan 5; ruas 82%, celah 18%), frequency = periode yang lewat per detik (bawaan 1,2)
 
 EasingName =
   'linear' | 'easeInQuad' | 'easeOutQuad' | 'easeInOutQuad' | 'easeInCubic' | 'easeOutCubic'
@@ -379,7 +384,8 @@ Edit dari chat AI maupun dari UI dinyatakan sebagai **RFC 6902 JSON Patch** rela
 ```ts
 // packages/scene-spec/src/migrations/index.ts
 export const migrations: Record<number, (doc: unknown) => unknown> = {
-  // 1: (doc) => ({ ...doc, specVersion: 2, /* ubah field */ }),
+  1: (doc) => ({ ...doc, specVersion: 2 }),  // v2 hanya menambah preset sway/drift/dash-travel
+  2: (doc) => ({ ...doc, specVersion: 3 }),  // v3 hanya menambah elemen code
 };
 export function migrate(doc: unknown): ProjectDocument  // terapkan berurutan lalu parse Zod
 ```
@@ -401,6 +407,9 @@ Ditetapkan saat engine ditulis; mengikat bagi semua renderer (preview dan ekspor
 - Easing bawaan: masuk `easeOutCubic`, keluar `easeInCubic`, penekanan `easeInOutCubic`, keyframe `easeInOutCubic` (untuk segmen yang dimulai di keyframe itu).
 - Jendela `emphasis` default mulai **setelah** `enter` selesai; jendela keluar default berakhir di akhir elemen (atau akhir adegan). `exit.at` (frame relatif `from`) menimpa awal jendela keluar.
 - **Keyframe** memakai frame **relatif awal adegan** (bukan `from` elemen) dan bernilai **absolut** (bukan selisih). Sebelum keyframe pertama dipakai nilai dasar/preset; di dalam rentang dan sesudahnya nilai keyframe **menimpa** hasil preset (nilai terakhir ditahan). Warna hex diinterpolasi; token tema (`$accent`) ditahan sampai keyframe berikutnya.
+- `elastic` memakai kurva pegas sendiri (`easeOutElastic` atas kemajuan ber-easing) sehingga benar-benar melampaui ukuran akhir lalu mendarat; `pop` tidak pernah melampaui 1.
+- `drift` satu-satunya penekanan yang menahan hasil akhirnya setelah jendela usai; penekanan lain kembali ke dasar. `dash-travel` tidak diterapkan selama `draw-on` masih berjalan (draw-on menang).
+- **Ritme (v2):** `motionBeats(scene)` mencatat momen (masuk, awal penekanan, keluar, keyframe) elemen di depan latar jauh (depth < 0,9, bukan partikel). `choreographScene(scene, fps)` (dipakai recipe themes dan tahap ANIMATE/auto-fix) menyebar separuh akhir entrance yang menumpuk di < 35% durasi sampai ±60%, menambah gerak berkelanjutan (`float`/`dash-travel`) pada ilustrasi/svg/route depan yang diam, lalu mengisi jeda > 2 dtk dengan aksen sekali-jalan. Murni dan idempoten.
 - Efek berbasis kemajuan (`wipe`, `mask-reveal`, `typewriter`, `word-by-word`, `char-cascade`, `draw-on`) hanya aktif selama p < 1; setelah tuntas keadaannya identik dengan elemen biasa.
 - `glitch` hanya menggeser posisi dan menyalakan penanda `glitch` (tanpa menyentuh opacity secara berkedip) agar aman dari kedipan berbahaya (WCAG 2.3.1); `shake` mulai dan berakhir dalam keadaan diam.
 - Semua acak/noise berasal dari `settings.seed` + hash id elemen: tanpa `Math.random`, `Date.now`, atau timer di engine (ditegakkan lint), sehingga hasil identik di preview, ekspor, dan saat seek mundur.

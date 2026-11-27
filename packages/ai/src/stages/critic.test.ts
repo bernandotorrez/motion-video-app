@@ -32,6 +32,7 @@ describe('helper Stage CRITIC', () => {
   it('averageCriticScore menghitung rata-rata 5 kriteria dan menjepit ke [1, 5]', () => {
     expect(averageCriticScore({ composition: 4, depth: 3, readability: 5, themeFit: 4, polish: 4 })).toBe(4);
     expect(averageCriticScore({ composition: 0, depth: 10, readability: 3, themeFit: 3, polish: 3 })).toBe(3);
+
   });
 
   it('criticRequest mengirim 3 blok gambar PNG dalam pesan user dengan prompt system cacheable', () => {
@@ -71,6 +72,9 @@ describe('runCritic (unit + AC T-152)', () => {
     expect(calls).toHaveLength(1);
     expect(res.results).toHaveLength(1);
     expect(res.results[0]).toMatchObject({ sceneId: 's1', patched: true, reverted: false });
+    // Skor gerak dihitung dari JSON adegan akhir (bukan dari model) dan selalu 1..5.
+    expect(res.results[0]!.motionScore).toBeGreaterThanOrEqual(1);
+    expect(res.results[0]!.motionScore).toBeLessThanOrEqual(5);
 
     const s1 = res.project.scenes[0]!;
     expect(s1.ambient.length).toBe(1);

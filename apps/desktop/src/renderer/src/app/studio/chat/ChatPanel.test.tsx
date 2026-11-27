@@ -246,3 +246,12 @@ describe('ChatPanel — konteks dan saran', () => {
 });
 
 vi.setConfig({ testTimeout: 15_000 });
+
+describe('ChatPanel — isi otomatis dari inspector', () => {
+  it('event gerak:chat-prefill mengisi kotak pesan', async () => {
+    setup();
+    act(() => void window.dispatchEvent(new CustomEvent('gerak:chat-prefill', { detail: 'Perbaiki kode animasi "Gelombang"' })));
+    expect((screen.getByRole('textbox', { name: 'Pesan untuk AI' }) as HTMLTextAreaElement).value).toBe('Perbaiki kode animasi "Gelombang"');
+  });
+});
+

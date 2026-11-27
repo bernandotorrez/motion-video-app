@@ -3,7 +3,8 @@ import { AppError } from '@gerak/ipc-contract';
 import { handle } from '../ipc/router';
 import { logger } from '../logging/logger';
 import { ASSET_SCHEME } from '../protocol/assetPath';
-import { projectService } from '../projects/projects.ipc';
+import { codeGate, projectService } from '../projects/projects.ipc';
+import { gateRenderWindow } from '../projects/codeGate';
 import { createRenderWindow } from '../windows/renderWindow';
 import { generateCoversForProject } from './coverGenerator';
 import { createThumbnailService, type ThumbnailService } from './thumbnailService';
@@ -13,7 +14,7 @@ let service: ThumbnailService | undefined;
 export function registerThumbnailHandlers(): ThumbnailService {
   service = createThumbnailService({
     projects: projectService(),
-    createWindow: (size) => createRenderWindow(size),
+    createWindow: async (size) => gateRenderWindow(await createRenderWindow(size), codeGate()),
     log: logger,
   });
   app.on('will-quit', () => service?.dispose());
@@ -31,7 +32,7 @@ export function registerThumbnailHandlers(): ThumbnailService {
       doc,
       titleOverride,
       capturePngAt: async (adaptedDoc, frame, size) => {
-        const win = await createRenderWindow(size);
+        const win = gateRenderWindow(await createRenderWindow(size), codeGate());
         try {
           await win.load(adaptedDoc);
           await win.seek(frame);

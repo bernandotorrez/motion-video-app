@@ -1,4 +1,4 @@
-import { AMBIENT_PRESETS, MAX_FRAMES, NAMED_EASINGS, PRESET_NAMES, RECIPE_IDS, THEME_IDS, type ProjectDocumentData, type SceneElementData } from '@gerak/scene-spec';
+import { AMBIENT_PRESETS, CODE_SOURCE_MAX, checkCodeSource, MAX_FRAMES, NAMED_EASINGS, PRESET_NAMES, RECIPE_IDS, THEME_IDS, type ProjectDocumentData, type SceneElementData } from '@gerak/scene-spec';
 import { locate } from '../canvas/elementOps';
 
 type Draft = ProjectDocumentData;
@@ -296,3 +296,25 @@ export function setCaptionPosition(doc: Draft, position: 'bottom' | 'center' | '
   doc.captions.style.position = position;
   return true;
 }
+
+/** Nilai props elemen code; tipe harus sama dengan nilai lama (angka tetap angka, dst.). */
+export function setCodeProp(doc: Draft, sceneId: string, elementId: string, name: string, value: number | string | boolean): boolean {
+  const el = locate(doc, sceneId, elementId)?.element;
+  if (!el || el.locked === true || el.type !== 'code') return false;
+  const prop = el.props?.find((p) => p.name === name);
+  if (!prop || typeof prop.value !== typeof value || prop.value === value) return false;
+  if (typeof value === 'number' && !Number.isFinite(value)) return false;
+  if (typeof value === 'string' && value.length > 200) return false;
+  prop.value = value;
+  return true;
+}
+
+/** Sumber elemen code; ditolak bila tidak lolos cek sintaks/token terlarang atau melebihi batas. */
+export function setCodeSource(doc: Draft, sceneId: string, elementId: string, source: string): boolean {
+  const el = locate(doc, sceneId, elementId)?.element;
+  if (!el || el.locked === true || el.type !== 'code') return false;
+  if (source.length === 0 || source.length > CODE_SOURCE_MAX || checkCodeSource(source) !== undefined || el.source === source) return false;
+  el.source = source;
+  return true;
+}
+

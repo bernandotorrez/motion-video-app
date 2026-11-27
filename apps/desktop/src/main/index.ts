@@ -19,6 +19,7 @@ import { initSecrets, registerSecretsHandlers } from './secrets/secrets.ipc';
 import { initSettings, registerSettingsHandlers, settings } from './settings/settings.ipc';
 import { initLogging, logger } from './logging/logger';
 import { installAssetProtocol, registerAssetScheme } from './protocol/assetProtocol';
+import { installSandboxProtocol } from './protocol/sandboxProtocol';
 import { registerAssetRoot } from './protocol/assetRoots';
 import { installSecurityGuards } from './security/guards';
 import { appWindows } from './windows/appWindows';
@@ -68,6 +69,7 @@ if (!app.requestSingleInstanceLock()) {
     registerThumbnailHandlers();
     registerUsageHandlers();
     installAssetProtocol();
+    installSandboxProtocol();
     // Hook uji E2E: hanya di build non-produksi.
     const e2eRoot = process.env['GERAK_E2E_ASSET_ROOT'];
     if (!app.isPackaged && e2eRoot) registerAssetRoot('e2e', e2eRoot);

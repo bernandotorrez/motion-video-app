@@ -1,3 +1,4 @@
+import type { CodeRunner } from '../code/types';
 import { createContext, useContext, type ReactNode } from 'react';
 
 import type { CaptionCue, LookOverrideData } from '@gerak/scene-spec';
@@ -52,6 +53,8 @@ export interface StageContext {
   captionCues?: readonly CaptionCue[];
   /** Frame komposisi global untuk sinkronisasi takarir. */
   globalFrame?: number;
+  /** Runtime elemen `code` (sandbox di aplikasi); tanpa ini elemen code tidak dijalankan. */
+  codeRunner?: CodeRunner;
   /** Peringatan render (token tak dikenal, elemen belum didukung, dll.). */
   reportWarning?(message: string): void;
 }
@@ -75,6 +78,7 @@ export interface StageOptions {
   captionCues?: readonly CaptionCue[];
   globalFrame?: number;
   reportWarning?: StageContext['reportWarning'];
+  codeRunner?: CodeRunner;
 }
 
 export function createStageContext(options: StageOptions): StageContext {
@@ -117,6 +121,7 @@ export function createStageContext(options: StageOptions): StageContext {
     ...(options.captionCues ? { captionCues: options.captionCues } : {}),
     ...(options.globalFrame !== undefined ? { globalFrame: options.globalFrame } : {}),
     ...(reportWarning ? { reportWarning } : {}),
+    ...(options.codeRunner ? { codeRunner: options.codeRunner } : {}),
   };
 }
 

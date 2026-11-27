@@ -3,14 +3,16 @@ import { net, protocol, type Session } from 'electron';
 import { logger } from '../logging/logger';
 import { getAssetRoots } from './assetRoots';
 import { ASSET_SCHEME, resolveAssetPath } from './assetPath';
+import { SANDBOX_PRIVILEGES } from './sandboxProtocol';
 
-/** WAJIB dipanggil sebelum event `ready`. */
+/** WAJIB dipanggil sebelum event `ready`. Semua scheme aplikasi didaftarkan sekaligus (panggilan berikutnya menimpa yang lama). */
 export function registerAssetScheme(): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: ASSET_SCHEME,
       privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
     },
+    SANDBOX_PRIVILEGES,
   ]);
 }
 

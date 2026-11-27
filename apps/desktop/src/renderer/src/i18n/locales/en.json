@@ -34,6 +34,7 @@
       "readFailed": "The file couldn't be read."
     },
     "ai": {
+      "codeScenePro": "Animated code elements are a Pro feature. Upgrade to Pro to create or change them through chat.",
       "authInvalid": "The AI provider rejected your key. Please check it.",
       "quotaExceeded": "The AI provider account is out of quota or credit.",
       "rateLimited": "The AI provider is rate-limiting requests. Try again shortly.",
@@ -71,7 +72,10 @@
       "failed": "Export failed. Try again; if it keeps happening, lower the number of render workers in Settings.",
       "badLocation": "Unknown save location. Choose a location again.",
       "fileMissing": "The exported file is no longer at its location.",
-      "cannotWrite": "The destination folder can't be used. Choose another location."
+      "cannotWrite": "The destination folder can't be used. Choose another location.",
+      "codeNotRunnable": "This project contains animated code that is not approved yet or is turned off in Settings, so it cannot be exported. Approve the code in the Studio, or export without the code elements.",
+      "codeScenePro": "This project contains animated code elements, a Pro feature. Upgrade to Pro, or export without the code elements.",
+      "codeSceneFailed": "An animated code element failed to draw during export. Open its scene to see the error, then fix it or ask the AI to fix it."
     },
     "tts": {
       "disabled": "Voice narration is disabled. Choose ElevenLabs or Gemini in Settings → Voice."
@@ -132,6 +136,10 @@
       "critic": "Visual critic (CRITIC)",
       "criticDesc": "AI reviews rendered keyframes to refine depth, readability, and composition.",
       "criticPlaceholder": "Choose CRITIC mode",
+      "codeScenes": "Animated code elements (Pro)",
+      "codeScenesDesc": "Let the AI write code for visuals that explain a process (waves, orbits, light scattering). Turn off if you do not want code to run.",
+      "codeScenesAuto": "On",
+      "codeScenesOff": "Off",
       "criticOff": "Off (no visual review)",
       "criticFast": "Fast (opening scene only)",
       "criticFull": "Full (all scenes + verify patch)",
@@ -708,6 +716,7 @@
     "inspector": {
       "label": "Inspector",
       "title": "Inspector",
+      "code": {"title": "Animated code", "proBadge": "Pro", "proHint": "Animated code elements are a Pro feature. You can still view them, but changing and exporting them requires Pro.", "untrusted": "This project contains animated code from elsewhere. The code will not run until you allow it.", "trust": "Run code", "error": "Code failed ({{phase}}): {{message}}", "askAi": "Ask AI to fix", "askAiPrompt": "Fix the animated code \"{{name}}\": it failed during {{phase}} with the message: {{message}}", "edit": "Edit code", "editorTitle": "Animated code — {{name}}", "sourceLabel": "Code", "cancel": "Cancel", "save": "Save", "editAction": "Edit code {{name}}"},
       "tabs": "Inspector sections",
       "project": "Project",
       "scene": "Scene",
@@ -998,6 +1007,7 @@
       },
       "types": {
         "text": "Text",
+        "code": "Animated code",
         "illustration": "Image",
         "shape": "Shape",
         "image": "Photo",
@@ -1183,6 +1193,8 @@
       "png-sequence": "PNG sequence (per frame)"
     },
     "multiAspect": "Batch export additional ratios",
+    "stripCode": "Export without animated code elements",
+    "stripCodeHint": "Animated code elements are replaced by an empty box in the result. Useful if you do not have Pro yet or have not approved the code from an imported project.",
     "hardwareAccel": "Hardware GPU acceleration when available (falls back to CPU)",
     "extras": "Subtitles & cover thumbnails",
     "downloadSrt": "Download SRT",

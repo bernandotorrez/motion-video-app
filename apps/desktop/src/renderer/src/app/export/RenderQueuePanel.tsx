@@ -37,7 +37,7 @@ function Item({ entry }: { entry: QueueEntry }) {
   const onReveal = () => open('reveal');
   const retry = async () => {
     try {
-      const { jobId } = await invoke('render:start', { projectId: entry.projectId, preset: entry.preset, resume: true, ...(entry.outputToken ? { outputToken: entry.outputToken } : {}) });
+      const { jobId } = await invoke('render:start', { projectId: entry.projectId, preset: entry.preset, resume: true, ...(entry.outputToken ? { outputToken: entry.outputToken } : {}), ...(entry.stripCode ? { stripCode: true } : {}) });
       renderQueue.replace(entry.jobId, { ...entry, jobId });
     } catch {
       /* galat tampil lewat entri baru bila job sempat dibuat; selain itu entri lama tetap menampilkan galatnya */

@@ -6,7 +6,7 @@ import { hashInts, hashString } from '../time/noise';
 import { Missing, type ViewProps } from '../elements/views';
 import { useSvgText } from './useSvgText';
 import { useLighting, rimOffset } from './lighting';
-import { applyDrawOn, applyPartPoses, drawOnProgress, findParts, fitRootSvg, paletteStyle, rootViewBox, type PartPoseCss } from './markup';
+import { applyDashTravel, applyDrawOn, applyPartPoses, drawOnProgress, findParts, fitRootSvg, paletteStyle, rootViewBox, type PartPoseCss } from './markup';
 import { partPose } from './partMotion';
 
 const RIM_UNITS = 3.5;
@@ -56,6 +56,7 @@ export function IllustrationView({ el, s, style, frame }: ViewProps<'illustratio
     markup = applyPartPoses(markup, poses, prepared.parts);
     const draw = drawOnProgress(el, s.drawProgress, frame);
     if (draw !== undefined) markup = applyDrawOn(markup, draw);
+    if (s.dashTravel && (draw === undefined || draw >= 1)) markup = applyDashTravel(markup, s.dashTravel);
   }
 
   const vars = paletteStyle(ctx.themeColors, Object.fromEntries((el.palette ?? []).map((p) => [p.name, ctx.resolveColor(p.color)])));
