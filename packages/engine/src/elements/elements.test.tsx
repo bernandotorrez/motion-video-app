@@ -175,6 +175,35 @@ describe('TextView', () => {
     const auto = el({ type: 'text', text: 'x', style: { font: '$body', size: 40, weight: 500, color: '#FFFFFF', align: 'left' } });
     expect(html(auto, 5)).toContain('width:max-content');
   });
+
+  it('el.shadow (drop, contact, long) dan glitch chromatic shift dirender lewat CSS filter', () => {
+    const { stage } = setup();
+    const state = (e: SceneElementData, frame = 0) => elementState(e, { frame, sceneDuration: 120, fps: 30, seed: 42 });
+    const drop = el({ type: 'shape', shape: 'rect', shadow: { kind: 'drop', opacity: 0.4, blur: 12, offset: [4, 8] } });
+    expect(boxStyle(drop, state(drop), stage, 'canvas').filter).toContain('drop-shadow(');
+    const contact = el({ type: 'shape', shape: 'rect', shadow: { kind: 'contact', opacity: 0.5, blur: 10 } });
+    expect(boxStyle(contact, state(contact), stage, 'canvas').filter).toContain('drop-shadow(');
+    const long = el({ type: 'shape', shape: 'rect', shadow: { kind: 'long', opacity: 0.5, blur: 0, offset: [12, 12] } });
+    expect((boxStyle(long, state(long), stage, 'canvas').filter ?? '').match(/drop-shadow/g)?.length).toBe(6);
+    const glitch = el({ type: 'shape', shape: 'rect', enter: { preset: 'glitch', duration: 20, easing: 'linear' } });
+    expect(boxStyle(glitch, state(glitch, 5), stage, 'canvas').filter).toContain('rgba(0, 229, 255');
+  });
+
+  it('count-up menginterpolasi angka dengan pemisah ribuan; highlight-sweep dan underline merender pita sorotan', () => {
+    const { html } = setup();
+    const counter = text({
+      text: 'Jarak 10.210 m',
+      emphasis: [{ preset: 'count-up', at: 0, duration: 20, easing: 'linear' }],
+    });
+    expect(html(counter, 10)).toContain('Jarak 5.105 m');
+    expect(html(counter, 20)).toContain('Jarak 10.210 m');
+
+    const sweep = text({ emphasis: [{ preset: 'highlight-sweep', at: 0, duration: 20, easing: 'linear' }] });
+    expect(html(sweep, 10)).toContain('data-gk-highlight="sweep"');
+
+    const underline = text({ emphasis: [{ preset: 'underline', at: 0, duration: 20, easing: 'linear' }] });
+    expect(html(underline, 10)).toContain('data-gk-highlight="underline"');
+  });
 });
 
 describe('bentuk', () => {

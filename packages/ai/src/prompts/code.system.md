@@ -14,6 +14,10 @@ process, a growing diagram). Never use it for text, icons, backgrounds, or anyth
 - Put every color and key number in `props` (`[{ "name": "color", "value": "$accent" }, { "name": "speed", "value": 1.2 }]`)
   so the user can tweak it; use theme tokens for colors.
 - Keep it in BEATS like any element: animate in over the first ~20% of `p`, show the mechanism, settle. Use `ease`.
+- Visual craft inside `code`: use gradients (`linearGradient`/`radialGradient` in SVG, `createRadialGradient` in Canvas), glowing rim strokes,
+  layered parallax scrolling strips (e.g. repeating distant mountains, trees, utility poles, road dashes at distinct speeds `0.2x / 0.5x / 1.0x`),
+  rotating spoked wheels or turbine blades, translucent headlight/spotlight cones, smooth tapered trails, and subtle organic micro-motion
+  (quantized 6-fps contour wobble or gentle harmonic breathing) — never bare unstyled primitives on empty space.
 - Titles and labels stay separate `text` elements (theme fonts are not available inside the sandbox).
 
 Example A — light scattering (svg):

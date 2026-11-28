@@ -31,11 +31,27 @@ export function RouteView({ el, s, origin }: Pick<ViewProps<'route'>, 'el' | 's'
   const travel = s.dashTravel && el.style !== 'dashed' && el.style !== 'dotted' ? s.dashTravel : undefined;
   const dash = el.style === 'dashed' ? `${r4(width * 2.6)} ${r4(width * 2)}` : el.style === 'dotted' ? `0 ${r4(width * 2.2)}` : undefined;
 
+  const pathD = geo.pathUpTo(p, u);
+  const startPt = geo.pointAt(0);
+  const tipPt = geo.pointAt(p);
+  const showEndpoints = p > 0.01 && !el.traveler;
+
   return (
     <div data-gk-el={el.id} data-gk-route="" data-gk-route-style={el.style} data-gk-progress={r4(p)} style={style}>
       <svg width="1" height="1" style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }} aria-hidden="true" focusable="false">
+        {/* Halo lembut di bawah garis agar rute/callout pointer tetap menonjol di atas latar bertekstur */}
         <path
-          d={geo.pathUpTo(p, u)}
+          data-gk-route-glow=""
+          d={pathD}
+          fill="none"
+          stroke={color}
+          strokeWidth={r4(width * 2.2)}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.22}
+        />
+        <path
+          d={pathD}
           fill="none"
           stroke={color}
           strokeWidth={r4(width)}
@@ -44,6 +60,13 @@ export function RouteView({ el, s, origin }: Pick<ViewProps<'route'>, 'el' | 's'
           {...(dash ? { strokeDasharray: dash } : {})}
           {...(travel ? { pathLength: 1, strokeDasharray: `${r4(travel.dash)} ${r4(travel.gap)}`, strokeDashoffset: r4(travel.offset) } : {})}
         />
+        {showEndpoints ? (
+          <g data-gk-route-endpoints="">
+            <circle cx={r4(startPt.x * u)} cy={r4(startPt.y * u)} r={r4(width * 0.72)} fill={color} opacity={0.85} />
+            <circle cx={r4(tipPt.x * u)} cy={r4(tipPt.y * u)} r={r4(width * 1.45)} fill={color} opacity={0.24} />
+            <circle cx={r4(tipPt.x * u)} cy={r4(tipPt.y * u)} r={r4(width * 0.8)} fill={color} />
+          </g>
+        ) : null}
       </svg>
     </div>
   );

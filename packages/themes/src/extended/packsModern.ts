@@ -51,7 +51,18 @@ const FLAT_PROPS = [
     idTags: ['megafon', 'pengumuman', 'vektor'],
     enTags: ['megaphone', 'announcement', 'vector'],
     parts: [pSpec('horn', [0.3, 0.5], 'bob'), pSpec('wave', [0.8, 0.5], 'flap')],
-    body: `${part('horn', '<polygon points="44,82 140,42 140,158 44,118" fill="var(--p-primary)"/><rect x="30" y="84" width="22" height="32" rx="6" fill="var(--p-accent)"/><rect x="52" y="114" width="18" height="34" rx="4" fill="var(--p-accent2)"/>')}${part('wave', '<path d="M156 76 Q172 100 156 124" fill="none" stroke="var(--p-accent)" stroke-width="6"/>')}`,
+    body: [
+      '<defs><linearGradient id="fl-meg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="var(--p-accent)"/></linearGradient></defs>',
+      part(
+        'horn',
+        '<polygon points="44,82 142,40 142,160 44,118" fill="url(#fl-meg)"/>' +
+        '<polygon points="44,104 142,118 142,160 44,118" fill="var(--p-outline)" opacity="0.22"/>' +
+        '<rect x="28" y="84" width="24" height="32" rx="8" fill="var(--p-accent)"/>' +
+        '<rect x="52" y="114" width="18" height="38" rx="6" fill="var(--p-accent2)"/>' +
+        '<ellipse cx="142" cy="100" rx="8" ry="60" fill="var(--p-ink)" opacity="0.88"/>',
+      ),
+      part('wave', '<path d="M158 76 Q174 100 158 124" fill="none" stroke="var(--p-accent)" stroke-width="6"/><path d="M172 62 Q192 100 172 138" fill="none" stroke="var(--p-accent2)" stroke-width="4.5" opacity="0.8"/>'),
+    ].join(''),
   }),
   makeProp('flat-2d', {
     id: 'flat/rocket-vector',
@@ -59,7 +70,18 @@ const FLAT_PROPS = [
     idTags: ['roket', 'peluncuran', 'vektor'],
     enTags: ['rocket', 'launch', 'vector'],
     parts: [pSpec('body', [0.5, 0.5], 'bob'), pSpec('flame', [0.5, 0.85], 'flicker')],
-    body: `${part('flame', '<polygon points="84,146 116,146 100,186" fill="var(--p-accent)"/>')}${part('body', '<path d="M100 22 C132 56 136 112 124 146 H76 C64 112 68 56 100 22 Z" fill="var(--p-ink)"/><polygon points="74,116 48,148 76,146" fill="var(--p-primary)"/><polygon points="126,116 152,148 124,146" fill="var(--p-primary)"/><circle cx="100" cy="84" r="18" fill="var(--p-accent2)"/>')}`,
+    body: [
+      '<defs><linearGradient id="fl-rkt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--p-ink)"/><stop offset="100%" stop-color="var(--p-bg2)"/></linearGradient></defs>',
+      part('flame', '<path d="M84 146 Q100 192 116 146 Z" fill="var(--p-accent)"/><path d="M92 146 Q100 172 108 146 Z" fill="var(--p-ink)"/>'),
+      part(
+        'body',
+        '<polygon points="74,116 44,150 76,146" fill="var(--p-primary)"/><polygon points="126,116 156,150 124,146" fill="var(--p-primary)"/>' +
+        '<path d="M100 20 C134 54 138 112 124 146 H76 C62 112 66 54 100 20 Z" fill="url(#fl-rkt)"/>' +
+        '<path d="M100 20 C120 44 128 84 124 146 H100 Z" fill="var(--p-outline)" opacity="0.16"/>' +
+        '<circle cx="100" cy="84" r="19" fill="var(--p-accent2)" stroke="var(--p-surface)" stroke-width="4"/>' +
+        '<circle cx="94" cy="78" r="5" fill="var(--p-ink)" opacity="0.65"/>',
+      ),
+    ].join(''),
   }),
   makeProp('flat-2d', {
     id: 'flat/compass-badge',
@@ -67,18 +89,23 @@ const FLAT_PROPS = [
     idTags: ['kompas', 'peta', 'arah'],
     enTags: ['compass', 'map', 'direction'],
     parts: [pSpec('dial', [0.5, 0.5], 'spin')],
-    body: part('dial', '<circle cx="100" cy="100" r="68" fill="var(--p-surface)" stroke="var(--p-accent2)" stroke-width="6"/><polygon points="100,44 116,100 100,156 84,100" fill="var(--p-primary)"/><circle cx="100" cy="100" r="10" fill="var(--p-accent)"/>'),
+    body: part('dial', '<circle cx="100" cy="100" r="70" fill="var(--p-surface)" stroke="var(--p-accent2)" stroke-width="6"/><circle cx="100" cy="100" r="54" fill="none" stroke="var(--p-ink)" stroke-width="2" stroke-dasharray="4 8" opacity="0.45"/><polygon points="100,40 116,100 100,92 84,100" fill="var(--p-primary)"/><polygon points="100,160 116,100 100,108 84,100" fill="var(--p-accent2)"/><circle cx="100" cy="100" r="10" fill="var(--p-accent)"/>'),
   }),
 ];
 
 const FLAT_KITS = [
   makeKit('flat-2d', {
     id: 'flat/geometric-horizon',
-    desc: 'Latar bukit geometris datar berlapis untuk parallax 2D.',
+    desc: 'Latar bukit geometris datar berlapis paralaks 2D.',
     idTags: ['bukit', 'geometris', 'latar'],
     enTags: ['hills', 'geometric', 'backdrop'],
-    parts: [pSpec('sky', [0.5, 0.5], 'bob'), pSpec('near', [0.5, 0.85], 'sway')],
-    body: `${part('sky', '<rect x="0" y="0" width="360" height="240" fill="var(--p-bg)"/><circle cx="284" cy="54" r="28" fill="var(--p-accent)" fill-opacity="0.85"/>')}${part('near', '<path d="M0 175 Q90 120 180 165 T360 155 V240 H0 Z" fill="var(--p-bg2)"/><path d="M0 202 Q130 170 250 205 T360 192 V240 H0 Z" fill="var(--p-surface)"/>')}`,
+    parts: [pSpec('sky', [0.5, 0.5], 'bob'), pSpec('far', [0.5, 0.78], 'sway'), pSpec('near', [0.5, 0.88], 'bob')],
+    body: [
+      '<defs><radialGradient id="fl-sun" cx="78%" cy="22%" r="42%"><stop offset="0%" stop-color="var(--p-accent)" stop-opacity="0.45"/><stop offset="100%" stop-color="var(--p-bg)" stop-opacity="0"/></radialGradient></defs>',
+      part('sky', '<rect x="0" y="0" width="360" height="240" fill="url(#fl-sun)"/><circle cx="284" cy="54" r="28" fill="var(--p-accent)" opacity="0.9"/><circle cx="72" cy="44" r="3" fill="var(--p-ink)" opacity="0.5"/><circle cx="176" cy="30" r="2.5" fill="var(--p-accent2)" opacity="0.6"/>', '0.5,0.5'),
+      part('far', '<path d="M0 172 Q90 116 180 162 T360 150 V240 H0 Z" fill="var(--p-bg2)"/>', '0.5,0.78'),
+      part('near', '<path d="M0 202 Q130 166 250 202 T360 188 V240 H0 Z" fill="var(--p-surface)"/><path d="M0 202 Q130 166 250 202 T360 188" fill="none" stroke="var(--p-accent2)" stroke-width="2" opacity="0.45"/>', '0.5,0.88'),
+    ].join(''),
   }),
 ];
 

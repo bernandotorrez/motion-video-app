@@ -61,6 +61,12 @@ export function IllustrationView({ el, s, style, frame }: ViewProps<'illustratio
 
   const vars = paletteStyle(ctx.themeColors, Object.fromEntries((el.palette ?? []).map((p) => [p.name, ctx.resolveColor(p.color)])));
   const rim = el.rimLight ? rimOffset(light.direction, RIM_UNITS * ctx.unit * s.scale) : undefined;
+  // Line-boil organik deterministik (6 fps, tanpa kedip opasitas) untuk tema bergaya kertas/kartun.
+  const boil = ctx.themeLook?.texture?.kind === 'paper' && ctx.lookQuality === 'full';
+  const boilStep = boil ? Math.floor(Math.max(0, frame) / Math.max(1, Math.round(ctx.fps / 6))) : 0;
+  const boilSeed = boil ? (hashInts(ctx.seed, hashString(el.id), boilStep) % 997) + 1 : 1;
+  const boilScale = boil ? r4(1.35 * ctx.unit * Math.max(0.5, s.scale)) : 0;
+  const hasFilter = Boolean(rim || boil);
   const box: CSSProperties = { ...style };
   const defaultSize = ctx.unit * 300;
   if (s.width === undefined && s.height === undefined) box.width = r4(defaultSize);
@@ -71,27 +77,38 @@ export function IllustrationView({ el, s, style, frame }: ViewProps<'illustratio
       data-gk-el={el.id}
       data-gk-illustration=""
       data-gk-parts={(prepared?.parts ?? []).map((p) => p.id).join(' ')}
+      {...(boil ? { 'data-gk-boil': String(boilSeed) } : {})}
       role="img"
       aria-label={el.a11yLabel ?? el.name}
       style={box}
     >
-      {rim ? (
+      {hasFilter ? (
         <svg aria-hidden="true" focusable="false" width="0" height="0" style={{ position: 'absolute' }}>
           <defs>
-            <filter id={rimId} colorInterpolationFilters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
-              <feOffset in="SourceAlpha" dx={rim.dx} dy={rim.dy} result="shifted" />
-              <feComposite in="SourceAlpha" in2="shifted" operator="out" result="rim" />
-              <feFlood floodColor={light.color} result="rimFlood" />
-              <feComposite in="rimFlood" in2="rim" operator="in" result="rimColor" />
-              <feMerge>
-                <feMergeNode in="SourceGraphic" />
-                <feMergeNode in="rimColor" />
-              </feMerge>
+            <filter id={rimId} colorInterpolationFilters="sRGB" x="-6%" y="-6%" width="112%" height="112%">
+              {boil ? (
+                <>
+                  <feTurbulence type="turbulence" baseFrequency="0.022" numOctaves="2" seed={boilSeed} result="boilNoise" />
+                  <feDisplacementMap in="SourceGraphic" in2="boilNoise" scale={boilScale} xChannelSelector="R" yChannelSelector="G" result="boiled" />
+                </>
+              ) : null}
+              {rim ? (
+                <>
+                  <feOffset in="SourceAlpha" dx={rim.dx} dy={rim.dy} result="shifted" />
+                  <feComposite in="SourceAlpha" in2="shifted" operator="out" result="rim" />
+                  <feFlood floodColor={light.color} result="rimFlood" />
+                  <feComposite in="rimFlood" in2="rim" operator="in" result="rimColor" />
+                  <feMerge>
+                    <feMergeNode in={boil ? 'boiled' : 'SourceGraphic'} />
+                    <feMergeNode in="rimColor" />
+                  </feMerge>
+                </>
+              ) : null}
             </filter>
           </defs>
         </svg>
       ) : null}
-      <div data-gk-art="" style={{ width: '100%', height: '100%', ...vars, ...(rim ? { filter: `url(#${rimId})` } : {}) }} dangerouslySetInnerHTML={{ __html: markup }} />
+      <div data-gk-art="" style={{ width: '100%', height: '100%', ...vars, ...(hasFilter ? { filter: `url(#${rimId})` } : {}) }} dangerouslySetInnerHTML={{ __html: markup }} />
     </div>
   );
 }

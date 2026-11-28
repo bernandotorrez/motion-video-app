@@ -14,6 +14,7 @@ const CLEAN_LOOK: ThemeDefinition['look'] = {
 const PAPER_WHITEBOARD_LOOK: ThemeDefinition['look'] = {
   vignette: { strength: 0.1, softness: 0.65 },
   grain: { amount: 0.035, size: 1.4, animated: false },
+  texture: { kind: 'paper', opacity: 0.14 },
 };
 
 const infoRecipe: RecipeTheme = {

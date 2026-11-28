@@ -26,12 +26,45 @@ const salt = (el: SceneElementData, ctx: StageContext) => hashInts(ctx.seed, has
 // ---------- Teks ----------
 function unitStyle(mode: 'chars' | 'words' | 'cascade', p: number): CSSProperties {
   if (mode === 'chars') return { opacity: p > 0 ? 1 : 0 }; // mesin ketik: muncul seketika
+  // Kurva easeOutCubic per kata/karakter + micro scale-pop agar terasa kinetik, bukan linear datar.
+  const e = 1 - (1 - p) ** 3;
+  const rise = (1 - e) * (mode === 'cascade' ? 0.55 : 0.35);
+  const scale = 0.9 + 0.1 * e;
   return {
     display: 'inline-block',
-    opacity: r4(p),
-    transform: `translateY(${r4((1 - p) * (mode === 'cascade' ? 0.6 : 0.3))}em)`,
+    opacity: r4(e),
+    transform: `translateY(${r4(rise)}em) scale(${r4(scale)})`,
     whiteSpace: 'pre',
   };
+}
+
+/**
+ * Menginterpolasi angka di dalam teks dari 0 menuju nilai target sesuai `progress` (preset `count-up`).
+ * Mempertahankan pemisah ribuan (`.` atau `,`) serta jumlah desimal aslinya secara deterministik.
+ */
+export function applyCountUpText(text: string, progress: number): string {
+  const p = Math.min(1, Math.max(0, progress));
+  if (p >= 1) return text;
+  return text.replace(/\d+(?:[.,]\d+)*/g, (token) => {
+    // Pola ribuan: 10.210 atau 1,500,000 (tiap kelompok setelah pemisah tepat 3 digit).
+    const thousandsMatch = /^(\d{1,3})((?:[.,]\d{3})+)$/.exec(token);
+    if (thousandsMatch) {
+      const sep = thousandsMatch[2]![0]!;
+      const target = Number(token.replaceAll(sep, ''));
+      const cur = Math.round(target * p);
+      return String(cur).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    }
+    const decMatch = /^(\d+)([.,])(\d+)$/.exec(token);
+    if (decMatch) {
+      const sep = decMatch[2]!;
+      const fracLen = decMatch[3]!.length;
+      const target = Number(`${decMatch[1]}.${decMatch[3]}`);
+      return (target * p).toFixed(fracLen).replace('.', sep);
+    }
+    const target = Number(token);
+    if (!Number.isFinite(target)) return token;
+    return String(Math.round(target * p));
+  });
 }
 
 export function TextView({ el, s, style, frame }: ViewProps<'text'> & { frame: number }) {
@@ -120,8 +153,44 @@ export function TextView({ el, s, style, frame }: ViewProps<'text'> & { frame: n
     </>
   );
 
-  const segments = parseMarkup(el.text);
-  if (!s.textReveal) return <div data-gk-el={el.id} {...(el.treatment ? { 'data-gk-treatment': el.treatment } : {})} style={css}>{defs}{segments.map((seg, i) => render(seg, i))}</div>;
+  const rawText = s.countUp !== undefined && s.countUp < 1 ? applyCountUpText(el.text, s.countUp) : el.text;
+  const segments = parseMarkup(rawText);
+  const hl = s.highlight && s.highlight.progress > 0 ? s.highlight : undefined;
+  const highlightBar = hl ? (
+    <span
+      data-gk-highlight={hl.kind}
+      aria-hidden="true"
+      style={
+        hl.kind === 'underline'
+          ? {
+              position: 'absolute',
+              left: 0,
+              bottom: '0.02em',
+              width: `${r4(hl.progress * 100)}%`,
+              height: '0.11em',
+              borderRadius: '0.06em',
+              backgroundColor: highlightBg,
+              boxShadow: `0 0 0.16em ${highlightBg}`,
+              pointerEvents: 'none',
+            }
+          : {
+              position: 'absolute',
+              left: '-0.08em',
+              bottom: '0.08em',
+              width: `calc(${r4(hl.progress * 100)}% + 0.16em)`,
+              height: '0.42em',
+              borderRadius: '0.12em',
+              backgroundColor: highlightBg,
+              opacity: 0.36,
+              zIndex: -1,
+              pointerEvents: 'none',
+            }
+      }
+    />
+  ) : null;
+  if (hl) css.isolation = 'isolate';
+
+  if (!s.textReveal) return <div data-gk-el={el.id} {...(el.treatment ? { 'data-gk-treatment': el.treatment } : {})} style={css}>{defs}{highlightBar}{segments.map((seg, i) => render(seg, i))}</div>;
 
   const { mode, progress } = s.textReveal;
   const units = splitUnits(segments, mode === 'words' ? 'words' : 'chars');
@@ -130,6 +199,7 @@ export function TextView({ el, s, style, frame }: ViewProps<'text'> & { frame: n
   return (
     <div data-gk-el={el.id} {...(el.treatment ? { 'data-gk-treatment': el.treatment } : {})} style={css}>
       {defs}
+      {highlightBar}
       {units.map((unit, i) => render(unit, i, unit.space ? undefined : unitStyle(mode, revealProgress(n++, count, progress))))}
     </div>
   );

@@ -73,69 +73,148 @@ interface DrawEnv {
 function waves({ w, h, t, seed, intensity, theme }: DrawEnv): ReactNode {
   const layers = 2 + Math.round(2 * intensity);
   const base = theme['sea'] ?? theme['primary'] ?? '#2A6F97';
-  return Array.from({ length: layers }, (_, l) => {
-    const depth = l / Math.max(1, layers - 1); // 0 jauh → 1 dekat
-    const amp = (4 + 14 * intensity) * (0.55 + 0.45 * depth);
-    const wavelength = 260 - 90 * depth + hash01(seed, l, 1) * 60;
-    const speed = 0.07 + 0.12 * depth + hash01(seed, l, 2) * 0.05;
-    const phase = hash01(seed, l, 3) * TAU;
-    const baseY = h * (0.18 + 0.7 * (l / layers));
-    const points: string[] = [];
-    for (let x = 0; x <= w + 12; x += 12) {
-      const y = baseY + amp * Math.sin(TAU * (x / wavelength + speed * t) + phase) + amp * 0.35 * Math.sin(TAU * (x / (wavelength * 0.43) - speed * 1.7 * t) + phase * 1.7);
-      points.push(`${r4(x)} ${r4(y)}`);
-    }
-    return <path key={l} d={`M0 ${r4(h)} L${points.join(' L')} L${r4(w + 12)} ${r4(h)} Z`} fill={mixHex(base, '#FFFFFF', 0.28 * (1 - depth))} opacity={r4(0.9 - 0.15 * (1 - depth))} />;
-  });
+  const crestHighlight = mixHex(base, '#FFFFFF', 0.55);
+  const deepBase = mixHex(base, '#050B16', 0.45);
+  const prefix = `gk-wave-${Math.abs(seed % 99991)}`;
+  return (
+    <>
+      <defs>
+        {Array.from({ length: layers }, (_, l) => {
+          const depth = l / Math.max(1, layers - 1);
+          const topCol = mixHex(base, '#FFFFFF', 0.32 * (1 - depth) + 0.08);
+          const botCol = mixHex(base, deepBase, 0.35 + 0.45 * depth);
+          return (
+            <linearGradient key={`g-${l}`} id={`${prefix}-${l}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={topCol} stopOpacity="0.95" />
+              <stop offset="48%" stopColor={mixHex(topCol, botCol, 0.5)} stopOpacity="0.92" />
+              <stop offset="100%" stopColor={botCol} stopOpacity="0.98" />
+            </linearGradient>
+          );
+        })}
+      </defs>
+      {Array.from({ length: layers }, (_, l) => {
+        const depth = l / Math.max(1, layers - 1); // 0 jauh → 1 dekat
+        const amp = (4 + 14 * intensity) * (0.55 + 0.45 * depth);
+        const wavelength = 260 - 90 * depth + hash01(seed, l, 1) * 60;
+        const speed = 0.07 + 0.12 * depth + hash01(seed, l, 2) * 0.05;
+        const phase = hash01(seed, l, 3) * TAU;
+        const baseY = h * (0.18 + 0.7 * (l / layers));
+        const points: string[] = [];
+        for (let x = 0; x <= w + 12; x += 12) {
+          const y = baseY + amp * Math.sin(TAU * (x / wavelength + speed * t) + phase) + amp * 0.35 * Math.sin(TAU * (x / (wavelength * 0.43) - speed * 1.7 * t) + phase * 1.7);
+          points.push(`${r4(x)} ${r4(y)}`);
+        }
+        return (
+          <path
+            key={l}
+            d={`M0 ${r4(h)} L${points.join(' L')} L${r4(w + 12)} ${r4(h)} Z`}
+            fill={`url(#${prefix}-${l})`}
+            stroke={crestHighlight}
+            strokeWidth={r4(1.2 + depth * 1.1)}
+            strokeOpacity={r4(0.28 + 0.25 * depth)}
+            opacity={r4(0.92 - 0.12 * (1 - depth))}
+          />
+        );
+      })}
+    </>
+  );
 }
 
-function shimmer({ w, h, t, seed, intensity }: DrawEnv): ReactNode {
+function shimmer({ w, h, t, seed, intensity, theme }: DrawEnv): ReactNode {
   const n = Math.round(10 + 30 * intensity);
+  const warmTint = mixHex('#FFFFFF', theme['accent'] ?? '#FFE9B8', 0.28);
   return Array.from({ length: n }, (_, i) => {
     const f = 0.2 + hash01(seed, i, 1) * 0.5;
     const glint = Math.max(0, Math.sin(TAU * (f * t + hash01(seed, i, 2)))) ** 3;
-    const len = 14 + hash01(seed, i, 3) * 34;
+    const len = 14 + hash01(seed, i, 3) * 38;
     const x = hash01(seed, i, 4) * w + Math.sin(TAU * (0.05 * t + hash01(seed, i, 5))) * 8;
     const y = h * (0.1 + 0.85 * hash01(seed, i, 6) ** 1.4);
-    return <rect key={i} x={r4(x - len / 2)} y={r4(y)} width={r4(len)} height="2.6" rx="1.3" fill="#FFFFFF" opacity={r4(intensity * glint * 0.9)} />;
+    const col = i % 3 === 0 ? warmTint : '#FFFFFF';
+    return <rect key={i} x={r4(x - len / 2)} y={r4(y)} width={r4(len)} height={r4(2.2 + glint * 1.4)} rx="1.6" fill={col} opacity={r4(intensity * glint * 0.92)} />;
   });
 }
 
 function clouds({ w, h, t, seed, intensity, theme }: DrawEnv): ReactNode {
   const n = 3 + Math.round(3 * intensity);
   const tint = theme['surface'] ?? '#FFFFFF';
-  return Array.from({ length: n }, (_, i) => {
-    const far = hash01(seed, i, 1); // 0 dekat → 1 jauh
-    const scale = 1.25 - 0.7 * far;
-    const speed = (9 + 13 * hash01(seed, i, 2)) * (1 - 0.6 * far);
-    const cw = 260 * scale;
-    const x = wrap(hash01(seed, i, 3) * (w + cw * 2) + speed * t, w + cw * 2) - cw;
-    const y = h * (0.12 + 0.62 * hash01(seed, i, 4)) ;
-    const c = mixHex('#FFFFFF', tint, 0.35);
-    return (
-      <g key={i} transform={`translate(${r4(x)} ${r4(y)}) scale(${r4(scale)})`} fill={c} opacity={r4(0.5 + 0.4 * (1 - far))}>
-        <ellipse cx="0" cy="18" rx="120" ry="34" />
-        <circle cx="-55" cy="-2" r="38" />
-        <circle cx="-5" cy="-22" r="52" />
-        <circle cx="52" cy="2" r="40" />
-      </g>
-    );
-  });
+  const topCol = mixHex('#FFFFFF', tint, 0.22);
+  const botCol = mixHex(topCol, theme['bg2'] ?? '#6B7FA6', 0.28);
+  const gradId = `gk-cloud-${Math.abs(seed % 99991)}`;
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={topCol} stopOpacity="0.96" />
+          <stop offset="68%" stopColor={topCol} stopOpacity="0.82" />
+          <stop offset="100%" stopColor={botCol} stopOpacity="0.65" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: n }, (_, i) => {
+        const far = hash01(seed, i, 1); // 0 dekat → 1 jauh
+        const scale = 1.25 - 0.7 * far;
+        const speed = (9 + 13 * hash01(seed, i, 2)) * (1 - 0.6 * far);
+        const cw = 260 * scale;
+        const x = wrap(hash01(seed, i, 3) * (w + cw * 2) + speed * t, w + cw * 2) - cw;
+        const y = h * (0.12 + 0.62 * hash01(seed, i, 4));
+        return (
+          <g key={i} transform={`translate(${r4(x)} ${r4(y)}) scale(${r4(scale)})`} opacity={r4(0.46 + 0.42 * (1 - far))}>
+            <path
+              d="M-118 22 C-124 4 -102 -8 -84 -4 C-78 -30 -44 -42 -20 -26 C-6 -56 44 -56 58 -24 C80 -30 106 -14 104 8 C122 10 124 30 106 34 L-104 34 C-118 34 -124 28 -118 22 Z"
+              fill={`url(#${gradId})`}
+            />
+            <path
+              d="M-76 -4 C-66 -24 -38 -32 -18 -20 C-2 -44 36 -42 50 -18"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              opacity="0.45"
+            />
+          </g>
+        );
+      })}
+    </>
+  );
 }
 
-function godRays({ w, h, t, seed, intensity }: DrawEnv): ReactNode {
+function godRays({ w, h, t, seed, intensity, theme }: DrawEnv): ReactNode {
   const rays = 6;
   const ox = w * (0.5 + (hash01(seed, 99) - 0.5) * 0.3);
   const reach = Math.hypot(w, h) * 1.2;
-  return Array.from({ length: rays }, (_, i) => {
-    const angle = -70 + (140 / (rays - 1)) * i + 3 * Math.sin(TAU * (0.03 * t + hash01(seed, i, 1)));
-    const half = 2.2 + hash01(seed, i, 2) * 1.6;
-    const a1 = ((angle - half) * Math.PI) / 180;
-    const a2 = ((angle + half) * Math.PI) / 180;
-    const pulse = 0.6 + 0.4 * Math.sin(TAU * (0.05 * t + hash01(seed, i, 3)));
-    // Sudut diukur dari vertikal ke bawah: sin → x, cos → y.
-    return <polygon key={i} points={`${r4(ox)},0 ${r4(ox + Math.sin(a1) * reach)},${r4(Math.cos(a1) * reach)} ${r4(ox + Math.sin(a2) * reach)},${r4(Math.cos(a2) * reach)}`} fill="#FFE9B0" opacity={r4(intensity * 0.16 * pulse)} />;
-  });
+  const rayColor = mixHex('#FFE9B0', theme['accent'] ?? '#FFE9B0', 0.25);
+  const gradId = `gk-ray-${Math.abs(seed % 99991)}`;
+  const blurId = `gk-ray-blur-${Math.abs(seed % 99991)}`;
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFF8DE" stopOpacity="0.95" />
+          <stop offset="42%" stopColor={rayColor} stopOpacity="0.48" />
+          <stop offset="100%" stopColor={rayColor} stopOpacity="0" />
+        </linearGradient>
+        <filter id={blurId} x="-15%" y="-10%" width="130%" height="120%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+      {Array.from({ length: rays }, (_, i) => {
+        const angle = -70 + (140 / (rays - 1)) * i + 3 * Math.sin(TAU * (0.03 * t + hash01(seed, i, 1)));
+        const half = 2.6 + hash01(seed, i, 2) * 2.2;
+        const a1 = ((angle - half) * Math.PI) / 180;
+        const a2 = ((angle + half) * Math.PI) / 180;
+        const pulse = 0.62 + 0.38 * Math.sin(TAU * (0.05 * t + hash01(seed, i, 3)));
+        // Sudut diukur dari vertikal ke bawah: sin → x, cos → y.
+        return (
+          <polygon
+            key={i}
+            points={`${r4(ox)},0 ${r4(ox + Math.sin(a1) * reach)},${r4(Math.cos(a1) * reach)} ${r4(ox + Math.sin(a2) * reach)},${r4(Math.cos(a2) * reach)}`}
+            fill={`url(#${gradId})`}
+            filter={`url(#${blurId})`}
+            opacity={r4(intensity * 0.24 * pulse)}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 function birds({ w, h, t, seed, intensity, theme }: DrawEnv): ReactNode {

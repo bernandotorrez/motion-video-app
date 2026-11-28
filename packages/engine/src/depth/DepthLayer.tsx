@@ -53,12 +53,22 @@ export function FogFilters({ sceneId, atmosphere, steps }: { sceneId: string; at
   );
 }
 
-/** Langkah kabut yang dipakai elemen-elemen adegan (untuk membuat hanya filter yang perlu). */
-export function usedFogSteps(elements: readonly SceneElementData[], atmosphere: Atmosphere, byId: ReadonlyMap<string, SceneElementData> = new Map(), travelers: ReadonlyMap<string, SceneElementData> = new Map()): number[] {
+/** Langkah kabut yang dipakai elemen-elemen adegan + lapisan tambahan (ambient/sceneKit). */
+export function usedFogSteps(
+  elements: readonly SceneElementData[],
+  atmosphere: Atmosphere,
+  byId: ReadonlyMap<string, SceneElementData> = new Map(),
+  travelers: ReadonlyMap<string, SceneElementData> = new Map(),
+  extraDepths: readonly number[] = [],
+): number[] {
   if (!atmosphere) return [];
   const steps = new Set<number>();
   for (const el of elements) {
     const s = fogStep(fogAmount(resolveDepth(el, byId, travelers), atmosphere));
+    if (s > 0) steps.add(s);
+  }
+  for (const d of extraDepths) {
+    const s = fogStep(fogAmount(d, atmosphere));
     if (s > 0) steps.add(s);
   }
   return [...steps].sort((a, b) => a - b);

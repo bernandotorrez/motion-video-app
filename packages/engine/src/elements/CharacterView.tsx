@@ -1,5 +1,5 @@
 import { isUnsafeSvgMarkup } from '@gerak/scene-spec';
-import { useMemo, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 import { blinkAmount, breathScale } from '../face/blink';
 import { applyPartPoses, findParts, fitRootSvg, paletteStyle, patchTags, rootViewBox, type PartPoseCss } from '../illustration/markup';
 import { partPose } from '../illustration/partMotion';
@@ -58,6 +58,7 @@ export function applyCharacterState(
  */
 export function CharacterView({ el, s, style, frame }: ViewProps<'character'> & { frame: number }) {
   const ctx = useStage();
+  const boilId = `gk-cboil-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const url = ctx.assetUrl(el.libraryId);
   const preloaded = ctx.svgSource?.(el.libraryId);
   const raw = useSvgText(url, preloaded, (m) => ctx.reportWarning?.(m));
@@ -110,6 +111,10 @@ export function CharacterView({ el, s, style, frame }: ViewProps<'character'> & 
   }
 
   const vars = paletteStyle(ctx.themeColors, {});
+  const boil = ctx.themeLook?.texture?.kind === 'paper' && ctx.lookQuality === 'full';
+  const boilStep = boil ? Math.floor(Math.max(0, frame) / Math.max(1, Math.round(ctx.fps / 6))) : 0;
+  const boilSeed = boil ? (hashInts(ctx.seed, hashString(el.id), boilStep) % 997) + 1 : 1;
+  const boilScale = boil ? r4(1.25 * ctx.unit * Math.max(0.5, s.scale)) : 0;
   const box: CSSProperties = { ...style };
   if (s.width === undefined && s.height === undefined) box.width = r4(ctx.unit * 340);
   if (prepared?.viewBox && (s.width === undefined || s.height === undefined)) box.aspectRatio = `${prepared.viewBox[2]} / ${prepared.viewBox[3]}`;
@@ -122,11 +127,22 @@ export function CharacterView({ el, s, style, frame }: ViewProps<'character'> & 
       data-gk-expression={el.expression ?? 'happy'}
       data-gk-mouth-open={voActive ? 'true' : 'false'}
       data-gk-mouth-value={r4(mouthOpenness)}
+      {...(boil ? { 'data-gk-boil': String(boilSeed) } : {})}
       role="img"
       aria-label={el.a11yLabel ?? el.name}
       style={box}
     >
-      <div data-gk-art="" style={{ width: '100%', height: '100%', ...vars }} dangerouslySetInnerHTML={{ __html: markup }} />
+      {boil ? (
+        <svg aria-hidden="true" focusable="false" width="0" height="0" style={{ position: 'absolute' }}>
+          <defs>
+            <filter id={boilId} colorInterpolationFilters="sRGB" x="-6%" y="-6%" width="112%" height="112%">
+              <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="2" seed={boilSeed} result="boilNoise" />
+              <feDisplacementMap in="SourceGraphic" in2="boilNoise" scale={boilScale} xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+        </svg>
+      ) : null}
+      <div data-gk-art="" style={{ width: '100%', height: '100%', ...vars, ...(boil ? { filter: `url(#${boilId})` } : {}) }} dangerouslySetInnerHTML={{ __html: markup }} />
     </div>
   );
 }

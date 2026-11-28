@@ -63,7 +63,7 @@ describe('M5 — 9 Tema Lengkap (T-110, T-111, T-157, T-112)', () => {
 
     const wb = getTheme('whiteboard')!;
     expect(wb.fewShotScenes.length).toBeGreaterThanOrEqual(3);
-    expect(wb.fewShotScenes.some((s) => s.elements.some((e) => e.enter?.preset === 'draw-on' && 'source' in e && 'libraryId' in e.source && e.source.libraryId === 'wb/marker-hand'))).toBe(true);
+    expect(wb.fewShotScenes.some((s) => s.elements.some((e) => e.enter?.preset === 'draw-on' && e.type === 'illustration' && 'libraryId' in e.source && e.source.libraryId === 'wb/marker-hand'))).toBe(true);
 
     const lib = themeLibraryIdsByKind();
     for (const id of ['infographic', 'corporate', 'whiteboard'] as const) {

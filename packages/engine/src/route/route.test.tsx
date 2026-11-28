@@ -130,6 +130,8 @@ describe('RouteView', () => {
     const small = render(scene([route({ progress: 1 })]), 5, {}, 500).html;
     expect(big).toContain('M-300 200 C');
     expect(small).toContain('M-150 100 C');
+    expect(big).toContain('data-gk-route-glow');
+    expect(big).toContain('data-gk-route-endpoints');
   });
 });
 

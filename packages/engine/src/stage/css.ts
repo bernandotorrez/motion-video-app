@@ -20,6 +20,27 @@ function clipPath(clip: NonNullable<ElementVisualState['clip']>): string {
   }
 }
 
+function shadowFilter(shadow: NonNullable<SceneElementData['shadow']>, u: number): string {
+  const op = r4(Math.min(1, Math.max(0, shadow.opacity)));
+  if (op <= 0) return '';
+  const [ox, oy] = shadow.offset ?? (shadow.kind === 'contact' ? [0, 18] : shadow.kind === 'long' ? [12, 12] : [0, 10]);
+  const blur = r4(shadow.blur * u);
+  if (shadow.kind === 'long') {
+    const steps = 6;
+    const dx = (ox * u) / steps;
+    const dy = (oy * u) / steps;
+    return Array.from({ length: steps }, (_, k) => {
+      const a = r4(op * (1 - (k / steps) * 0.55));
+      return `drop-shadow(${r4(dx * (k + 1))}px ${r4(dy * (k + 1))}px 0px rgba(8, 12, 24, ${a}))`;
+    }).join(' ');
+  }
+  if (shadow.kind === 'contact') {
+    const color = `rgba(6, 10, 22, ${op})`;
+    return `drop-shadow(${r4(ox * u)}px ${r4(oy * u)}px ${r4(Math.max(blur, 10 * u))}px ${color})`;
+  }
+  return `drop-shadow(${r4(ox * u)}px ${r4(oy * u)}px ${blur}px rgba(0, 0, 0, ${op}))`;
+}
+
 /**
  * Gaya posisi/transform sebuah elemen. Semua nilai dihitung dari keadaan frame (tanpa transisi/animasi
  * CSS): transform dirakit agar rotasi dan skala berporos di titik anchor elemen.
@@ -49,7 +70,19 @@ export function boxStyle(el: SceneElementData, s: ElementVisualState, ctx: Stage
   };
   if (s.width !== undefined) style.width = r4(s.width * u);
   if (s.height !== undefined) style.height = r4(s.height * u);
-  if (s.blur > 0) style.filter = `blur(${r4(s.blur * u)}px)`;
+
+  const filters: string[] = [];
+  if (s.blur > 0) filters.push(`blur(${r4(s.blur * u)}px)`);
+  if (el.shadow) {
+    const sf = shadowFilter(el.shadow, u);
+    if (sf) filters.push(sf);
+  }
+  if (s.glitch > 0) {
+    const shift = r4(s.glitch * 6 * u);
+    const alpha = r4(Math.min(0.75, s.glitch * 0.7));
+    filters.push(`drop-shadow(${shift}px 0px 0px rgba(0, 229, 255, ${alpha}))`, `drop-shadow(${r4(-shift)}px 0px 0px rgba(255, 43, 214, ${alpha}))`);
+  }
+  if (filters.length > 0) style.filter = filters.join(' ');
   if (s.clip) style.clipPath = clipPath(s.clip);
   return style;
 }

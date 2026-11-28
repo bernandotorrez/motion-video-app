@@ -113,6 +113,17 @@ describe('transitionLayers', () => {
     expect(at('glitch', 0.2, { frame: 6 })).toEqual(at('glitch', 0.2, { frame: 6 }));
     expect(at('glitch', 1, { frame: 6 }).incoming.transform).toBe('translateX(0px)');
   });
+
+  it('ornament-wipe dan page-turn menghasilkan overlay cahaya/lipatan di tengah transisi', () => {
+    const ow = at('ornament-wipe', 0.5, { direction: 'left' });
+    expect(ow.incoming.clipPath).toBe('inset(0 50% 0 0)');
+    expect(ow.overlay?.mixBlendMode).toBe('screen');
+    expect(Number(ow.overlay?.opacity)).toBeGreaterThan(0.5);
+
+    const pt = at('page-turn', 0.5);
+    expect(pt.incoming.clipPath).toContain('polygon(');
+    expect(Number(pt.overlay?.opacity)).toBeGreaterThan(0.3);
+  });
 });
 
 describe('BackgroundView', () => {
@@ -288,5 +299,26 @@ describe('Composition', () => {
     const box = (s: string, id: string) => s.match(new RegExp(`data-gk-el="${id}"[^>]*>`))?.[0];
     expect(box(a, 'fast')).not.toBe(box(b, 'fast'));
     expect(box(a, 'still')).toBe(box(b, 'still'));
+  });
+
+  it('sceneKit dirender berlapis paralaks per part-* dan scene.lighting menambah overlay pencahayaan', () => {
+    const kitSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240"><defs><linearGradient id="g"><stop offset="0%" stop-color="var(--p-bg)"/></linearGradient></defs><g id="part-sky" data-pivot="0.5,0.5"><rect width="360" height="240" fill="url(#g)"/></g><g id="part-far" data-pivot="0.5,0.8"><path d="M0 150 L360 150 L360 240 L0 240 Z"/></g><g id="part-near" data-pivot="0.5,0.9"><path d="M0 190 L360 190 L360 240 L0 240 Z"/></g></svg>';
+    const d = doc(
+      scene('k', 90, {
+        sceneKit: { kitId: 'test/sea-night' },
+        lighting: { preset: 'golden-hour', direction: 300 },
+        camera: { keyframes: [{ frame: 0, x: 0, y: 0, zoom: 1 }, { frame: 90, x: 100, y: 0, zoom: 1.2 }] },
+      }),
+    );
+    const out = html(d, 45, { svgSource: (id) => (id === 'test/sea-night' ? kitSvg : undefined) });
+    expect(out).toContain('data-gk-scene-kit="test/sea-night"');
+    expect(out).toContain('data-gk-kit-layer="part-sky"');
+    expect(out).toContain('data-gk-kit-layer="part-far"');
+    expect(out).toContain('data-gk-kit-layer="part-near"');
+    expect(out).toContain('data-gk-lighting="golden-hour"');
+    // Urutan kedalaman: part-sky (0.98) < part-far (0.84) < part-near (0.48) < elemen depan
+    expect(out.indexOf('data-gk-kit-layer="part-sky"')).toBeLessThan(out.indexOf('data-gk-kit-layer="part-near"'));
+    expect(out.indexOf('data-gk-kit-layer="part-near"')).toBeLessThan(out.indexOf('data-gk-el="k-bawah"'));
   });
 });

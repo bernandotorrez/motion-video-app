@@ -38,26 +38,39 @@ function mascotScene(
   );
   const elements: SceneElementData[] = base.elements
     .filter((e) => e.id !== 'wajah')
-    .map((e) =>
-      e.id === 'maskot'
-        ? {
-            id: 'maskot',
-            name: 'Maskot',
-            type: 'character' as const,
-            libraryId,
-            pose,
-            expression,
-            talking: true,
-            from: e.from,
-            depth: 0.3,
-            transform: e.transform,
-            enter: e.enter,
-          }
-        : e,
-    );
+    .map((e) => {
+      if (e.id === 'maskot') {
+        return {
+          id: 'maskot',
+          name: 'Maskot',
+          type: 'character' as const,
+          libraryId,
+          pose,
+          expression,
+          talking: true,
+          from: e.from,
+          depth: 0.3,
+          shadow: { kind: 'drop' as const, opacity: 0.24, blur: 16, offset: [0, 12] as [number, number] },
+          transform: { ...e.transform, y: 180, width: 520, height: 610 },
+          enter: e.enter,
+        };
+      }
+      if (e.id === 'prop' && e.type === 'illustration' && propId === 'kids/sun-smile') {
+        return {
+          ...e,
+          transform: { ...e.transform, x: 270, y: -60, width: 250, height: 250 },
+          partMotion: [
+            { part: 'part-rays', preset: 'spin', amplitude: 0, speed: 0.1 },
+            { part: 'part-face', preset: 'bob', amplitude: 5, speed: 0.55 },
+          ],
+        };
+      }
+      return e;
+    });
   return {
     ...base,
     sceneKit: { kitId: 'kids/meadow-park' },
+    lighting: { preset: 'day', direction: 320 },
     elements,
     ambient: [{ preset: 'clouds-drift', intensity: 0.5 }, { preset: 'bob', intensity: 0.4, target: 'maskot' }],
   };

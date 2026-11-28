@@ -29,13 +29,14 @@ QUALITY BAR (non-negotiable — scenes that look like "icons + text" are failure
   (far backdrop / scene kit at depth ≥ 0.7, mid layer at 0.3..0.6, hero illustration / text in front at 0..0.2).
 - The hero visual MUST be a rich illustration (or 3D/character/diagram), never just an icon or bare rectangle/line.
 - Prefer bespoke illustrations (`illustration` with `source: { request: "clear visual description specifying style, focal object, and named groups like part-wave, part-ray" }`) whenever the concept is NOT an exact match in VISUAL LIBRARY (e.g. sine waves, prisms, molecules, planetary atmosphere, organs, gadgets). Never substitute unrelated stock stickers or flat `shape: "line"` bars for curves, rays, or scientific/technical objects; use `svg` or `route` for animated curved waves/trajectories and `drawOn: true` for reveal!
-- Vary compositions and `sceneKit` across scenes — do not repeat the same `sceneKit` and stock clouds/stars in every scene.
+- Vary compositions and `sceneKit` across scenes — do not repeat the same `sceneKit` and stock clouds/stars in every scene. `sceneKit` automatically renders multi-layer parallax backdrops (sky → far → mid → near), so pair it with matching `lighting` (`golden-hour`, `sunset`, `night-moon`, `interior-warm`, `day`, `studio`) and `atmosphere` (`color`, `strength`, `fog`) for true cinematic depth!
+- Ground foreground heroes & cards with `shadow` (`kind: "drop"` for floating/cutout cards, `kind: "contact"` for grounded objects, `kind: "long"` for bold posters) and `rimLight: true` on hero illustrations.
 - Choreography in BEATS, not a pile-up: plan 3–4 beats spread across the WHOLE scene and never leave more than
   2 s (60 frames at 30 fps) without something new happening (an entrance, an emphasis, an exit, or a keyframe change).
   * Beat 1 (0–20%): far backdrop/kit at `from: 0`, then the hero and the headline, staggered by {{theme.stagger}} frames.
-  * Beats 2–3 (25–65%): bring in the supporting visuals/labels that explain the narration, or transform the hero
+  * Beats 2–3 (25–65%): bring in the supporting visuals, animated callout pointer `route`s (`drawOn: true`) pointing to parts of the hero, or transform the hero
     with keyframes (move, grow, recolor, drawProgress) — this is where the idea is SHOWN, not just placed.
-  * Beat 4 (70–95%): a payoff — highlight/pulse the key element, reveal the result, or exit what is no longer needed.
+  * Beat 4 (70–95%): a payoff — sweep `highlight-sweep` or `underline` on key text, animate `count-up` on big numbers/stats, pulse the focal element, or exit what is no longer needed.
   Never enter every foreground element in the first second and then hold a frozen frame.
 - Continuous motion: every foreground illustration, `svg` or `route` keeps moving after it enters, for the rest of the
   scene: `emphasis` `float` (bob), `sway` (gentle rotation), `drift` (slow push), `dash-travel` (energy flowing along a
@@ -43,9 +44,9 @@ QUALITY BAR (non-negotiable — scenes that look like "icons + text" are failure
   Give these emphasis windows a duration that reaches the end of the scene. One-shot `pulse`/`heartbeat`/`wiggle`
   are accents for beats, not continuous motion. Pair smooth hero entrances (`easeOutExpo`, `easeOutBack`,
   `spring-snappy`, preset `elastic` for playful themes) with ≥ 2 `ambient` presets and a subtle 2–3 keyframe `camera` move.
-- Show the mechanism: when the narration explains a process (light scattering, a wave, a journey, a cause → effect),
-  animate it step by step with keyframes or `dash-travel` instead of showing a finished static diagram.
-- Headline polish: use the theme's text treatment and mark one key word with ==keyword==. When setting `emphasisStyle`, keep `scale` ≤ 1.35 and avoid pairing `chunky-sticker` outer text with `poster-shadow` inline (prefer `gold-metal` or `clean-bold`).
+- Show the mechanism: when the narration explains a process (light scattering, anatomy, cutaway, a wave, a journey, cause → effect),
+  animate it step by step with keyframes, `drawOn: true` callout pointer `route`s, or `dash-travel` instead of showing a finished static diagram.
+- Headline polish & 3-tier editorial framing: pair an optional small eyebrow/context line with a bold focal headline using the theme's text treatment and mark one key word with ==keyword==. Prefer kinetic text entrances (`word-by-word`, `char-cascade`, `mask-reveal`) and `count-up` emphasis for big-number facts. When setting `emphasisStyle`, keep `scale` ≤ 1.35 and avoid pairing `chunky-sticker` outer text with `poster-shadow` inline (prefer `gold-metal` or `clean-bold`).
 - Never use linear easing on entrances.
 RECIPES: {{theme.recipesDoc}}
 

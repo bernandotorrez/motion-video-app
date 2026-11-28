@@ -208,6 +208,19 @@ describe('IllustrationView — AC T-141', () => {
     expect(html).toContain(`flood-color="${DEFAULT_LIGHTING.color}"`);
   });
 
+  it('line-boil organik aktif deterministik pada tema bertekstur paper (6 fps, tanpa kedip opasitas)', () => {
+    const paperTheme = { ...THEME_A, look: { texture: { kind: 'paper' as const, opacity: 0.05 } } };
+    const f0 = render(scene([ship()]), 0, { theme: paperTheme }).html;
+    const f2 = render(scene([ship()]), 2, { theme: paperTheme }).html;
+    const f6 = render(scene([ship()]), 6, { theme: paperTheme }).html;
+    expect(f0).toContain('feDisplacementMap');
+    expect(f0).toContain('data-gk-boil="');
+    // Frame 0 dan 2 masih di langkah 6-fps yang sama → seed boil identik; frame 6 berpindah langkah.
+    const seedOf = (h: string) => /data-gk-boil="(\d+)"/.exec(h)?.[1];
+    expect(seedOf(f0)).toBe(seedOf(f2));
+    expect(seedOf(f0)).not.toBe(seedOf(f6));
+  });
+
   it('drawOn: garis tergambar saat masuk, selesai = identik dengan tanpa drawOn', () => {
     const early = render(scene([ship({ drawOn: true, enter: { preset: 'fade', duration: 40 }, partMotion: [] })]), 6).html;
     expect(early).toContain('stroke-dashoffset');

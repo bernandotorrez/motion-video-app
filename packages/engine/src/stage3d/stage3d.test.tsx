@@ -106,6 +106,23 @@ describe('Stage3D & Model3D (T-074)', () => {
       expect(built.nodes.size).toBe(4);
       disposeObject3D(built.scene);
     }
+
+    // Uji model prosedural baru (cloud, cutaway-house, cutaway-engine, server-rack, rocket)
+    for (const libraryId of ['iso/cloud-node', 'iso/cutaway-house', 'iso/cutaway-engine', 'iso/server-rack', 'lowpoly/rocket']) {
+      const scene = make3dScene('orbit');
+      scene.elements = [{ id: 'custom', type: 'model3d', name: libraryId, from: 0, libraryId, material: 'soft-pbr', transform: { x: 0, y: 0 } }];
+      const built = buildStage3DScene(scene.stage3d!, collectModel3DElements(scene.elements), resolveColor);
+      updateStage3DNodes(built, collectModel3DElements(scene.elements), 30, 120, 30, 1);
+      expect(built.nodes.get('custom')?.children.length).toBeGreaterThanOrEqual(2); // mesh + contact shadow disc
+      if (libraryId === 'iso/cutaway-engine') {
+        let rotorRot = 0;
+        built.nodes.get('custom')?.traverse((o) => {
+          if (o.userData.spinAxis === 'x') rotorRot = o.rotation.x;
+        });
+        expect(rotorRot).toBeGreaterThan(0); // bilah kipas turbofan berputar deterministik
+      }
+      disposeObject3D(built.scene);
+    }
   });
 
   it('AC: tidak ada kebocoran memori setelah 50x buat & buang adegan 3D (seluruh geometry & material di-dispose)', () => {

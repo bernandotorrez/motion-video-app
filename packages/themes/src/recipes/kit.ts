@@ -158,23 +158,27 @@ export interface HeroOptions {
   preset?: Anim['preset'];
 }
 
-/** Ilustrasi utama di zonanya (lebar zona; tinggi mengikuti viewBox). */
+/** Ilustrasi utama di zonanya (lebar zona; tinggi mengikuti viewBox), lengkap dengan bayangan kedalaman. */
 export function heroElement(ctx: RecipeContext, o: HeroOptions): SceneElementData {
+  const depth = o.depth ?? 0.35;
   return {
-    id: o.id, type: 'illustration', name: o.name, from: o.from, depth: o.depth ?? 0.35,
+    id: o.id, type: 'illustration', name: o.name, from: o.from, depth,
     transform: { x: r(o.zone.cx), y: r(o.zone.cy), width: r(Math.min(o.zone.w, o.zone.h * 1.4)), height: r(Math.min(o.zone.h, o.zone.w)) },
     source: o.source, rimLight: o.rimLight ?? true,
+    ...(depth <= 0.5 ? { shadow: { kind: 'drop', opacity: 0.32, blur: 18, offset: [0, 12] } } : {}),
     ...(o.partMotion ? { partMotion: o.partMotion } : {}),
     enter: enter(ctx, o.preset ?? 'scale', o.preset === 'slide' ? { direction: 'up', distance: 80 } : undefined),
   } as SceneElementData;
 }
 
-/** Cahaya besar samar di belakang (lapisan terjauh): menambah kedalaman dan memisahkan konten dari latar. */
+/** Cahaya radial lembut di belakang (lapisan terjauh): menambah kedalaman atmosferik tanpa tepi keras. */
 export function glowElement(ctx: RecipeContext, id: string, z: Zone, from = 0): SceneElementData {
   return {
     id, type: 'shape', shape: 'circle', name: 'Cahaya latar', from, depth: 0.95,
-    transform: { x: r(z.cx), y: r(z.cy), width: r(Math.min(ctx.W, ctx.H) * 0.9), height: r(Math.min(ctx.W, ctx.H) * 0.9), opacity: 0.16 },
-    fill: '$accent', enter: { preset: 'fade', duration: 30, easing: 'easeOutCubic' },
+    transform: { x: r(z.cx), y: r(z.cy), width: r(Math.min(ctx.W, ctx.H) * 0.78), height: r(Math.min(ctx.W, ctx.H) * 0.78), opacity: 0.26 },
+    fill: '$accent',
+    keyframes: { blur: [{ frame: 0, value: 95 }] },
+    enter: { preset: 'fade', duration: 30, easing: 'easeOutCubic' },
   } as SceneElementData;
 }
 

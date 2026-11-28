@@ -127,13 +127,15 @@ function addLights(scene: THREE.Scene, preset: Stage3DData['lights']): void {
     scene.add(spot, rim);
     return;
   }
-  // studio-soft
+  // studio-soft: 3-point lighting (key + cool fill + warm rim) untuk siluet isometrik yang tajam.
   scene.add(new THREE.HemisphereLight('#ffffff', '#334155', 0.95));
-  const key = new THREE.DirectionalLight('#fffbf2', 1.35);
+  const key = new THREE.DirectionalLight('#fffbf2', 1.4);
   key.position.set(5, 9, 7);
-  const fill = new THREE.DirectionalLight('#cbd5e1', 0.6);
+  const fill = new THREE.DirectionalLight('#cbd5e1', 0.65);
   fill.position.set(-6, 4, 4);
-  scene.add(key, fill);
+  const rim = new THREE.DirectionalLight('#ffe4b5', 0.85);
+  rim.position.set(-3, 6, -7);
+  scene.add(key, fill, rim);
 }
 
 function addEnvironment(scene: THREE.Scene, env: Stage3DData['environment'], surfaceColor: string, outlineColor: string): void {
@@ -214,24 +216,120 @@ function buildLibraryMesh(
     return group;
   }
   if (libraryId.includes('server') || libraryId.includes('cube') || libraryId.includes('block')) {
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.95), makeMaterial(materialKind, primaryColor));
-    chassis.position.y = 0.8;
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 1.0), makeMaterial('emissive', accentColor, accentColor));
-    led.position.y = 1.25;
-    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.14, 1.0), makeMaterial('matte', secondaryColor));
-    topCap.position.y = 1.62;
-    group.add(chassis, led, topCap);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.66, 0.98), makeMaterial(materialKind, primaryColor));
+    chassis.position.y = 0.83;
+    const bay1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.28, 1.02), makeMaterial('matte', '#0f172a'));
+    bay1.position.y = 1.24;
+    const bay2 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.28, 1.02), makeMaterial('matte', '#0f172a'));
+    bay2.position.y = 0.82;
+    const led1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 1.04), makeMaterial('emissive', accentColor, accentColor));
+    led1.position.y = 1.24;
+    const led2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 1.04), makeMaterial('emissive', secondaryColor, secondaryColor));
+    led2.position.set(-0.1, 0.82, 0);
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.14, 1.06), makeMaterial('glossy', secondaryColor));
+    topCap.position.y = 1.72;
+    group.add(chassis, bay1, bay2, led1, led2, topCap);
+    return group;
+  }
+  if (libraryId.includes('cloud')) {
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), makeMaterial(materialKind, '#f8fafc'));
+    c1.position.set(0, 1.05, 0);
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 14), makeMaterial(materialKind, '#f8fafc'));
+    c2.position.set(-0.55, 0.9, 0.08);
+    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), makeMaterial(materialKind, '#f8fafc'));
+    c3.position.set(0.55, 0.88, -0.05);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 10, 28), makeMaterial('emissive', accentColor, accentColor));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.45;
+    const node = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), makeMaterial('emissive', primaryColor, primaryColor));
+    node.position.set(0.95, 0.45, 0);
+    group.add(c1, c2, c3, ring, node);
+    return group;
+  }
+  if (libraryId.includes('engine') || libraryId.includes('turbine')) {
+    // Mesin jet turbofan studio-grade: nacelle putih mengkilap, bibir intake perak, 16 bilah kipas berputar, spinner kerucut, & pylon sayap.
+    const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.86, 1.72, 28, 1, true), makeMaterial('glossy', '#f1f5f9'));
+    nacelle.rotation.z = Math.PI / 2;
+    nacelle.position.y = 1.05;
+    const innerDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.72, 1.56, 24), makeMaterial('matte', '#0f172a'));
+    innerDuct.rotation.z = Math.PI / 2;
+    innerDuct.position.y = 1.05;
+    const intakeLip = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.085, 14, 32), new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.78 }));
+    intakeLip.rotation.y = Math.PI / 2;
+    intakeLip.position.set(0.86, 1.05, 0);
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 0.24), makeMaterial('glossy', '#e2e8f0'));
+    pylon.position.set(-0.1, 1.86, 0);
+
+    const fanRotor = new THREE.Group();
+    fanRotor.position.set(0.72, 1.05, 0);
+    fanRotor.userData.spinAxis = 'x';
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.56, 18), new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.2, metalness: 0.82 }));
+    spinner.rotation.z = -Math.PI / 2;
+    spinner.position.x = 0.22;
+    fanRotor.add(spinner);
+
+    const bladeCount = 16;
+    for (let b = 0; b < bladeCount; b++) {
+      const angle = (b / bladeCount) * Math.PI * 2;
+      const bladeHolder = new THREE.Group();
+      bladeHolder.rotation.x = angle;
+      const blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.54, 0.13),
+        new THREE.MeshStandardMaterial({ color: b % 2 === 0 ? '#e2e8f0' : '#94a3b8', roughness: 0.28, metalness: 0.72 }),
+      );
+      blade.position.y = 0.42;
+      blade.rotation.y = 0.36;
+      bladeHolder.add(blade);
+      fanRotor.add(bladeHolder);
+    }
+
+    const coreExhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.55, 18), makeMaterial('emissive', accentColor, accentColor));
+    coreExhaust.rotation.z = Math.PI / 2;
+    coreExhaust.position.set(-0.88, 1.05, 0);
+
+    group.add(nacelle, innerDuct, intakeLip, pylon, fanRotor, coreExhaust);
+    return group;
+  }
+  if (libraryId.includes('house') || libraryId.includes('cutaway') || libraryId.includes('building')) {
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 2.0), makeMaterial('matte', secondaryColor));
+    floor.position.y = 0.07;
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 1.1), makeMaterial('matte', accentColor));
+    rug.position.set(0.15, 0.15, 0.15);
+    const wallBack = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.48, 0.14), makeMaterial(materialKind, primaryColor));
+    wallBack.position.set(0, 0.84, -0.93);
+    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.48, 2.0), makeMaterial(materialKind, primaryColor));
+    wallLeft.position.set(-0.93, 0.84, 0);
+    const roofTrimBack = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.1, 0.2), makeMaterial('glossy', '#e2e8f0'));
+    roofTrimBack.position.set(0, 1.6, -0.93);
+    const roofTrimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 2.06), makeMaterial('glossy', '#e2e8f0'));
+    roofTrimLeft.position.set(-0.93, 1.6, 0);
+    const windowGlow = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.06), makeMaterial('emissive', '#93c5fd', '#60a5fa'));
+    windowGlow.position.set(0.25, 0.96, -0.84);
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.44, 0.56), makeMaterial('glossy', '#f8fafc'));
+    desk.position.set(-0.25, 0.36, -0.32);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), makeMaterial('emissive', accentColor, accentColor));
+    beacon.position.set(0.45, 0.42, 0.35);
+    group.add(floor, rug, wallBack, wallLeft, roofTrimBack, roofTrimLeft, windowGlow, desk, beacon);
     return group;
   }
   if (libraryId.includes('rocket')) {
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.5, 8), makeMaterial(materialKind, primaryColor));
-    body.position.y = 0.85;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 8), makeMaterial(materialKind, accentColor));
-    nose.position.y = 1.95;
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 6), makeMaterial('emissive', secondaryColor, secondaryColor));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.5, 10), makeMaterial(materialKind, primaryColor));
+    body.position.y = 0.9;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 10), makeMaterial('glossy', accentColor));
+    nose.position.y = 2.01;
+    const porthole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 14), makeMaterial('emissive', secondaryColor, secondaryColor));
+    porthole.rotation.x = Math.PI / 2;
+    porthole.position.set(0, 1.2, 0.42);
+    const finL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, 0.08), makeMaterial(materialKind, accentColor));
+    finL.position.set(-0.55, 0.42, 0);
+    finL.rotation.z = 0.25;
+    const finR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, 0.08), makeMaterial(materialKind, accentColor));
+    finR.position.set(0.55, 0.42, 0);
+    finR.rotation.z = -0.25;
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 8), makeMaterial('emissive', secondaryColor, secondaryColor));
     flame.rotation.x = Math.PI;
-    flame.position.y = -0.1;
-    group.add(body, nose, flame);
+    flame.position.y = -0.05;
+    group.add(body, nose, porthole, finL, finR, flame);
     return group;
   }
   if (libraryId.includes('island')) {
@@ -293,6 +391,16 @@ export function buildStage3DScene(
     }
 
     holder.add(mesh);
+    // Bayangan kontak lembut di lantai agar model 3D terasa berpijak, bukan melayang.
+    if (stage3d.environment && stage3d.environment !== 'none' && el.primitive !== 'text3d') {
+      const shadowDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 24),
+        new THREE.MeshBasicMaterial({ color: '#050814', transparent: true, opacity: 0.24, depthWrite: false }),
+      );
+      shadowDisc.rotation.x = -Math.PI / 2;
+      shadowDisc.position.y = 0.01;
+      holder.add(shadowDisc);
+    }
     scene.add(holder);
     nodes.set(el.id, holder);
     disposables.add(holder);
@@ -325,6 +433,11 @@ export function updateStage3DNodes(
     node.position.set(bx, by, bz);
     node.rotation.set(rx * deg, ry * deg + (s.rotation * deg), rz * deg);
     node.scale.set(sx * visScale, sy * visScale, sz * visScale);
+    // Putar sub-rakitan berputar (mis. bilah kipas turbofan) secara deterministik dari frame & fps.
+    const tSec = Math.max(0, frame - el.from) / Math.max(1, fps);
+    node.traverse((child) => {
+      if (child.userData.spinAxis === 'x') child.rotation.x = tSec * Math.PI * 1.6;
+    });
   }
 }
 

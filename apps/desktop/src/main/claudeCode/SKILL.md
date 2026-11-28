@@ -2,7 +2,7 @@
 name: gerak
 description: Make a motion-graphic video (MP4) with Gerak Studio. Use when the user wants an explainer, reel, short or promo video made from a brief, or asks to create, edit, preview or render a Gerak project. Works through the gerak_* MCP tools.
 ---
-<!-- gerak-skill-version: 1 -->
+<!-- gerak-skill-version: 2 -->
 
 # Gerak — make a motion-graphic video
 
@@ -25,10 +25,10 @@ Propose **three** distinct concepts in two lines each (hook, look, mood) and let
 3. `gerak_create_project` → keep the `projectId`.
 
 ## 4. Build scene by scene
-Plan the storyboard first (hook → build → payoff), then for each scene:
-1. `gerak_search_library` for props and scene kits that fit. If nothing fits, draw a simple SVG yourself and add it with `gerak_import_svg` (name parts `part-xxx` to animate them), then use `source: { "assetId": "…" }`. Never use `source.request`; there is no illustrator in this channel.
-2. `gerak_write_scene` with one scene. If it returns problems, fix exactly those and call again **with the `sceneId`** you got (or the one you were replacing). Calling again without `sceneId` adds a duplicate scene.
-3. `gerak_preview_frames` and **look at the images**. Judge honestly: Is there one clear hero? Are there at least three depth layers and some ambient motion? Is the text readable at phone size and clear of the edges? Does the scene read at a glance as a thumbnail? Does something visibly move after the first second?
+Plan the storyboard first ("one scene, one clear visual idea": hook → build → payoff), then for each scene:
+1. `gerak_search_library` for props and `sceneKit` parallax backdrops that fit. If nothing fits, draw a studio-grade SVG yourself (`<linearGradient>`/`<radialGradient>` with `var(--p-*)` palette tokens, organic Bezier curves, 3-tone volume shading + rim highlights, genre craft details like wood battens/rigging, die-cut paper cutout borders + brass-brad pivots, or glowing vascular/mechanical sub-parts, and named `part-*` groups with `data-pivot`) and add it with `gerak_import_svg`, then use `source: { "assetId": "…" }`. Never use `source.request`; there is no illustrator in this channel.
+2. `gerak_write_scene` with one scene. Pair `sceneKit` with matching `lighting` + `atmosphere`, add `shadow` (`drop`/`contact`) on foreground heroes, use 3-tier editorial typography (eyebrow + `==keyword==` headline + subtext) with kinetic entrances (`word-by-word`, `char-cascade`, `mask-reveal`), `highlight-sweep`/`underline`/`count-up` emphasis, and animated callout pointer `route`s (`drawOn: true`). If it returns problems, fix exactly those and call again **with the `sceneId`** you got (or the one you were replacing). Calling again without `sceneId` adds a duplicate scene.
+3. `gerak_preview_frames` and **look at the images**. Judge honestly: Is there one clear hero with depth & lighting? Are there at least three depth layers and continuous ambient motion? Is the text readable at phone size and clear of the edges? Does the scene read at a glance as a thumbnail? Does something visibly move after the first second?
 4. If it falls short, fix it with `gerak_edit_scene` (small changes) or `gerak_write_scene` with `sceneId` (rewrite), and preview again. Two or three rounds per scene is normal; stop when it is good, not perfect.
 
 Use `gerak_get_project` to re-read a scene before editing it, `gerak_reorder_scenes` / `gerak_delete_scene` to reshape the video.

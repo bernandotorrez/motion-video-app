@@ -18,6 +18,7 @@ import { Stage3DView } from '../stage3d/Stage3DView';
 import { resolveFrame } from '../timeline/resolve';
 import { BackgroundView } from './background';
 import { cameraAt } from './camera';
+import { SceneKitView, SceneLightingOverlay } from './SceneKitView';
 import { transitionLayers } from './transitions';
 
 export interface CompositionProps {
@@ -80,6 +81,11 @@ function SceneLayer({ scene, frame, style, projectMotionStyle }: { scene: SceneD
     const far = (a: { depth: number; index: number }, b: { depth: number; index: number }) => b.depth - a.depth || a.index - b.index;
     return { back: all.filter((l) => l.depth > 0.5).sort(far), front: all.filter((l) => l.depth <= 0.5).sort(far) };
   }, [scene.ambient]);
+  const extraFogDepths = useMemo(() => {
+    const ds = [...layers.back.map((l) => l.depth), ...layers.front.map((l) => l.depth)];
+    if (scene.sceneKit) ds.push(0.98, 0.88, 0.84, 0.78, 0.66, 0.64, 0.5, 0.48);
+    return ds;
+  }, [layers, scene.sceneKit]);
   const renderAmbient = (l: { preset: SceneData['ambient'][number]; index: number; depth: number }) => (
     <DepthLayer key={`ambient-${l.index}`} id={`ambient-${l.index}`} sceneId={scene.id} camera={cam} atmosphere={scene.atmosphere} dof={dof} depth={l.depth}>
       <AmbientLayerView preset={l.preset} frame={frame} sceneId={scene.id} index={l.index} />
@@ -91,9 +97,10 @@ function SceneLayer({ scene, frame, style, projectMotionStyle }: { scene: SceneD
     <div data-gk-scene={scene.id} style={{ ...FILL, overflow: 'hidden', ...style }}>
       <BackgroundView background={scene.background} frame={frame} />
       {scene.stage3d ? <Stage3DView scene={scene} frame={frame} /> : null}
-      {scene.atmosphere ? <FogFilters sceneId={scene.id} atmosphere={scene.atmosphere} steps={usedFogSteps(scene.elements, scene.atmosphere, byId, elements.travelers)} /> : null}
+      {scene.atmosphere ? <FogFilters sceneId={scene.id} atmosphere={scene.atmosphere} steps={usedFogSteps(scene.elements, scene.atmosphere, byId, elements.travelers, extraFogDepths)} /> : null}
       {/* Kamera diterapkan per elemen menurut depth (parallax); layer dengan depth sama bergerak sama. */}
       <div data-gk-camera style={FILL}>
+        {scene.sceneKit ? <SceneKitView kit={scene.sceneKit} sceneId={scene.id} frame={frame} camera={cam} atmosphere={scene.atmosphere} dof={dof} /> : null}
         {layers.back.map(renderAmbient)}
         {scene.elements.map((el) => (
           <DepthLayer key={el.id} id={el.id} sceneId={scene.id} camera={cam} atmosphere={scene.atmosphere} dof={dof} depth={resolveDepth(el, byId, elements.travelers)}>
@@ -102,6 +109,7 @@ function SceneLayer({ scene, frame, style, projectMotionStyle }: { scene: SceneD
         ))}
         {layers.front.map(renderAmbient)}
       </div>
+      {scene.lighting ? <SceneLightingOverlay lighting={scene.lighting} frame={frame} /> : null}
     </div>
     </SceneElementsProvider>
     </LightingProvider>

@@ -3,16 +3,86 @@ import { makeKit, makeOrnament, makeProp, part, pSpec } from '../_svg/svgHelpers
 export const CINE_PROPS = [
   makeProp('cinematic-story', {
     id: 'cine/jong-ship',
-    desc: 'Kapal layar jong Nusantara megah dengan dua layar anyaman dan panji kerajaan',
+    desc: 'Kapal layar jong Nusantara megah dengan dua layar anyaman berukir surya, lambung berpola emas, dan panji kerajaan',
     idTags: ['kapal', 'jong', 'layar', 'laut', 'pelayaran', 'nusantara', 'maritim'],
     enTags: ['ship', 'jong', 'sail', 'boat', 'ocean', 'voyage', 'maritime'],
     parts: [pSpec('hull', [0.5, 0.85], 'bob'), pSpec('sail-front', [0.5, 0.9], 'sway'), pSpec('sail-back', [0.5, 0.9], 'sway'), pSpec('flag', [0.1, 0.5], 'flap')],
-    aspect: 1.15, width: 230, height: 200,
+    aspect: 340 / 320, width: 340, height: 320,
     body: [
-      part('sail-back', '<path d="M52 44 L88 30 L96 118 L48 118 Z" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><path d="M52 44 L88 30 L72 118 L48 118 Z" fill="var(--p-outline, #09101C)" opacity="0.22"/><line x1="70" y1="22" x2="70" y2="128" stroke="var(--p-primary)" stroke-width="3.5"/>', '0.5,0.9'),
-      part('sail-front', '<path d="M108 26 L168 42 L158 124 L102 124 Z" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><path d="M135 34 L168 42 L158 124 L132 124 Z" fill="var(--p-primary)" opacity="0.35"/><path d="M108 26 L168 42" stroke="var(--p-primary)" stroke-width="3"/><line x1="126" y1="14" x2="126" y2="132" stroke="var(--p-primary)" stroke-width="4"/>', '0.5,0.9'),
-      part('flag', '<path d="M126 14 L158 20 L146 27 L126 30 Z" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="2"/>', '0.1,0.5'),
-      part('hull', '<path d="M24 132 Q115 144 206 132 L186 168 Q115 178 44 168 Z" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><path d="M44 152 Q115 164 186 152 L180 168 Q115 178 48 168 Z" fill="var(--p-outline, #09101C)" opacity="0.3"/><path d="M28 134 Q115 145 202 134" stroke="var(--p-ink)" stroke-width="2" stroke-opacity="0.55" fill="none"/><path d="M16 172 Q65 164 115 172 Q165 180 214 172" stroke="var(--p-accent2)" stroke-width="3" fill="none"/>', '0.5,0.85'),
+      '<defs>' +
+        '<linearGradient id="cj-sail-f" x1="0" y1="0" x2="1" y2="0.85"><stop offset="0%" stop-color="#A6653B"/><stop offset="48%" stop-color="#7B4322"/><stop offset="84%" stop-color="#532B14"/><stop offset="100%" stop-color="#3A1D0D"/></linearGradient>' +
+        '<linearGradient id="cj-sail-b" x1="0" y1="0" x2="1" y2="0.85"><stop offset="0%" stop-color="#8A522F"/><stop offset="60%" stop-color="#5E3319"/><stop offset="100%" stop-color="#381C0C"/></linearGradient>' +
+        '<linearGradient id="cj-hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B2314"/><stop offset="45%" stop-color="#1E1826"/><stop offset="100%" stop-color="#0A101E"/></linearGradient>' +
+        '<linearGradient id="cj-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF2BE"/><stop offset="45%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#9A7018"/></linearGradient>' +
+        '<linearGradient id="cj-flag" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9E1F24"/><stop offset="60%" stop-color="#C8332B"/><stop offset="100%" stop-color="var(--p-accent)"/></linearGradient>' +
+        '<radialGradient id="cj-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFD479" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFD479" stop-opacity="0"/></radialGradient>' +
+      '</defs>',
+      // Layar buritan (belakang) bertekstur anyaman + bambu penguat + jahitan putih bergaya manuskrip Sriwijaya
+      part(
+        'sail-back',
+        '<path d="M58 102 Q96 86 134 84 Q146 142 138 206 Q98 214 54 202 Q66 154 58 102 Z" fill="url(#cj-sail-b)" stroke="var(--p-ink)" stroke-width="2"/>' +
+        '<path d="M64 107 Q98 93 129 91 Q139 144 132 200 Q98 207 61 196 Q72 152 64 107 Z" fill="none" stroke="var(--p-ink)" stroke-width="1.1" stroke-dasharray="5 3" opacity="0.65"/>' +
+        '<path d="M74 96 Q79 148 73 203 M92 91 Q98 148 92 206 M110 88 Q116 148 111 206 M124 86 Q131 146 126 204" fill="none" stroke="#361A0A" stroke-width="1.3" opacity="0.55"/>' +
+        '<path d="M60 128 Q98 118 139 122 M62 154 Q100 146 140 150 M59 180 Q98 174 139 178" fill="none" stroke="var(--p-ink)" stroke-width="1.8" opacity="0.78"/>' +
+        '<line x1="96" y1="68" x2="94" y2="218" stroke="url(#cj-gold)" stroke-width="4.2"/>' +
+        '<line x1="96" y1="74" x2="40" y2="206" stroke="var(--p-ink)" stroke-width="1.2" opacity="0.55"/>' +
+        '<line x1="96" y1="74" x2="152" y2="212" stroke="var(--p-ink)" stroke-width="1" opacity="0.4"/>',
+        '0.5,0.9',
+      ),
+      // Layar utama depan: megah melengkung dengan anyaman kayu, lambang teratai/surya, dan tali temali silang
+      part(
+        'sail-front',
+        '<path d="M138 66 Q196 52 246 66 Q266 138 242 212 Q192 224 132 210 Q148 136 138 66 Z" fill="url(#cj-sail-f)" stroke="var(--p-ink)" stroke-width="2.4"/>' +
+        '<path d="M145 73 Q196 60 239 73 Q257 140 235 204 Q192 215 140 203 Q155 136 145 73 Z" fill="none" stroke="var(--p-ink)" stroke-width="1.2" stroke-dasharray="6 3.5" opacity="0.72"/>' +
+        '<path d="M158 66 Q167 136 156 210 M176 62 Q186 136 176 213 M196 60 Q207 136 197 215 M216 62 Q228 138 217 214 M234 66 Q246 138 234 210" fill="none" stroke="#361909" stroke-width="1.5" opacity="0.5"/>' +
+        '<path d="M214 64 Q256 128 240 210 L214 214 Q230 138 214 64 Z" fill="#1C0C04" opacity="0.28"/>' +
+        '<path d="M140 98 Q198 88 251 100 M142 130 Q200 120 254 134 M140 162 Q198 154 252 166 M136 190 Q194 184 246 194" fill="none" stroke="var(--p-ink)" stroke-width="2.1" opacity="0.86"/>' +
+        // Lambang teratai kerajaan di tengah layar utama
+        '<path d="M192 108 Q198 124 192 140 Q186 124 192 108 Z M192 138 Q176 126 172 114 Q185 118 192 138 Z M192 138 Q208 126 212 114 Q199 118 192 138 Z M178 143 Q192 149 206 143" fill="none" stroke="var(--p-ink)" stroke-width="2.2" opacity="0.92"/>' +
+        '<circle cx="192" cy="102" r="3" fill="url(#cj-gold)"/>' +
+        // Tiang utama + puncak emas + tali temali layar
+        '<line x1="184" y1="32" x2="182" y2="226" stroke="url(#cj-gold)" stroke-width="5.2"/>' +
+        '<circle cx="184" cy="28" r="4.5" fill="url(#cj-gold)" stroke="var(--p-ink)" stroke-width="1.2"/>' +
+        '<line x1="184" y1="42" x2="292" y2="210" stroke="var(--p-ink)" stroke-width="1.4" opacity="0.65"/>' +
+        '<line x1="184" y1="44" x2="96" y2="76" stroke="var(--p-ink)" stroke-width="1.2" opacity="0.55"/>' +
+        '<line x1="184" y1="54" x2="262" y2="214" stroke="var(--p-ink)" stroke-width="1.1" opacity="0.5"/>',
+        '0.5,0.9',
+      ),
+      // Panji kerajaan berkibar di puncak tiang utama
+      part(
+        'flag',
+        '<path d="M186 34 Q216 28 248 42 L226 48 L244 58 Q214 50 186 54 Z" fill="url(#cj-flag)" stroke="var(--p-ink)" stroke-width="1.5"/>' +
+        '<path d="M188 39 Q212 36 234 43" fill="none" stroke="url(#cj-gold)" stroke-width="1.6"/>',
+        '0.1,0.5',
+      ),
+      // Lambung kapal Nusantara berukir segitiga emas, ulir haluan, lentera hangat, dayung kemudi & ombak berbusa
+      part(
+        'hull',
+        // Dayung kemudi ganda di buritan
+        '<line x1="48" y1="224" x2="22" y2="274" stroke="url(#cj-gold)" stroke-width="3.6" opacity="0.88"/>' +
+        '<line x1="64" y1="230" x2="44" y2="278" stroke="var(--p-ink)" stroke-width="2.2" opacity="0.65"/>' +
+        // Badan lambung utama melengkung anggun
+        '<path d="M24 206 Q56 226 168 230 Q268 228 308 194 L276 258 Q170 278 62 260 Z" fill="url(#cj-hull)" stroke="var(--p-ink)" stroke-width="2.2"/>' +
+        // Pita tepi emas atas & pola segitiga Nusantara (tumpal) sepanjang lambung
+        '<path d="M32 212 Q168 238 302 200 L294 218 Q168 252 42 228 Z" fill="url(#cj-gold)" opacity="0.92"/>' +
+        '<path d="M54 226 L66 218 L78 230 L90 220 L102 232 L114 222 L126 234 L138 223 L150 235 L162 224 L174 235 L186 224 L198 234 L210 222 L222 232 L234 218 L246 227 L258 214 L270 221" fill="none" stroke="#181220" stroke-width="3.2"/>' +
+        // Bayangan bawah lambung & garis papan kayu
+        '<path d="M52 240 Q170 264 282 238 L274 258 Q170 278 62 260 Z" fill="#060A14" opacity="0.58"/>' +
+        '<path d="M46 234 Q170 256 286 230" fill="none" stroke="var(--p-ink)" stroke-width="1.3" opacity="0.5"/>' +
+        // Ulir emas megah di ujung haluan kanan
+        '<path d="M304 196 Q322 184 322 168 Q322 154 308 156 Q298 158 300 168 Q302 175 310 173" fill="none" stroke="url(#cj-gold)" stroke-width="4.5"/>' +
+        '<circle cx="309" cy="168" r="2.8" fill="var(--p-ink)"/>' +
+        // Jendela lentera kabin hangat bercahaya
+        '<circle cx="114" cy="242" r="9" fill="url(#cj-glow)"/><circle cx="114" cy="242" r="3.6" fill="#FFE6A3" stroke="#181220" stroke-width="1"/>' +
+        '<circle cx="150" cy="246" r="9" fill="url(#cj-glow)"/><circle cx="150" cy="246" r="3.6" fill="#FFE6A3" stroke="#181220" stroke-width="1"/>' +
+        '<circle cx="186" cy="246" r="9" fill="url(#cj-glow)"/><circle cx="186" cy="246" r="3.6" fill="#FFE6A3" stroke="#181220" stroke-width="1"/>' +
+        '<circle cx="222" cy="242" r="9" fill="url(#cj-glow)"/><circle cx="222" cy="242" r="3.6" fill="#FFE6A3" stroke="#181220" stroke-width="1"/>' +
+        // Busa ombak berlapis & ulir air di bawah lunas
+        '<path d="M16 268 Q64 254 112 268 Q168 282 224 268 Q274 254 324 266" fill="none" stroke="var(--p-ink)" stroke-width="2.6" opacity="0.78"/>' +
+        '<path d="M38 280 Q104 268 172 280 Q240 292 302 276" fill="none" stroke="var(--p-accent2)" stroke-width="2.2" opacity="0.65"/>' +
+        '<path d="M74 290 Q82 280 90 288 Q94 294 86 296 M166 292 Q174 282 182 290 Q186 296 178 298 M254 288 Q262 278 270 286 Q274 292 266 294" fill="none" stroke="var(--p-ink)" stroke-width="1.6" opacity="0.48"/>',
+        '0.5,0.85',
+      ),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -21,10 +91,31 @@ export const CINE_PROPS = [
     idTags: ['bulan', 'malam', 'purnama', 'cahaya', 'langit'],
     enTags: ['moon', 'night', 'full-moon', 'glow', 'sky'],
     parts: [pSpec('halo', [0.5, 0.5], 'bob'), pSpec('disc', [0.5, 0.5], 'sway')],
-    aspect: 1,
+    aspect: 1, width: 220, height: 220,
     body: [
-      part('halo', '<circle cx="100" cy="100" r="84" fill="var(--p-ink)" opacity="0.12"/><circle cx="100" cy="100" r="66" fill="var(--p-primary)" opacity="0.18"/>', '0.5,0.5'),
-      part('disc', '<circle cx="100" cy="100" r="46" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><path d="M118 58 A46 46 0 0 1 78 140 A52 52 0 0 0 118 58 Z" fill="var(--p-outline, #09101C)" opacity="0.18"/><circle cx="82" cy="86" r="8" fill="var(--p-primary)" opacity="0.3"/><circle cx="116" cy="112" r="11" fill="var(--p-primary)" opacity="0.22"/><circle cx="96" cy="118" r="5" fill="var(--p-primary)" opacity="0.25"/>', '0.5,0.5'),
+      '<defs>' +
+        '<radialGradient id="cm-halo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFF4CC" stop-opacity="0.62"/><stop offset="44%" stop-color="var(--p-primary)" stop-opacity="0.26"/><stop offset="100%" stop-color="var(--p-primary)" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="cm-disc" cx="34%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFDF2"/><stop offset="56%" stop-color="var(--p-ink)"/><stop offset="88%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#7B5E22"/></radialGradient>' +
+      '</defs>',
+      part(
+        'halo',
+        '<circle cx="110" cy="110" r="104" fill="url(#cm-halo)"/>' +
+        '<circle cx="110" cy="110" r="72" fill="none" stroke="var(--p-ink)" stroke-width="1" stroke-dasharray="4 6" opacity="0.26"/>' +
+        '<path d="M46 42 L49 49 L56 52 L49 55 L46 62 L43 55 L36 52 L43 49 Z" fill="var(--p-ink)" opacity="0.72"/>' +
+        '<path d="M178 148 L180 153 L185 155 L180 157 L178 162 L176 157 L171 155 L176 153 Z" fill="var(--p-primary)" opacity="0.78"/>',
+        '0.5,0.5',
+      ),
+      part(
+        'disc',
+        '<circle cx="110" cy="110" r="52" fill="url(#cm-disc)"/>' +
+        '<path d="M134 64 A52 52 0 0 1 82 156 A62 62 0 0 0 134 64 Z" fill="#131B2E" opacity="0.26"/>' +
+        '<ellipse cx="90" cy="92" rx="11" ry="8" transform="rotate(-18 90 92)" fill="#7B5E22" opacity="0.24"/>' +
+        '<ellipse cx="128" cy="124" rx="14" ry="10" transform="rotate(14 128 124)" fill="#7B5E22" opacity="0.22"/>' +
+        '<circle cx="104" cy="134" r="6" fill="#7B5E22" opacity="0.24"/>' +
+        '<circle cx="126" cy="86" r="5.5" fill="#7B5E22" opacity="0.18"/>' +
+        '<path d="M70 84 A48 48 0 0 1 124 62" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity="0.82"/>',
+        '0.5,0.5',
+      ),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -34,9 +125,13 @@ export const CINE_PROPS = [
     enTags: ['treasure', 'chest', 'gold', 'wealth', 'kingdom'],
     parts: [pSpec('lid', [0.5, 0.85], 'sway'), pSpec('glow', [0.5, 0.5], 'flicker')],
     body: [
-      part('glow', '<polygon points="48,94 100,28 152,94" fill="var(--p-accent)" opacity="0.28"/>', '0.5,0.9'),
-      part('lid', '<path d="M40 94 Q100 54 160 94 Z" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><rect x="64" y="68" width="12" height="26" fill="var(--p-primary)"/><rect x="124" y="68" width="12" height="26" fill="var(--p-primary)"/>', '0.5,0.9'),
-      part('box', '<rect x="38" y="94" width="124" height="66" rx="8" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><rect x="38" y="130" width="124" height="30" rx="6" fill="var(--p-outline, #09101C)" opacity="0.25"/><rect x="64" y="94" width="12" height="66" fill="var(--p-surface)"/><rect x="124" y="94" width="12" height="66" fill="var(--p-surface)"/><rect x="90" y="90" width="20" height="24" rx="4" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/>', '0.5,0.5'),
+      '<defs>' +
+        '<linearGradient id="ct-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8B532B"/><stop offset="100%" stop-color="#3E2010"/></linearGradient>' +
+        '<linearGradient id="ct-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF2BE"/><stop offset="50%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#8A6114"/></linearGradient>' +
+      '</defs>',
+      part('glow', '<polygon points="44,96 100,20 156,96" fill="var(--p-accent)" opacity="0.32"/><circle cx="100" cy="78" r="24" fill="#FFF2BE" opacity="0.24"/>', '0.5,0.9'),
+      part('lid', '<path d="M38 94 Q100 50 162 94 Z" fill="url(#ct-wood)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="62" y="66" width="13" height="28" fill="url(#ct-gold)"/><rect x="125" y="66" width="13" height="28" fill="url(#ct-gold)"/><path d="M44 90 Q100 56 156 90" fill="none" stroke="#FFF2BE" stroke-width="1.6" opacity="0.55"/>', '0.5,0.9'),
+      part('box', '<rect x="36" y="94" width="128" height="68" rx="8" fill="url(#ct-wood)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="36" y="132" width="128" height="30" rx="6" fill="#09101C" opacity="0.34"/><rect x="62" y="94" width="13" height="68" fill="url(#ct-gold)"/><rect x="125" y="94" width="13" height="68" fill="url(#ct-gold)"/><rect x="88" y="88" width="24" height="28" rx="5" fill="url(#ct-gold)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><circle cx="100" cy="100" r="4" fill="#09101C"/>', '0.5,0.5'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -46,8 +141,12 @@ export const CINE_PROPS = [
     enTags: ['scroll', 'map', 'parchment', 'history', 'manuscript'],
     parts: [pSpec('scroll', [0.5, 0.5], 'bob'), pSpec('pin', [0.5, 0.9], 'sway')],
     body: [
-      part('scroll', '<rect x="36" y="42" width="128" height="116" rx="6" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><rect x="30" y="34" width="140" height="20" rx="10" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="30" y="146" width="140" height="20" rx="10" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><path d="M58 122 Q88 86 112 104 T144 74" fill="none" stroke="var(--p-accent)" stroke-width="3.5" stroke-dasharray="6 5"/><circle cx="58" cy="122" r="5" fill="var(--p-primary)"/>', '0.5,0.5'),
-      part('pin', '<circle cx="144" cy="74" r="9" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/>', '0.5,0.5'),
+      '<defs>' +
+        '<linearGradient id="cs-paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FAF0D2"/><stop offset="60%" stop-color="#E7D19B"/><stop offset="100%" stop-color="#C8A96B"/></linearGradient>' +
+        '<linearGradient id="cs-rod" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF2BE"/><stop offset="50%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#7B5614"/></linearGradient>' +
+      '</defs>',
+      part('scroll', '<rect x="36" y="42" width="128" height="116" rx="6" fill="url(#cs-paper)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><path d="M52 72 Q76 58 92 78 Q106 90 128 84" fill="none" stroke="#8C6D3F" stroke-width="1.5" opacity="0.45"/><path d="M52 132 Q84 114 116 130" fill="none" stroke="#8C6D3F" stroke-width="1.5" opacity="0.4"/><rect x="26" y="32" width="148" height="20" rx="10" fill="url(#cs-rod)" stroke="var(--p-outline, #09101C)" stroke-width="2.2"/><rect x="26" y="148" width="148" height="20" rx="10" fill="url(#cs-rod)" stroke="var(--p-outline, #09101C)" stroke-width="2.2"/><path d="M56 124 Q88 84 112 104 T144 72" fill="none" stroke="#A62A22" stroke-width="3.2" stroke-dasharray="6 4.5"/><circle cx="56" cy="124" r="5" fill="#5A3C12"/>', '0.5,0.5'),
+      part('pin', '<circle cx="144" cy="72" r="10" fill="#B52A22" stroke="#FFF2BE" stroke-width="2"/><circle cx="144" cy="72" r="4" fill="#FFF2BE"/>', '0.5,0.5'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -58,7 +157,7 @@ export const CINE_PROPS = [
     parts: [pSpec('body', [0.5, 0.1], 'sway'), pSpec('flame', [0.5, 0.9], 'flicker')],
     body: [
       part('body', '<circle cx="100" cy="24" r="10" fill="none" stroke="var(--p-primary)" stroke-width="4"/><path d="M72 52 L128 52 L138 148 L62 148 Z" fill="var(--p-surface)" stroke="var(--p-primary)" stroke-width="3.5"/><rect x="54" y="148" width="92" height="16" rx="6" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/>', '0.5,0.1'),
-      part('flame', '<circle cx="100" cy="108" r="24" fill="var(--p-accent)" opacity="0.25"/><path d="M100 76 Q116 102 108 122 Q100 130 92 122 Q84 102 100 76 Z" fill="var(--p-accent)"/><path d="M100 92 Q107 108 100 120 Q93 108 100 92 Z" fill="var(--p-ink)"/>', '0.5,0.85'),
+      part('flame', '<circle cx="100" cy="108" r="26" fill="var(--p-accent)" opacity="0.28"/><path d="M100 76 Q116 102 108 122 Q100 130 92 122 Q84 102 100 76 Z" fill="var(--p-accent)"/><path d="M100 92 Q107 108 100 120 Q93 108 100 92 Z" fill="var(--p-ink)"/>', '0.5,0.85'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -68,8 +167,12 @@ export const CINE_PROPS = [
     enTags: ['temple', 'monument', 'stone', 'ancient', 'kingdom'],
     parts: [pSpec('tiers', [0.5, 0.9], 'bob'), pSpec('spire', [0.5, 0.9], 'sway')],
     body: [
-      part('tiers', '<rect x="34" y="148" width="132" height="22" rx="4" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="48" y="114" width="104" height="34" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="64" y="84" width="72" height="30" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><rect x="86" y="122" width="28" height="48" rx="4" fill="var(--p-outline, #09101C)" opacity="0.65"/>', '0.5,0.9'),
-      part('spire', '<polygon points="78,84 100,32 122,84" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><line x1="100" y1="18" x2="100" y2="34" stroke="var(--p-ink)" stroke-width="3"/>', '0.5,0.9'),
+      '<defs>' +
+        '<linearGradient id="ca-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3C5070"/><stop offset="55%" stop-color="var(--p-surface)"/><stop offset="100%" stop-color="#0B1322"/></linearGradient>' +
+        '<linearGradient id="ca-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF2BE"/><stop offset="60%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#7B5614"/></linearGradient>' +
+      '</defs>',
+      part('tiers', '<rect x="26" y="150" width="148" height="22" rx="3" fill="url(#ca-stone)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><rect x="42" y="116" width="116" height="34" fill="url(#ca-stone)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><rect x="58" y="84" width="84" height="32" fill="url(#ca-stone)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><path d="M42 116 L158 116 M58 84 L142 84 M26 150 L174 150" stroke="url(#ca-gold)" stroke-width="2.6"/><path d="M84 172 L84 128 Q100 112 116 128 L116 172 Z" fill="#09101C" stroke="url(#ca-gold)" stroke-width="2"/><circle cx="100" cy="144" r="7" fill="var(--p-accent)" opacity="0.65"/>', '0.5,0.9'),
+      part('spire', '<polygon points="74,84 100,26 126,84" fill="url(#ca-stone)" stroke="url(#ca-gold)" stroke-width="2.2"/><polygon points="88,84 100,40 112,84" fill="url(#ca-gold)" opacity="0.72"/><line x1="100" y1="14" x2="100" y2="30" stroke="url(#ca-gold)" stroke-width="3.5"/><circle cx="100" cy="14" r="4" fill="#FFF2BE"/>', '0.5,0.9'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -113,8 +216,9 @@ export const CINE_PROPS = [
     enTags: ['compass', 'astrolabe', 'navigation', 'voyage', 'direction'],
     parts: [pSpec('ring', [0.5, 0.5], 'bob'), pSpec('needle', [0.5, 0.5], 'spin')],
     body: [
-      part('ring', '<circle cx="100" cy="100" r="66" fill="var(--p-surface)" stroke="var(--p-primary)" stroke-width="6"/><circle cx="100" cy="100" r="52" fill="none" stroke="var(--p-ink)" stroke-width="2" stroke-dasharray="4 6"/>', '0.5,0.5'),
-      part('needle', '<polygon points="100,46 112,100 100,92 88,100" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><polygon points="100,154 112,100 100,108 88,100" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><circle cx="100" cy="100" r="8" fill="var(--p-primary)"/>', '0.5,0.5'),
+      '<defs><linearGradient id="cc-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF2BE"/><stop offset="50%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#7B5614"/></linearGradient></defs>',
+      part('ring', '<circle cx="100" cy="100" r="70" fill="var(--p-surface)" stroke="url(#cc-brass)" stroke-width="7"/><circle cx="100" cy="100" r="56" fill="none" stroke="var(--p-ink)" stroke-width="1.6" stroke-dasharray="3 5" opacity="0.72"/><circle cx="100" cy="100" r="42" fill="none" stroke="url(#cc-brass)" stroke-width="1.4" opacity="0.65"/><path d="M100 34 L100 48 M100 152 L100 166 M34 100 L48 100 M152 100 L166 100" stroke="#FFF2BE" stroke-width="2.5"/>', '0.5,0.5'),
+      part('needle', '<polygon points="100,44 112,100 100,90 88,100" fill="#D94B38" stroke="var(--p-outline, #09101C)" stroke-width="1.8"/><polygon points="100,156 112,100 100,110 88,100" fill="var(--p-ink)" stroke="var(--p-outline, #09101C)" stroke-width="1.8"/><circle cx="100" cy="100" r="9" fill="url(#cc-brass)" stroke="#09101C" stroke-width="1.8"/>', '0.5,0.5'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -124,8 +228,9 @@ export const CINE_PROPS = [
     enTags: ['watchtower', 'lighthouse', 'beacon', 'harbor', 'tower'],
     parts: [pSpec('tower', [0.5, 0.9], 'bob'), pSpec('beam', [0.1, 0.5], 'flicker')],
     body: [
-      part('beam', '<polygon points="100,54 196,24 196,88" fill="var(--p-accent)" opacity="0.28"/>', '0.1,0.5'),
-      part('tower', '<polygon points="78,70 122,70 134,174 66,174" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><rect x="74" y="42" width="52" height="28" rx="4" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><polygon points="68,42 100,18 132,42" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><circle cx="100" cy="56" r="8" fill="var(--p-ink)"/>', '0.5,0.9'),
+      '<defs><linearGradient id="cw-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#FFF2BE" stop-opacity="0.65"/><stop offset="100%" stop-color="var(--p-accent)" stop-opacity="0"/></linearGradient></defs>',
+      part('beam', '<polygon points="100,54 198,18 198,94" fill="url(#cw-beam)"/>', '0.1,0.5'),
+      part('tower', '<polygon points="78,70 122,70 136,174 64,174" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><polygon points="100,70 122,70 136,174 100,174" fill="#09101C" opacity="0.28"/><rect x="74" y="42" width="52" height="28" rx="4" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="2.2"/><polygon points="66,42 100,16 134,42" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="2.2"/><circle cx="100" cy="56" r="9" fill="#FFF2BE"/>', '0.5,0.9'),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -182,14 +287,31 @@ export const CINE_PROPS = [
   }),
   makeProp('cinematic-story', {
     id: 'cine/mountain-peak',
-    desc: 'Puncak gunung purba berlapis kabut keemasan di ufuk',
+    desc: 'Puncak gunung purba berlapis kabut keemasan di ufuk Nusantara',
     idTags: ['gunung', 'puncak', 'cakrawala', 'alam', 'bukit'],
     enTags: ['mountain', 'peak', 'horizon', 'landscape', 'ridge'],
     parts: [pSpec('back-ridge', [0.5, 0.9], 'bob'), pSpec('front-peak', [0.5, 0.9], 'bob')],
-    aspect: 1.5, width: 240, height: 160,
+    aspect: 1.8, width: 324, height: 180,
     body: [
-      part('back-ridge', '<polygon points="10,148 76,62 146,148" fill="var(--p-bg2)" stroke="var(--p-outline, #09101C)" stroke-width="2"/><polygon points="110,148 184,54 234,148" fill="var(--p-bg2)" opacity="0.85"/>', '0.5,0.9'),
-      part('front-peak', '<polygon points="38,150 122,36 206,150" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="2.5"/><polygon points="122,36 164,92 132,88 122,102 108,82" fill="var(--p-ink)" opacity="0.45"/>', '0.5,0.9'),
+      '<defs>' +
+        '<linearGradient id="cmp-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#27406B" stop-opacity="0.85"/><stop offset="100%" stop-color="var(--p-bg)" stop-opacity="0.95"/></linearGradient>' +
+        '<linearGradient id="cmp-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1E355B"/><stop offset="65%" stop-color="var(--p-surface)"/><stop offset="100%" stop-color="var(--p-bg)"/></linearGradient>' +
+      '</defs>',
+      part(
+        'back-ridge',
+        '<path d="M0 166 L54 78 L108 118 L158 58 L224 128 L272 68 L324 166 Z" fill="url(#cmp-back)"/>' +
+        '<path d="M54 78 L80 112 L54 102 Z M272 68 L296 106 L272 96 Z" fill="var(--p-ink)" opacity="0.22"/>' +
+        '<path d="M0 166 L54 78 L108 118 L158 58 L224 128 L272 68 L324 166" fill="none" stroke="var(--p-primary)" stroke-width="1.3" opacity="0.4"/>',
+        '0.5,0.9',
+      ),
+      part(
+        'front-peak',
+        '<path d="M22 172 L114 48 L174 102 L222 40 L310 172 Z" fill="url(#cmp-front)" stroke="var(--p-outline, #09101C)" stroke-width="1.8"/>' +
+        '<polygon points="114,48 150,96 122,90 114,106 96,86" fill="var(--p-ink)" opacity="0.32"/>' +
+        '<polygon points="222,40 252,86 230,82 222,96 206,78" fill="var(--p-ink)" opacity="0.28"/>' +
+        '<path d="M114 48 L174 102 L222 40" fill="none" stroke="var(--p-primary)" stroke-width="1.8" opacity="0.62"/>',
+        '0.5,0.9',
+      ),
     ].join(''),
   }),
   makeProp('cinematic-story', {
@@ -230,16 +352,54 @@ export const CINE_PROPS = [
 export const CINE_KITS = [
   makeKit('cinematic-story', {
     id: 'sea-night',
-    desc: 'Lanskap laut malam sinematik: langit berbintang, bulan purnama jauh, siluet pulau, dan gelombang laut berlapis',
+    desc: 'Lanskap laut malam sinematik Nusantara: motif batik kawung samar, bulan purnama, siluet kepulauan, dan ombak berukir',
     idTags: ['laut', 'malam', 'kapal', 'ombak', 'bulan', 'cakrawala', 'kit'],
     enTags: ['sea', 'night', 'ocean', 'waves', 'moon', 'horizon', 'kit'],
     parts: [pSpec('sky', [0.5, 0.5], 'bob'), pSpec('far', [0.5, 0.8], 'sway'), pSpec('mid', [0.5, 0.8], 'bob'), pSpec('near', [0.5, 0.85], 'wave')],
     variants: ['night-moon', 'misty'],
     body: [
-      part('sky', '<rect x="0" y="0" width="360" height="240" fill="var(--p-bg)" opacity="0.35"/><circle cx="275" cy="54" r="24" fill="var(--p-ink)" opacity="0.88"/><circle cx="72" cy="40" r="2" fill="var(--p-ink)"/><circle cx="152" cy="28" r="2.5" fill="var(--p-ink)"/><circle cx="218" cy="64" r="2" fill="var(--p-accent)"/>', '0.5,0.5'),
-      part('far', '<path d="M0 148 Q90 120 180 144 Q270 116 360 146 L360 190 L0 190 Z" fill="var(--p-bg2)" opacity="0.9"/>', '0.5,0.8'),
-      part('mid', '<path d="M0 162 Q60 150 120 162 T240 162 T360 162 L360 240 L0 240 Z" fill="var(--p-surface)"/>', '0.5,0.8'),
-      part('near', '<path d="M0 186 Q60 172 120 186 T240 186 T360 186 L360 240 L0 240 Z" fill="var(--p-sea, #0E344F)" opacity="0.92"/><path d="M0 186 Q60 172 120 186 T240 186 T360 186" stroke="var(--p-accent2)" stroke-width="2" fill="none"/>', '0.5,0.85'),
+      '<defs>' +
+        '<radialGradient id="sn-moon" cx="76%" cy="22%" r="44%"><stop offset="0%" stop-color="#FFF2BE" stop-opacity="0.54"/><stop offset="40%" stop-color="var(--p-accent2)" stop-opacity="0.18"/><stop offset="100%" stop-color="var(--p-bg)" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="sn-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#203864"/><stop offset="100%" stop-color="var(--p-surface)"/></linearGradient>' +
+        '<linearGradient id="sn-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--p-accent2)" stop-opacity="0.48"/><stop offset="32%" stop-color="#0E2E4A"/><stop offset="100%" stop-color="#071222"/></linearGradient>' +
+        '<linearGradient id="sn-glint" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF2BE" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFF2BE" stop-opacity="0"/></linearGradient>' +
+      '</defs>',
+      part(
+        'sky',
+        '<rect x="0" y="0" width="360" height="240" fill="url(#sn-moon)"/>' +
+        // Pola batik kawung & bingkai jahitan manuskrip Nusantara samar
+        '<g fill="none" stroke="var(--p-accent2)" stroke-width="0.9" opacity="0.14">' +
+          '<circle cx="45" cy="40" r="18"/><circle cx="105" cy="40" r="18"/><circle cx="165" cy="40" r="18"/><circle cx="225" cy="40" r="18"/><circle cx="285" cy="40" r="18"/><circle cx="345" cy="40" r="18"/>' +
+          '<circle cx="75" cy="70" r="18"/><circle cx="135" cy="70" r="18"/><circle cx="195" cy="70" r="18"/><circle cx="255" cy="70" r="18"/><circle cx="315" cy="70" r="18"/>' +
+          '<circle cx="45" cy="100" r="18"/><circle cx="105" cy="100" r="18"/><circle cx="165" cy="100" r="18"/><circle cx="225" cy="100" r="18"/><circle cx="285" cy="100" r="18"/><circle cx="345" cy="100" r="18"/>' +
+        '</g>' +
+        '<path d="M12 10 L348 10 M12 10 L18 22 L24 10 L30 22 L36 10 L42 22 L48 10 L54 22 L60 10 L66 22 L72 10 L78 22 L84 10 L90 22 L96 10 L102 22 L108 10 L114 22 L120 10 L126 22 L132 10 L138 22 L144 10 L150 22 L156 10 L162 22 L168 10 L174 22 L180 10 L186 22 L192 10 L198 22 L204 10 L210 22 L216 10 L222 22 L228 10 L234 22 L240 10 L246 22 L252 10 L258 22 L264 10 L270 22 L276 10 L282 22 L288 10 L294 22 L300 10 L306 22 L312 10 L318 22 L324 10 L330 22 L336 10 L342 22 L348 10" fill="none" stroke="var(--p-primary)" stroke-width="1" opacity="0.45"/>' +
+        '<circle cx="274" cy="54" r="22" fill="#FFF7DC" opacity="0.92"/>' +
+        '<circle cx="268" cy="49" r="5" fill="var(--p-primary)" opacity="0.2"/><circle cx="282" cy="60" r="6" fill="var(--p-primary)" opacity="0.16"/>' +
+        '<circle cx="48" cy="36" r="1.5" fill="var(--p-ink)" opacity="0.88"/><circle cx="96" cy="24" r="1.8" fill="var(--p-ink)" opacity="0.9"/><circle cx="152" cy="34" r="2.2" fill="var(--p-primary)" opacity="0.88"/><circle cx="196" cy="56" r="1.4" fill="var(--p-ink)" opacity="0.72"/><circle cx="222" cy="26" r="1.8" fill="var(--p-accent)" opacity="0.82"/><circle cx="324" cy="40" r="1.5" fill="var(--p-ink)" opacity="0.78"/>',
+        '0.5,0.5',
+      ),
+      part(
+        'far',
+        '<path d="M0 152 Q52 120 106 138 Q162 110 218 140 Q282 108 360 144 L360 198 L0 198 Z" fill="url(#sn-far)" opacity="0.92"/>' +
+        '<path d="M0 152 Q52 120 106 138 Q162 110 218 140 Q282 108 360 144" fill="none" stroke="var(--p-primary)" stroke-width="1.3" opacity="0.42"/>',
+        '0.5,0.8',
+      ),
+      part(
+        'mid',
+        '<path d="M0 162 Q60 150 120 162 T240 162 T360 162 L360 240 L0 240 Z" fill="var(--p-surface)" opacity="0.95"/>' +
+        '<polygon points="246,162 302,162 318,240 230,240" fill="url(#sn-glint)" opacity="0.38"/>',
+        '0.5,0.8',
+      ),
+      part(
+        'near',
+        '<path d="M0 184 Q45 170 90 184 T180 184 T270 184 T360 184 L360 240 L0 240 Z" fill="url(#sn-sea)"/>' +
+        '<path d="M0 184 Q45 170 90 184 T180 184 T270 184 T360 184" fill="none" stroke="var(--p-ink)" stroke-width="1.8" opacity="0.56"/>' +
+        '<path d="M36 210 Q44 200 52 208 Q55 214 48 216 M128 214 Q136 204 144 212 Q147 218 140 220 M216 212 Q224 202 232 210 Q235 216 228 218 M304 208 Q312 198 320 206 Q323 212 316 214" fill="none" stroke="var(--p-ink)" stroke-width="1.3" opacity="0.35"/>' +
+        '<ellipse cx="274" cy="196" rx="24" ry="2.2" fill="#FFF2BE" opacity="0.52"/><ellipse cx="272" cy="208" rx="16" ry="1.8" fill="#FFF2BE" opacity="0.36"/>' +
+        '<path d="M12 230 L18 218 L24 230 L30 218 L36 230 L42 218 L48 230 L54 218 L60 230 L66 218 L72 230 L78 218 L84 230 L90 218 L96 230 L102 218 L108 230 L114 218 L120 230 L126 218 L132 230 L138 218 L144 230 L150 218 L156 230 L162 218 L168 230 L174 218 L180 230 L186 218 L192 230 L198 218 L204 230 L210 218 L216 230 L222 218 L228 230 L234 218 L240 230 L246 218 L252 230 L258 218 L264 230 L270 218 L276 230 L282 218 L288 230 L294 218 L300 230 L306 218 L312 230 L318 218 L324 230 L330 218 L336 230 L342 218 L348 230" fill="none" stroke="var(--p-primary)" stroke-width="1" opacity="0.45"/>',
+        '0.5,0.85',
+      ),
     ].join(''),
   }),
   makeKit('cinematic-story', {
@@ -249,10 +409,21 @@ export const CINE_KITS = [
     enTags: ['harbor', 'dusk', 'port', 'dock', 'trade', 'kit'],
     parts: [pSpec('sky', [0.5, 0.5], 'bob'), pSpec('far', [0.5, 0.85], 'bob'), pSpec('mid', [0.5, 0.85], 'sway'), pSpec('near', [0.5, 0.9], 'wave')],
     body: [
-      part('sky', '<circle cx="180" cy="112" r="46" fill="var(--p-accent)" opacity="0.35"/><circle cx="180" cy="112" r="28" fill="var(--p-primary)" opacity="0.65"/>', '0.5,0.5'),
-      part('far', '<polygon points="0,152 94,96 188,152" fill="var(--p-bg2)"/><polygon points="150,152 252,88 360,152" fill="var(--p-bg2)" opacity="0.8"/>', '0.5,0.85'),
-      part('mid', '<rect x="18" y="114" width="66" height="42" fill="var(--p-surface)"/><polygon points="12,114 51,88 90,114" fill="var(--p-primary)"/><rect x="0" y="152" width="360" height="88" fill="var(--p-sea, #0E344F)" opacity="0.9"/>', '0.5,0.85'),
-      part('near', '<rect x="0" y="168" width="160" height="12" fill="var(--p-primary)"/><line x1="36" y1="168" x2="36" y2="210" stroke="var(--p-outline, #09101C)" stroke-width="6"/><line x1="120" y1="168" x2="120" y2="210" stroke="var(--p-outline, #09101C)" stroke-width="6"/>', '0.5,0.9'),
+      '<defs>' +
+        '<radialGradient id="hd-sun" cx="50%" cy="46%" r="48%"><stop offset="0%" stop-color="var(--p-ink)" stop-opacity="0.72"/><stop offset="35%" stop-color="var(--p-accent)" stop-opacity="0.45"/><stop offset="100%" stop-color="var(--p-bg)" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="hd-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--p-accent)" stop-opacity="0.38"/><stop offset="40%" stop-color="var(--p-sea, #0E344F)"/><stop offset="100%" stop-color="var(--p-bg)"/></linearGradient>' +
+      '</defs>',
+      part('sky', '<rect x="0" y="0" width="360" height="240" fill="url(#hd-sun)"/><circle cx="180" cy="112" r="30" fill="var(--p-primary)" opacity="0.88"/><circle cx="180" cy="112" r="20" fill="var(--p-ink)" opacity="0.65"/>', '0.5,0.5'),
+      part('far', '<path d="M0 154 L76 98 L142 134 L188 154 Z" fill="var(--p-bg2)" opacity="0.88"/><path d="M142 154 L238 86 L310 128 L360 154 Z" fill="var(--p-bg2)" opacity="0.78"/><path d="M76 98 L142 134 M238 86 L310 128" stroke="var(--p-accent)" stroke-width="1.4" opacity="0.4"/>', '0.5,0.85'),
+      part(
+        'mid',
+        '<rect x="16" y="114" width="68" height="40" fill="var(--p-surface)"/><polygon points="10,114 50,86 90,114" fill="var(--p-primary)"/><rect x="30" y="126" width="12" height="14" rx="2" fill="var(--p-accent)" opacity="0.8"/><rect x="56" y="126" width="12" height="14" rx="2" fill="var(--p-accent)" opacity="0.75"/>' +
+        '<rect x="276" y="122" width="56" height="32" fill="var(--p-surface)" opacity="0.9"/><polygon points="270,122 304,98 338,122" fill="var(--p-primary)" opacity="0.88"/>' +
+        '<rect x="0" y="152" width="360" height="88" fill="url(#hd-water)"/>' +
+        '<ellipse cx="180" cy="168" rx="46" ry="3" fill="var(--p-accent)" opacity="0.52"/><ellipse cx="180" cy="182" rx="32" ry="2.2" fill="var(--p-ink)" opacity="0.4"/>',
+        '0.5,0.85',
+      ),
+      part('near', '<rect x="0" y="168" width="166" height="13" rx="2" fill="var(--p-primary)"/><rect x="0" y="176" width="166" height="5" fill="var(--p-outline, #09101C)" opacity="0.35"/><line x1="36" y1="168" x2="36" y2="216" stroke="var(--p-outline, #09101C)" stroke-width="6"/><line x1="120" y1="168" x2="120" y2="216" stroke="var(--p-outline, #09101C)" stroke-width="6"/><circle cx="156" cy="162" r="5" fill="var(--p-accent)"/>', '0.5,0.9'),
     ].join(''),
   }),
   makeKit('cinematic-story', {
@@ -262,9 +433,13 @@ export const CINE_KITS = [
     enTags: ['volcano', 'mountain', 'eruption', 'ash', 'kit'],
     parts: [pSpec('sky', [0.5, 0.5], 'flicker'), pSpec('cone', [0.5, 0.9], 'bob'), pSpec('near', [0.5, 0.9], 'sway')],
     body: [
-      part('sky', '<circle cx="180" cy="54" r="34" fill="var(--p-accent)" opacity="0.28"/><path d="M132 58 Q180 18 228 58 Q254 80 180 86 Q106 80 132 58 Z" fill="var(--p-bg2)" opacity="0.8"/>', '0.5,0.5'),
-      part('cone', '<polygon points="48,220 156,74 204,74 312,220" fill="var(--p-surface)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><polygon points="164,74 196,74 186,118 174,102" fill="var(--p-accent)"/>', '0.5,0.9'),
-      part('near', '<path d="M0 198 Q90 176 180 198 Q270 218 360 192 L360 240 L0 240 Z" fill="var(--p-bg2)"/>', '0.5,0.9'),
+      '<defs>' +
+        '<radialGradient id="cv-glow" cx="50%" cy="30%" r="42%"><stop offset="0%" stop-color="var(--p-accent)" stop-opacity="0.65"/><stop offset="55%" stop-color="var(--p-primary)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--p-bg)" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="cv-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--p-surface)"/><stop offset="100%" stop-color="var(--p-bg)"/></linearGradient>' +
+      '</defs>',
+      part('sky', '<rect x="0" y="0" width="360" height="240" fill="url(#cv-glow)"/><path d="M118 66 Q142 26 180 28 Q218 26 242 66 Q266 86 180 90 Q94 86 118 66 Z" fill="var(--p-bg2)" opacity="0.82"/><path d="M142 54 Q180 34 218 54" fill="none" stroke="var(--p-accent)" stroke-width="2" opacity="0.45"/>', '0.5,0.5'),
+      part('cone', '<polygon points="44,224 154,74 206,74 316,224" fill="url(#cv-cone)"/><polygon points="180,74 206,74 316,224 198,224" fill="var(--p-outline, #09101C)" opacity="0.32"/><path d="M162 74 L198 74 L192 108 L184 96 L176 126 L168 98 Z" fill="var(--p-accent)"/><path d="M168 74 L192 74 L182 94 Z" fill="var(--p-ink)" opacity="0.72"/>', '0.5,0.9'),
+      part('near', '<path d="M0 198 Q90 174 180 198 Q270 218 360 190 L360 240 L0 240 Z" fill="var(--p-bg2)"/><path d="M0 198 Q90 174 180 198 Q270 218 360 190" fill="none" stroke="var(--p-accent)" stroke-width="1.4" opacity="0.32"/>', '0.5,0.9'),
     ].join(''),
   }),
 ];
@@ -272,19 +447,48 @@ export const CINE_KITS = [
 export const CINE_ORNAMENTS = [
   makeOrnament('cinematic-story', {
     id: 'cine/crown',
-    desc: 'Mahkota kerajaan berukir emas sebagai penanda kemuliaan bab',
+    desc: 'Mahkota kerajaan berukir emas lima puncak bertatahkan permata rubi',
     idTags: ['mahkota', 'raja', 'kerajaan', 'ornamen'],
     enTags: ['crown', 'royal', 'king', 'ornament'],
     parts: [pSpec('ornament', [0.5, 0.7], 'bob')],
-    body: part('ornament', '<polygon points="44,126 56,56 90,88 120,38 150,88 184,56 196,126" fill="var(--p-primary)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><rect x="40" y="122" width="160" height="16" rx="6" fill="var(--p-accent)"/><circle cx="120" cy="36" r="7" fill="var(--p-ink)"/>', '0.5,0.7'),
+    body: [
+      '<defs>' +
+        '<linearGradient id="co-crown" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF7C8"/><stop offset="42%" stop-color="#F2CA52"/><stop offset="78%" stop-color="var(--p-primary)"/><stop offset="100%" stop-color="#9A6E14"/></linearGradient>' +
+        '<radialGradient id="co-ruby" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FF7B6E"/><stop offset="55%" stop-color="#B51E24"/><stop offset="100%" stop-color="#610B10"/></radialGradient>' +
+      '</defs>',
+      part(
+        'ornament',
+        '<path d="M40 128 L34 62 L70 90 L88 46 L106 86 L120 28 L134 86 L152 46 L170 90 L206 62 L200 128 Z" fill="url(#co-crown)" stroke="#754F0D" stroke-width="2.4"/>' +
+        '<path d="M120 28 L134 86 L152 46 L170 90 L206 62 L200 128 L120 128 Z" fill="#805408" opacity="0.18"/>' +
+        '<path d="M44 124 L200 124 L196 142 Q120 148 44 142 Z" fill="url(#co-crown)" stroke="#754F0D" stroke-width="2.2"/>' +
+        '<path d="M52 132 L188 132" stroke="#FFF7C8" stroke-width="2" stroke-dasharray="6 4"/>' +
+        '<circle cx="34" cy="56" r="6" fill="url(#co-ruby)" stroke="#FFF7C8" stroke-width="1.6"/>' +
+        '<circle cx="88" cy="40" r="6.5" fill="url(#co-ruby)" stroke="#FFF7C8" stroke-width="1.6"/>' +
+        '<circle cx="120" cy="20" r="8" fill="url(#co-ruby)" stroke="#FFF7C8" stroke-width="2"/>' +
+        '<circle cx="152" cy="40" r="6.5" fill="url(#co-ruby)" stroke="#FFF7C8" stroke-width="1.6"/>' +
+        '<circle cx="206" cy="56" r="6" fill="url(#co-ruby)" stroke="#FFF7C8" stroke-width="1.6"/>',
+        '0.5,0.7',
+      ),
+    ].join(''),
   }),
   makeOrnament('cinematic-story', {
     id: 'cine/deco-frame',
-    desc: 'Bingkai sudut art-deco bergaris emas tipis elegan',
+    desc: 'Bingkai pita merah-emas gaya manuskrip kerajaan dengan motif tumpal dan berlian sudut',
     idTags: ['bingkai', 'deco', 'garis', 'judul', 'ornamen'],
     enTags: ['frame', 'art-deco', 'border', 'ornament'],
     parts: [pSpec('ornament', [0.5, 0.5], 'bob')],
-    body: part('ornament', '<rect x="16" y="16" width="208" height="128" fill="none" stroke="var(--p-primary)" stroke-width="3"/><rect x="26" y="26" width="188" height="108" fill="none" stroke="var(--p-ink)" stroke-width="1.5" stroke-opacity="0.65"/><polygon points="120,10 128,18 120,26 112,18" fill="var(--p-accent)"/>', '0.5,0.5'),
+    body: [
+      '<defs><linearGradient id="co-ribbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#5B141A"/><stop offset="50%" stop-color="#8A1E26"/><stop offset="100%" stop-color="#5B141A"/></linearGradient></defs>',
+      part(
+        'ornament',
+        '<rect x="14" y="42" width="212" height="76" rx="4" fill="url(#co-ribbon)" opacity="0.88" stroke="var(--p-primary)" stroke-width="2.6"/>' +
+        '<rect x="22" y="50" width="196" height="60" fill="none" stroke="var(--p-ink)" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.72"/>' +
+        '<path d="M18 30 L28 42 L38 30 L48 42 L58 30 L68 42 L78 30 L88 42 L98 30 L108 42 L118 30 L128 42 L138 30 L148 42 L158 30 L168 42 L178 30 L188 42 L198 30 L208 42 L218 30" fill="none" stroke="var(--p-primary)" stroke-width="1.6" opacity="0.85"/>' +
+        '<polygon points="120,26 130,38 120,50 110,38" fill="var(--p-primary)" stroke="var(--p-ink)" stroke-width="1.4"/>' +
+        '<polygon points="120,110 130,122 120,134 110,122" fill="var(--p-primary)" stroke="var(--p-ink)" stroke-width="1.4"/>',
+        '0.5,0.5',
+      ),
+    ].join(''),
   }),
   makeOrnament('cinematic-story', {
     id: 'cine/wax-seal',
@@ -292,7 +496,7 @@ export const CINE_ORNAMENTS = [
     idTags: ['cap', 'lilin', 'stempel', 'naskah', 'ornamen'],
     enTags: ['seal', 'wax', 'stamp', 'ornament'],
     parts: [pSpec('ornament', [0.5, 0.5], 'spin')],
-    body: part('ornament', '<circle cx="120" cy="80" r="44" fill="var(--p-accent)" stroke="var(--p-outline, #09101C)" stroke-width="3"/><circle cx="120" cy="80" r="32" fill="none" stroke="var(--p-ink)" stroke-width="2" stroke-opacity="0.7"/><polygon points="120,56 126,72 142,72 129,82 134,98 120,88 106,98 111,82 98,72 114,72" fill="var(--p-ink)"/>', '0.5,0.5'),
+    body: part('ornament', '<circle cx="120" cy="80" r="46" fill="#9E1F24" stroke="var(--p-primary)" stroke-width="3"/><circle cx="120" cy="80" r="34" fill="none" stroke="var(--p-ink)" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.78"/><polygon points="120,54 126,72 144,72 130,82 135,98 120,88 105,98 110,82 96,72 114,72" fill="var(--p-primary)"/>', '0.5,0.5'),
   }),
   makeOrnament('cinematic-story', {
     id: 'cine/flourish-divider',
@@ -300,6 +504,6 @@ export const CINE_ORNAMENTS = [
     idTags: ['garis', 'pemisah', 'hiasan', 'simetris', 'ornamen'],
     enTags: ['divider', 'flourish', 'line', 'ornament'],
     parts: [pSpec('ornament', [0.5, 0.5], 'sway')],
-    body: part('ornament', '<line x1="20" y1="80" x2="96" y2="80" stroke="var(--p-primary)" stroke-width="3"/><line x1="144" y1="80" x2="220" y2="80" stroke="var(--p-primary)" stroke-width="3"/><polygon points="120,64 134,80 120,96 106,80" fill="var(--p-accent)" stroke="var(--p-primary)" stroke-width="2"/>', '0.5,0.5'),
+    body: part('ornament', '<line x1="20" y1="80" x2="94" y2="80" stroke="var(--p-primary)" stroke-width="3"/><line x1="146" y1="80" x2="220" y2="80" stroke="var(--p-primary)" stroke-width="3"/><polygon points="120,62 136,80 120,98 104,80" fill="var(--p-accent)" stroke="var(--p-primary)" stroke-width="2.4"/><circle cx="120" cy="80" r="5" fill="var(--p-ink)"/>', '0.5,0.5'),
   }),
 ];
