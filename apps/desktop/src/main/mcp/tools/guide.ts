@@ -11,19 +11,22 @@ export const allowCodeFor = (services: McpServices): boolean => services.entitle
 const WORKFLOW = `# How to make a video with Gerak Studio (tool order)
 1. gerak_guide (with themeId + aspect) — read the authoring guide for that theme and canvas.
 2. gerak_create_project — one project per video.
-3. For each scene: gerak_search_library (props, scene kits, icons) → optionally gerak_import_svg for drawings you make yourself →
-   gerak_write_scene → gerak_preview_frames (LOOK at the frames and judge composition, depth, readability, motion) →
+3. For each scene: gerak_search_library (props, scene kits, icons) → optionally gerak_import_svg for bespoke studio-grade SVGs →
+   gerak_apply_recipe (fast safe-area scaffold) OR gerak_write_scene (full custom control) →
+   gerak_preview_frames (LOOK at the PNG frames and judge composition, object craft, depth, readability, motion) →
    gerak_edit_scene to fix what is weak.
-4. gerak_render when every scene looks good. The result is a normal Gerak project: the user can open it in Gerak Studio to edit visually.
+4. gerak_audio — check "list" first; attach built-in CC0 music & SFX, and optionally run "generate_voice" + "captions" if TTS is configured.
+5. gerak_render when every scene looks good. The result is a normal Gerak project: the user can open it in Gerak Studio to edit visually.
 Other tools: gerak_list_projects, gerak_get_project, gerak_delete_scene, gerak_reorder_scenes.`;
 
 const MCP_NOTES = `# Notes for this channel (they override anything above that says otherwise)
 - Pass the scene object as the \`scene\` argument of gerak_write_scene; one scene per call. Do NOT include id, storyboardId, generatedBy or validation.
   The scene length comes from \`storyboard.durationSec\`, not from the scene object.
-- There is no illustrator model here: never use \`source.request\`. Use a \`libraryId\` from gerak_search_library, or draw an SVG yourself,
+- Or use gerak_apply_recipe for instant safe-area layouts from the 12 recipes (supports \`{ "assetId": "..." }\` from gerak_import_svg in any prop slot).
+- There is no illustrator model here: never use \`source.request\`. Use a \`libraryId\` from gerak_search_library, or draw a studio-grade SVG yourself,
   import it with gerak_import_svg and reference the returned \`assetId\`.
 - Every tool error is written for you to act on: read it, fix the input, call again. Nothing is saved when a write fails.
-- Narration/voice-over is not available in this channel; do not promise sound.`;
+- Audio: built-in CC0 music and SFX are always available via gerak_audio. Never promise AI voiceover before checking gerak_audio with action "list" (ttsConfigured).`;
 
 function overview(): string {
   const themes = listThemes().map((t) => `- ${t.id}: ${t.name.en} — ${t.description.en}`);

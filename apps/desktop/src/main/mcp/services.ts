@@ -11,7 +11,9 @@ import { gateRenderWindow } from '../projects/codeGate';
 import { codeGate, initProjects, projectService } from '../projects/projects.ipc';
 import { resolveFfmpeg } from '../render/ffmpeg';
 import { createRenderService } from '../render/renderService';
+import { initSecrets, secrets } from '../secrets/secrets.ipc';
 import { initSettings, settings } from '../settings/settings.ipc';
+import { createVoiceService } from '../tts/voiceService';
 import { createRenderWindow } from '../windows/renderWindow';
 import { createJobHub } from './jobHub';
 import type { McpServices } from './types';
@@ -19,8 +21,8 @@ import type { McpServices } from './types';
 const SHUTDOWN_WAIT_MS = 5000;
 
 /**
- * Layanan mode MCP: HANYA yang dibutuhkan (pengaturan, database, proyek, aset, pustaka, render). Tanpa rahasia,
- * pipeline AI, suara, dan jendela utama. Semuanya memakai modul yang sama dengan Studio.
+ * Layanan mode MCP: memakai modul yang sama dengan Studio (pengaturan, database, proyek, aset, pustaka, audio/TTS,
+ * dan render) tanpa jendela utama. Kunci rahasia hanya dibaca internal oleh TTS dan tidak pernah dikembalikan ke klien.
  */
 export async function createMcpServices(): Promise<McpServices> {
   await initSettings();
@@ -28,18 +30,27 @@ export async function createMcpServices(): Promise<McpServices> {
   initProjects();
   initAssets();
   initUserLibrary();
+  initSecrets();
 
   const jobs = createJobHub();
   const entitlements = () => currentEntitlements({ packaged: app.isPackaged, env: process.env });
+  const ffmpeg = () => resolveFfmpeg({ env: process.env, packaged: app.isPackaged, resourcesPath: process.resourcesPath, platform: process.platform });
   const render = createRenderService({
     projects: projectService(),
     settings: () => settings().get(),
-    ffmpeg: () => resolveFfmpeg({ env: process.env, packaged: app.isPackaged, resourcesPath: process.resourcesPath, platform: process.platform }),
+    ffmpeg,
     createWindow: (size) => createRenderWindow(size),
     emit: jobs.emitter,
     entitlements,
     codeRunnable: (projectId) => codeGate().runnable(projectId),
     log: logger,
+  });
+  const voice = createVoiceService({
+    settings: () => settings().get(),
+    secrets: secrets(),
+    projects: projectService(),
+    assets: assetService(),
+    ffmpeg,
   });
 
   return {
@@ -51,6 +62,12 @@ export async function createMcpServices(): Promise<McpServices> {
     codeGate: codeGate(),
     render,
     jobs,
+    voice,
+    async hasTtsKey(provider) {
+      if (process.env['AI_REPLAY'] === '1') return true;
+      const key = await secrets().get(provider === 'elevenlabs' ? 'elevenlabs' : 'google').catch(() => undefined);
+      return Boolean(key);
+    },
     frames: createCriticFrameRenderer(async (size) => gateRenderWindow(await createRenderWindow(size), codeGate())),
     // Sama dengan jalur GUI: jendela kecil tersembunyi, hanya hidup selama satu pemeriksaan adegan.
     codeSmoke: (project) =>

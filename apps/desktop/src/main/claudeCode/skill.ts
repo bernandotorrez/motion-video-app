@@ -18,7 +18,8 @@ export interface SkillStatus {
 
 const VERSION = /gerak-skill-version:\s*(\d+)\b/;
 
-export const skillTargetPath = (home: string): string => join(home, '.claude', 'skills', 'gerak', 'SKILL.md');
+export const skillDirPath = (home: string): string => join(home, '.claude', 'skills', 'gerak');
+export const skillTargetPath = (home: string): string => join(skillDirPath(home), 'SKILL.md');
 const backupPathOf = (home: string): string => `${skillTargetPath(home)}.bak`;
 
 /** Versi dari header (komentar HTML di awal berkas). Hanya 1 KB pertama dibaca: isi lain tak boleh menipu pembaca. */
@@ -46,21 +47,45 @@ export interface InstallResult {
 }
 
 /**
- * Menulis skill ke jalur tetap di bawah home. Berkas berbeda yang ditimpa selalu dicadangkan dulu ke `SKILL.md.bak`
- * (versi lama bisa saja sudah disunting pengguna); isi `modified` tidak pernah ditimpa tanpa `overwrite`.
+ * Menulis skill (`SKILL.md` + berkas `references/*.md` bila diberikan) ke jalur tetap `~/.claude/skills/gerak/`.
+ * Berkas `SKILL.md` berbeda yang ditimpa selalu dicadangkan dulu ke `SKILL.md.bak`; isi `modified` tidak pernah
+ * ditimpa tanpa `overwrite`.
  */
-export function installSkill(fs: SkillFs, home: string, bundled: string, opts: { overwrite: boolean }): InstallResult {
+export function installSkill(
+  fs: SkillFs,
+  home: string,
+  bundled: string,
+  opts: { overwrite: boolean; references?: Readonly<Record<string, string>> },
+): InstallResult {
   const { state } = skillStatus(fs, home, bundled);
-  if (state === 'current') return { written: false };
   if (state === 'modified' && !opts.overwrite) return { written: false, reason: 'exists-modified' };
+
   const target = skillTargetPath(home);
-  const existing = fs.read(target);
-  fs.mkdirp(dirname(target));
+  let wroteAny = false;
   let backupPath: string | undefined;
-  if (existing !== undefined) {
-    backupPath = backupPathOf(home);
-    fs.write(backupPath, existing);
+
+  if (state !== 'current') {
+    const existing = fs.read(target);
+    fs.mkdirp(dirname(target));
+    if (existing !== undefined) {
+      backupPath = backupPathOf(home);
+      fs.write(backupPath, existing);
+    }
+    fs.write(target, bundled);
+    wroteAny = true;
   }
-  fs.write(target, bundled);
-  return { written: true, ...(backupPath ? { backupPath } : {}) };
+
+  if (opts.references) {
+    const refDir = join(skillDirPath(home), 'references');
+    for (const [name, content] of Object.entries(opts.references)) {
+      const refPath = join(refDir, name);
+      if (fs.read(refPath) !== content) {
+        fs.mkdirp(dirname(refPath));
+        fs.write(refPath, content);
+        wroteAny = true;
+      }
+    }
+  }
+
+  return { written: wroteAny, ...(backupPath ? { backupPath } : {}) };
 }

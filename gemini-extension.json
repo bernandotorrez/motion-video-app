@@ -1,0 +1,12 @@
+{
+  "name": "gerak-studio",
+  "version": "1.0.0",
+  "description": "Direct, illustrate, voice, preview, and render studio-grade motion-graphic videos (MP4) using Gerak Studio via MCP.",
+  "contextFileName": "apps/desktop/src/main/claudeCode/SKILL.md",
+  "mcpServers": {
+    "gerak-studio": {
+      "command": "${extensionPath}/apps/desktop/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+      "args": ["${extensionPath}/apps/desktop", "--mcp"]
+    }
+  }
+}

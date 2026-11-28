@@ -22,7 +22,10 @@
     "i18n:check": "pnpm --filter @gerak/tools i18n:check",
     "themes:previews": "pnpm --filter @gerak/tools themes:previews",
     "test:visual": "playwright test -c playwright.visual.config.ts",
-    "eval:ai": "pnpm --filter @gerak/desktop exec node ../../tools/eval-ai.mjs"
+    "eval:ai": "pnpm --filter @gerak/desktop exec node ../../tools/eval-ai.mjs",
+    "claude:install": "node tools/claude/install.ts",
+    "antigravity:install": "node tools/antigravity/install.ts",
+    "gemini:install": "node tools/antigravity/install.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

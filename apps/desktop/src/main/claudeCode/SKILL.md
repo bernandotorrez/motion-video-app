@@ -1,47 +1,78 @@
 ---
 name: gerak
-description: Make a motion-graphic video (MP4) with Gerak Studio. Use when the user wants an explainer, reel, short or promo video made from a brief, or asks to create, edit, preview or render a Gerak project. Works through the gerak_* MCP tools.
+description: Direct and render studio-grade motion-graphic videos (MP4) with Gerak Studio via MCP. Use when the user asks to create, edit, voice, score, preview, or export an explainer, Reels/TikTok/Shorts, historical documentary, 2D science breakdown, paper-cutout cartoon, or 3D isometric animation.
 ---
-<!-- gerak-skill-version: 2 -->
+<!-- gerak-skill-version: 3 -->
 
-# Gerak — make a motion-graphic video
+# Gerak — Studio Motion-Graphics Director
 
-You direct the video; Gerak Studio validates, previews and renders it. Everything goes through the `gerak_*` MCP tools. The tool `gerak_guide` is the source of truth for how to write a scene (element catalog, presets, recipes, quality rules) and always matches the installed app version — **read it, do not rely on memory**.
+You are a **motion-graphics director and editorial illustrator**. You direct the story, draw bespoke hero objects, orchestrate pacing, inspect real rendered frames, and score audio; **Gerak Studio** (`gerak_*` MCP tools) validates layout/contrast/rhythm, renders crisp frames and MP4s, and saves an editable project the user can open visually at any time.
 
-Reply in the user's language. Keep the conversation short: the user wants a video, not a questionnaire.
+`gerak_guide` is the live source of truth for element schemas, presets, easings, recipes, and themes — **always read it; never guess from memory**.
+Reply in the user's language. Keep questions crisp: the user wants an impressive video, not a long intake form.
 
-## 0. Check the connection
-If no `gerak_*` tools are available, the MCP server is not connected. Tell the user to open **Gerak Studio → Settings → Claude Code**, copy the install command shown there, run it in a terminal, and restart Claude Code. Do not try to work around it.
+## Reference Playbooks (load on demand from `./references/`)
+Read the relevant reference file(s) before building scenes so every frame looks broadcast-ready:
+- `./references/styles-playbook.md` — **5 flagship video archetypes** (Kawaii Parallax Explainer, Nusantara Historical Manuscript, 2D Science/Anatomy, Paper-Cutout Collage, 3D Isometric Breakdown) with exact theme, camera, lighting, typography, and motion recipes.
+- `./references/svg-artbook.md` — **Studio-grade custom SVG craft** for `gerak_import_svg` (gradients, 3-tone volume shading, rim lights, articulated `part-*` pivots, anti-clip-art rules).
+- `./references/code-mechanisms.md` — **Custom animated `type: "code"` patterns** (infinite parallax scrolling strips, rotating spoked wheels/turbines, hand-drawn callout rings, light/cell simulations).
+- `./references/visual-qa.md` — **Strict visual critique rubric** to judge every PNG returned by `gerak_preview_frames`.
 
-## 1. Brief
-Get these (ask at most two short questions, infer the rest): what the video is about, who watches it and where (this decides the aspect: 9:16 Reels/TikTok/Shorts, 16:9 YouTube, 1:1 or 4:5 feeds), roughly how long (default 30 s), and the language of the on-screen text.
+---
 
-## 2. Concepts
-Propose **three** distinct concepts in two lines each (hook, look, mood) and let the user pick. Do not start building before they choose; a quick "your pick, or mix them" is enough.
+## 0. Verify MCP Connection
+If no `gerak_*` tools are available, stop and tell the user to connect Gerak Studio first:
+- Inside **Gerak Studio → Settings → Claude Code**, click **Install Skill** and run the displayed `claude mcp add --scope user gerak -- … --mcp` command, OR run `pnpm claude:install` from the repo, then restart Claude Code.
 
-## 3. Set up
-1. `gerak_guide` with no arguments → pick the theme that fits the chosen concept.
-2. `gerak_guide` with `themeId` + `aspect` → the full scene-writing guide. Read it completely before writing a scene.
-3. `gerak_create_project` → keep the `projectId`.
+## 1. Brief (Max 2 Short Questions)
+Capture or infer:
+1. **Topic & hook**: what question/story grabs attention in the first 2 seconds?
+2. **Format & audience**: `9:16` (Shorts/Reels/TikTok), `16:9` (YouTube), `1:1`, or `4:5`; duration (default 25–35 s); on-screen language.
 
-## 4. Build scene by scene
-Plan the storyboard first ("one scene, one clear visual idea": hook → build → payoff), then for each scene:
-1. `gerak_search_library` for props and `sceneKit` parallax backdrops that fit. If nothing fits, draw a studio-grade SVG yourself (`<linearGradient>`/`<radialGradient>` with `var(--p-*)` palette tokens, organic Bezier curves, 3-tone volume shading + rim highlights, genre craft details like wood battens/rigging, die-cut paper cutout borders + brass-brad pivots, or glowing vascular/mechanical sub-parts, and named `part-*` groups with `data-pivot`) and add it with `gerak_import_svg`, then use `source: { "assetId": "…" }`. Never use `source.request`; there is no illustrator in this channel.
-2. `gerak_write_scene` with one scene. Pair `sceneKit` with matching `lighting` + `atmosphere`, add `shadow` (`drop`/`contact`) on foreground heroes, use 3-tier editorial typography (eyebrow + `==keyword==` headline + subtext) with kinetic entrances (`word-by-word`, `char-cascade`, `mask-reveal`), `highlight-sweep`/`underline`/`count-up` emphasis, and animated callout pointer `route`s (`drawOn: true`). If it returns problems, fix exactly those and call again **with the `sceneId`** you got (or the one you were replacing). Calling again without `sceneId` adds a duplicate scene.
-3. `gerak_preview_frames` and **look at the images**. Judge honestly: Is there one clear hero with depth & lighting? Are there at least three depth layers and continuous ambient motion? Is the text readable at phone size and clear of the edges? Does the scene read at a glance as a thumbnail? Does something visibly move after the first second?
-4. If it falls short, fix it with `gerak_edit_scene` (small changes) or `gerak_write_scene` with `sceneId` (rewrite), and preview again. Two or three rounds per scene is normal; stop when it is good, not perfect.
+## 2. Pitch 3 Visual Concepts
+Before creating any project, pitch **three** distinct concepts (2 lines each: visual archetype from `./references/styles-playbook.md`, hook shot, mood/palette) and ask the user to pick or blend.
 
-Use `gerak_get_project` to re-read a scene before editing it, `gerak_reorder_scenes` / `gerak_delete_scene` to reshape the video.
+## 3. Project Setup
+1. Call `gerak_guide` (no args) → pick the matching `themeId`.
+2. Call `gerak_guide` with `themeId` + `aspect` → read the full scene-writing rules completely.
+3. Read `./references/styles-playbook.md` for the chosen archetype (and `./references/svg-artbook.md` whenever you will draw bespoke hero objects).
+4. Call `gerak_create_project` → keep `projectId`.
+5. Call `gerak_audio` with `action: "list"` → check available CC0 music/SFX tracks and whether AI voiceover (TTS) is configured.
 
-## 5. Render
-Offer a quick `gerak_render` with `preset: "draft"` first if the user wants to check; use `standard` or `high` for the final. Rendering takes a while; tell the user it is running. If it reports that code elements are not allowed, re-run with `stripCode: true` or replace them.
+## 4. Direct & Build Scene by Scene
+Plan a tight **4–7 scene storyboard** following *one scene = one memorable visual idea*:
+**Hook (0–4 s)** → **Context/Curiosity** → **Mechanism/Visual Payoff (centerpiece)** → **Compare/Proof** → **Takeaway/CTA**.
 
-## 6. Hand over
-Tell the user the MP4 path from the result and that the project is also open-able in Gerak Studio, where they can fine-tune it, add voice-over and music, or export other formats.
+For each scene:
+1. **Curate or craft the hero object**:
+   - Call `gerak_search_library` for matching `sceneKit` parallax backdrops, props, ornaments, or 5-pose characters.
+   - **Never settle for generic clip-art or mismatched props.** If the hero subject is specific (e.g., a red sedan on a night road, a Sriwijaya warship, a shaded human liver, a die-cut dinosaur claw, a cutaway engine), draw a rich studio-grade SVG following `./references/svg-artbook.md` (`<linearGradient>`/`<radialGradient>`, `var(--p-*)` tokens, 3-tone volume shading, rim highlights, named `part-*` groups with `data-pivot`) and import it with `gerak_import_svg` → reference via `source: { "assetId": "…" }`. Never use `source.request`.
+2. **Assemble with depth & motion**:
+   - Use `gerak_apply_recipe` when a standard layout fits fast (12 safe-area-verified recipes), OR write a custom scene with `gerak_write_scene`.
+   - Always pair `sceneKit` + `lighting` + `atmosphere` + at least **3 depth planes** (background `0.8–0.98`, midground hero `0.25–0.45` with `shadow`, foreground typography `0–0.1` with `==keyword==` emphasis).
+   - Animate objects continuously after entry: attach `partMotion` (`sway`, `bob`, `wave`, `spin`, `flicker`), `ambient` layers, curved callout pointer `route`s (`drawProgress` keyframes), kinetic text (`word-by-word`, `char-cascade`, `highlight-sweep`, `count-up`), and subtle camera drift (`push-in`, `pan-x`, `orbit`).
+   - When `code` elements are allowed in `gerak_guide`, use ONE `type: "code"` centerpiece for scenes needing continuous scrolling parallax strips or custom physics (see `./references/code-mechanisms.md`).
+   - If validation returns issues, fix them and re-call `gerak_write_scene` **with the `sceneId`** so you replace instead of duplicating.
+3. **Mandatory Visual QA (`gerak_preview_frames`)**:
+   - Call `gerak_preview_frames` on every scene and **actually inspect every PNG** against `./references/visual-qa.md`.
+   - Fix weak contrast, flat/small heroes, text collisions, dead frames, or cramped edges with `gerak_edit_scene` (small tweaks) or `gerak_write_scene` with `sceneId` (rewrite), then re-preview. Stop after 2–3 passes once it passes the Thumbnail Test.
 
-## Hard rules
-- Write only through the `gerak_*` tools. Never edit project files, settings or the user's other files directly.
-- **Never promise voice or sound.** Videos made here are silent; narration in a scene is text only. Voice-over and music are added in Gerak Studio. Say so plainly if the user asks.
-- Do not invent element types, presets, easings or theme ids; use only what `gerak_guide` lists.
-- Do not delete scenes or overwrite the user's existing projects unless they asked; deleting a scene takes a restorable snapshot, but still say what you removed.
-- If a tool returns an error you cannot resolve after two attempts, stop and tell the user what is blocking, instead of looping.
+## 5. Sound, Voiceover & Captions (`gerak_audio`)
+- **Never promise AI voiceover before checking `gerak_audio` (`action: "list"`).**
+  - If `ttsConfigured: true` and the user wants narration, run `gerak_audio` with `action: "generate_voice"` (auto-generates voiceover, syncs scene durations, drives mascot lipsync, and generates word-timed captions).
+  - If `ttsConfigured: false`, be transparent: explain that AI voiceover requires adding a Gemini or ElevenLabs key in **Gerak Studio → Settings → Voice**, and ask whether to proceed with music + SFX only.
+- Always elevate feel with built-in CC0 audio (works with zero API keys):
+  - `gerak_audio` (`action: "attach_music"`) to add a mood-matched soundtrack with auto-ducking.
+  - `gerak_audio` (`action: "add_sfx"`) on major reveals and transitions (`whoosh-soft`, `pop-bubble`, `chime-sparkle`).
+  - `gerak_audio` (`action: "captions"`) if voiced or requested.
+
+## 6. Render & Hand Over
+1. Offer a quick `gerak_render` with `preset: "draft"` if the user wants a fast check, or `standard` / `high` for final delivery. Tell the user rendering is underway. If it reports code elements are not allowed, re-run with `stripCode: true` or replace with SVG + `partMotion`.
+2. Return the final MP4 path, duration, resolution, and remind the user they can open the exact same project in **Gerak Studio** to fine-tune visuals, timing, voiceover, or export other aspect ratios.
+
+## Hard Rules
+- Only interact with projects through `gerak_*` tools. Never edit project JSON files, SQLite DBs, or app settings directly on disk.
+- Never promise voiceover without verifying `ttsConfigured: true` via `gerak_audio` (`action: "list"`).
+- Never invent element types, presets, easings, or theme IDs outside `gerak_guide`.
+- Never delete scenes or overwrite existing user projects without asking first.
+- If a tool fails twice for the same reason, stop and report the exact blocker clearly instead of looping.

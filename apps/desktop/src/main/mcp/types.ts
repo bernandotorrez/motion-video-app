@@ -7,6 +7,7 @@ import type { UserLibrary } from '../library/userLibrary';
 import type { CodeGate } from '../projects/codeGate';
 import type { ProjectService } from '../projects/projectService';
 import type { RenderService } from '../render/renderService';
+import type { createVoiceService } from '../tts/voiceService';
 import type { JobHub } from './jobHub';
 
 export type McpContent = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: 'image/png' };
@@ -26,6 +27,10 @@ export interface McpServices {
   render: RenderService;
   jobs: JobHub;
   frames: CriticRenderFramesFn;
+  /** Layanan suara/musik/SFX (sama dengan Studio); opsional untuk tes lama yang tak menyuntikkannya. */
+  voice?: ReturnType<typeof createVoiceService>;
+  /** Cek apakah kunci TTS tersedia tanpa memaparkan nilai kunci rahasia. */
+  hasTtsKey?(provider: 'elevenlabs' | 'gemini'): Promise<boolean>;
   /** Penguji asap elemen code (jendela tersembunyi); kosong = tanpa uji asap. Pemanggil wajib `close()` setelah selesai. */
   codeSmoke?: (project: ProjectDocumentData) => CodeSmokeTester & { close(): Promise<void> };
   now(): Date;

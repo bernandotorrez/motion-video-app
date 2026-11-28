@@ -81,6 +81,17 @@ describe('installSkill', () => {
       expect(t.files.has(BACKUP)).toBe(false);
     }
   });
+
+  it('menyalin berkas references/*.md bersama SKILL.md ke ~/.claude/skills/gerak/references/', () => {
+    const t = fakeFs();
+    const res = installSkill(t.fs, HOME, BUNDLED, {
+      overwrite: false,
+      references: { 'styles-playbook.md': '# Styles', 'svg-artbook.md': '# SVG' },
+    });
+    expect(res.written).toBe(true);
+    expect(t.files.get('/home/aku/.claude/skills/gerak/references/styles-playbook.md')).toBe('# Styles');
+    expect(t.files.get('/home/aku/.claude/skills/gerak/references/svg-artbook.md')).toBe('# SVG');
+  });
 });
 
 describe('SKILL.md yang dibundel', () => {
@@ -89,11 +100,27 @@ describe('SKILL.md yang dibundel', () => {
     expect(text.startsWith('---\n')).toBe(true);
     expect(text).toMatch(/^name: gerak$/m);
     expect(text).toMatch(/^description: .+/m);
-    expect(skillVersion(text)).toBeGreaterThanOrEqual(1);
+    expect(skillVersion(text)).toBeGreaterThanOrEqual(3);
   });
-  it('memerintahkan alur lewat alat yang ada dan melarang menjanjikan suara', () => {
-    for (const tool of ['gerak_guide', 'gerak_create_project', 'gerak_search_library', 'gerak_import_svg', 'gerak_write_scene', 'gerak_preview_frames', 'gerak_edit_scene', 'gerak_render']) {
+  it('memerintahkan alur lewat alat yang ada, memuat referensi, dan melarang menjanjikan voiceover sebelum cek', () => {
+    for (const tool of [
+      'gerak_guide',
+      'gerak_create_project',
+      'gerak_search_library',
+      'gerak_import_svg',
+      'gerak_apply_recipe',
+      'gerak_write_scene',
+      'gerak_preview_frames',
+      'gerak_edit_scene',
+      'gerak_audio',
+      'gerak_render',
+    ]) {
       expect(text, tool).toContain(tool);
+    }
+    for (const ref of ['styles-playbook.md', 'svg-artbook.md', 'code-mechanisms.md', 'visual-qa.md']) {
+      expect(text, ref).toContain(ref);
+      const refText = readFileSync(new URL(`./references/${ref}`, import.meta.url), 'utf8');
+      expect(refText.length, ref).toBeGreaterThan(400);
     }
     expect(text).toMatch(/voice|suara|narasi audio/i);
     expect(text).toMatch(/never promise|jangan menjanjikan|do not promise/i);

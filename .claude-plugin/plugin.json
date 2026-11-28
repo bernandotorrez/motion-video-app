@@ -1,0 +1,20 @@
+{
+  "name": "gerak-studio",
+  "version": "1.0.0",
+  "description": "Direct, illustrate, voice, preview, and render studio-grade motion-graphic videos (MP4) in Claude Code powered by Gerak Studio's deterministic engine and MCP server.",
+  "author": {
+    "name": "Gerak Studio"
+  },
+  "skills": [
+    "../apps/desktop/src/main/claudeCode"
+  ],
+  "keywords": [
+    "motion-graphics",
+    "video",
+    "animation",
+    "explainer",
+    "shorts",
+    "reels",
+    "mcp"
+  ]
+}

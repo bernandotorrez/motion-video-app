@@ -2,6 +2,7 @@ import type { LibraryItem } from '@gerak/ai';
 import { AppError, Settings, type CreateProjectInputData, type ProjectSummaryData, type SettingsData } from '@gerak/ipc-contract';
 import { createEmptyProject, type ProjectDocumentData } from '@gerak/scene-spec';
 import { createCodeGate } from '../../projects/codeGate';
+import { createVoiceService } from '../../tts/voiceService';
 import { createJobHub } from '../jobHub';
 import type { McpServices } from '../types';
 
@@ -62,26 +63,40 @@ export function fakeServices(opts: FakeOptions = {}, over: Partial<McpServices> 
       return `/tmp/gerak-fake/${id}`;
     },
   };
-  const services = {
-    projects,
-    assets: {
-      importFiles: async () => [],
-      async importBytes(projectId: string, name: string, bytes: Uint8Array) {
-        if (!store.docs.has(projectId)) throw new AppError('NOT_FOUND', 'error.project.notFound');
+  const assets = {
+    importFiles: async () => [],
+    async importBytes(projectId: string, name: string, bytes: Uint8Array) {
+      if (!store.docs.has(projectId)) throw new AppError('NOT_FOUND', 'error.project.notFound');
+      const isAudio = name.endsWith('.wav') || name.endsWith('.mp3');
+      if (!isAudio) {
         const text = new TextDecoder().decode(bytes);
         if (/<script|\son\w+\s*=/i.test(text)) return { ok: false as const, name, reason: 'error.asset.unsafeSvg' };
-        let h = 0;
-        for (const c of text) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
-        const id = `a-${h.toString(16).padStart(8, '0')}`;
-        return { ok: true as const, duplicate: false, ref: { id, kind: 'svg' as const, path: `assets/${id}.svg`, sha256: '0'.repeat(64), bytes: bytes.length, name } };
-      },
-    } as never,
+      }
+      let h = 0;
+      for (const b of bytes) h = (Math.imul(h, 31) + b) >>> 0;
+      const id = `a-${h.toString(16).padStart(8, '0')}`;
+      const ext = name.endsWith('.wav') ? 'wav' : name.endsWith('.mp3') ? 'mp3' : 'svg';
+      return { ok: true as const, duplicate: false, ref: { id, kind: (isAudio ? 'audio' : 'svg') as 'audio' | 'svg', path: `assets/${id}.${ext}`, sha256: '0'.repeat(64), bytes: bytes.length, name } };
+    },
+  };
+  const voice = createVoiceService({
+    settings,
+    secrets: { get: async () => undefined },
+    projects,
+    assets,
+    ffmpeg: () => undefined,
+  });
+  const services = {
+    projects,
+    assets: assets as never,
     userLibrary: { items: async () => opts.userItems ?? [], svgOf: async (id: string) => opts.userSvg?.[id] } as never,
     settings,
     entitlements: () => ({ pro: opts.pro === true }),
     codeGate: createCodeGate({ folderOf: async (id) => `/tmp/gerak-fake/${id}`, codeScenes: () => opts.codeScenes ?? 'auto' }),
     render: undefined as never,
     jobs: createJobHub(),
+    voice,
+    hasTtsKey: async () => false,
     frames: undefined as never,
     now: () => new Date('2026-11-27T00:00:00.000Z'),
     newId: () => `id${++n}`,
