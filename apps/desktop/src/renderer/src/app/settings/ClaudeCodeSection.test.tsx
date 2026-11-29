@@ -22,6 +22,10 @@ async function setup(initial: ClaudeCodeStatusData, handlers: Record<string, (i:
       current = status({ state: 'current', version: 2 });
       return installResult();
     },
+    'claudeCode:easySetup': () => {
+      current = status({ state: 'current', version: 2, antigravityInstalled: true });
+      return { claudeSkillOk: true, claudeMcpConnected: true, antigravityOk: true };
+    },
     ...handlers,
   });
   const i18n = await createI18n('id');
@@ -125,5 +129,19 @@ describe('ClaudeCodeSection', () => {
       document.documentElement.setAttribute('data-theme', theme);
       expect(await axe(container), theme).toHaveNoViolations();
     }
+  });
+
+  it('Pasang Otomatis 1-Klik menghubungkan semua saluran dan tombol Salin Kalimat menyalin contoh prompt', async () => {
+    const user = userEvent.setup();
+    const { calls } = await setup(status());
+    await user.click(await screen.findByRole('button', { name: 'Pasang Otomatis Sekarang (1 Klik)' }));
+    expect(calls.filter((c) => c.channel === 'claudeCode:easySetup')).toHaveLength(1);
+    expect(await screen.findByText(/Claude Code, Antigravity, dan Gemini sudah terhubung/)).toBeInTheDocument();
+    expect(await screen.findByText('Siap Dipakai')).toBeInTheDocument();
+
+    const copyBtns = screen.getAllByRole('button', { name: 'Salin Kalimat' });
+    await user.click(copyBtns[0]!);
+    expect(await navigator.clipboard.readText()).toContain('bulan seperti mengikuti kita');
+    expect(await screen.findByText('Tersalin!')).toBeInTheDocument();
   });
 });

@@ -272,7 +272,32 @@
       "copy": "Copy",
       "copied": "Command copied",
       "copyFailed": "Couldn't copy the command. Copy it by hand from the box above.",
-      "commandUnavailable": "The app's location contains characters that can't be quoted safely in a terminal, so the command can't be shown. Move the app to a folder without quotes, $, ` or % and try again."
+      "commandUnavailable": "The app's location contains characters that can't be quoted safely in a terminal, so the command can't be shown. Move the app to a folder without quotes, $, ` or % and try again.",
+      "easyHeading": "Easiest Setup (1 Click — No Terminal Needed)",
+      "easyDesc": "Click the single button below to automatically install the Gerak Skill and connect Gerak to Claude Code, Antigravity, and Gemini.",
+      "easyButton": "Set Up Automatically (1 Click)",
+      "easyReinstall": "Refresh Automatic Connection",
+      "easyReadyBadge": "Ready to Use",
+      "easyDoneAll": "All set! Claude Code, Antigravity, and Gemini are connected. Restart your AI app and paste one of the starter prompts below.",
+      "easyDonePartial": "Claude Code skill and Antigravity & Gemini plugin are installed! If Claude Code CLI wasn't detected automatically, copy the command below once.",
+      "startersHeading": "Ready-to-Use Starter Prompts (Copy & Paste into AI Chat)",
+      "startersDesc": "Not sure what to ask? Click Copy Prompt, then paste it into Claude Code, Antigravity, or Gemini.",
+      "starterCopy": "Copy Prompt",
+      "starterCopied": "Copied!",
+      "starters": {
+        "kawaii": {
+          "title": "Everyday Science Story",
+          "prompt": "Make a short video explaining why the moon seems to follow our car at night"
+        },
+        "history": {
+          "title": "Epic Maritime History",
+          "prompt": "Tell the story of the forgotten Sriwijaya maritime empire in a short video"
+        },
+        "isometric": {
+          "title": "How Things Work (3D)",
+          "prompt": "Explain how a jet plane engine pushes an airplane forward in a simple visual video"
+        }
+      }
     },
     "privacy": {
       "telemetry": "Anonymous telemetry",

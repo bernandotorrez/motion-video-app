@@ -272,7 +272,32 @@
       "copy": "Salin",
       "copied": "Perintah disalin",
       "copyFailed": "Perintah belum bisa disalin. Salin manual dari kotak di atas.",
-      "commandUnavailable": "Lokasi aplikasi memuat karakter yang tidak bisa dikutip dengan aman di terminal, jadi perintahnya tidak bisa ditampilkan. Pindahkan aplikasi ke folder tanpa tanda kutip, $, ` atau % lalu coba lagi."
+      "commandUnavailable": "Lokasi aplikasi memuat karakter yang tidak bisa dikutip dengan aman di terminal, jadi perintahnya tidak bisa ditampilkan. Pindahkan aplikasi ke folder tanpa tanda kutip, $, ` atau % lalu coba lagi.",
+      "easyHeading": "Cara Paling Mudah (1 Klik — Tanpa Terminal)",
+      "easyDesc": "Klik satu tombol di bawah ini untuk langsung memasang Skill & menghubungkan Gerak ke Claude Code, Antigravity, dan Gemini secara otomatis.",
+      "easyButton": "Pasang Otomatis Sekarang (1 Klik)",
+      "easyReinstall": "Perbarui Sambungan Otomatis",
+      "easyReadyBadge": "Siap Dipakai",
+      "easyDoneAll": "Berhasil! Claude Code, Antigravity, dan Gemini sudah terhubung. Buka ulang aplikasi AI-mu lalu tempel salah satu contoh kalimat di bawah.",
+      "easyDonePartial": "Skill Claude Code serta plugin Antigravity & Gemini sudah siap! Untuk Claude Code, bila belum terdeteksi otomatis, salin perintah di kotak bawah.",
+      "startersHeading": "Contoh Kalimat Siap Pakai (Tinggal Salin & Tempel di Chat AI)",
+      "startersDesc": "Bingung mulai dari mana? Klik Salin Kalimat, lalu tempel di chat Claude Code, Antigravity, atau Gemini.",
+      "starterCopy": "Salin Kalimat",
+      "starterCopied": "Tersalin!",
+      "starters": {
+        "kawaii": {
+          "title": "Cerita Sains Sehari-hari",
+          "prompt": "Bikinin video kenapa bulan seperti mengikuti kita waktu naik mobil malam hari"
+        },
+        "history": {
+          "title": "Cerita Sejarah Nusantara",
+          "prompt": "Ceritain kejayaan kerajaan maritim Sriwijaya yang sempat hilang dalam video singkat"
+        },
+        "isometric": {
+          "title": "Cara Kerja Benda (3D)",
+          "prompt": "Jelasin cara kerja mesin jet pesawat mendorong pesawat ke depan supaya gampang dipahami"
+        }
+      }
     },
     "privacy": {
       "telemetry": "Telemetri anonim",

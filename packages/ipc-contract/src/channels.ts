@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ProjectDocument } from '@gerak/scene-spec';
-import { ClaudeCodeStatus, InstallSkillRequest, InstallSkillResult } from './claudeCode';
+import { ClaudeCodeStatus, EasySetupResult, InstallSkillRequest, InstallSkillResult } from './claudeCode';
 import { ThumbsRequest, ThumbsResult, GenerateCoversRequest, GenerateCoversResult } from './thumbs';
 import { ExportCaptionsRequest, ExportCaptionsResult, RenderEstimate, RenderEstimateRequest, RenderFileRequest, RenderPickOutputRequest, RenderPickOutputResult, RenderRequest } from './render';
 import {
@@ -210,6 +210,8 @@ export const channels = {
   'claudeCode:status': { input: z.void(), output: ClaudeCodeStatus },
   /** Memasang skill ke ~/.claude/skills/gerak/SKILL.md (jalur ditentukan main). Dipanggil hanya setelah pengguna menyetujui. */
   'claudeCode:installSkill': { input: InstallSkillRequest, output: InstallSkillResult },
+  /** Pemasangan 1-klik untuk orang awam: skill Claude + registrasi MCP otomatis + plugin Antigravity/Gemini. */
+  'claudeCode:easySetup': { input: InstallSkillRequest, output: EasySetupResult },
 } as const satisfies Record<string, ChannelDef>;
 
 export type ChannelName = keyof typeof channels;
