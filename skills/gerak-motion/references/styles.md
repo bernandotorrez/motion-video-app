@@ -80,3 +80,22 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Spotlight beam: `rgba(255, 240, 195, 0.22)` casting bold dark silhouette shadows
   - Cutout accent tiles: `#FCD966`, `#E85D3F`, `#7DE2B8`, `#93C5FD`
 - **Audio Mood**: `--mood playful`
+
+---
+
+## 5. `infographic` — Infografis & Data Modern
+*Best for: Statistik viral, perbandingan kota/bisnis/ekonomi (ala "Kota termacet bukan Jakarta?"), presentasi data tajam.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Headlines, Big Stat Counters & Captions: `'Plus Jakarta Sans', sans-serif` (700/800, `tabular-nums`)
+  - Axis Labels, Badges & Percentage Tags: `'JetBrains Mono', monospace` (700)
+- **Palette**:
+  - Crisp slate-navy `#0F172A` → `#1E293B` (or warm editorial off-white `#FAF8F5` with `#0F172A` ink)
+  - Primary data bar / highlight: `#38BDF8` (sky) or `#FCD966` (amber)
+  - Alert / comparison accent: `#F43F5E` (rose) vs `#10B981` (emerald ideal zone)
+- **Signature Visuals**: Animated progress/gauge bars (`7%` vs `ideal 12–15%`), spring-animated bar/donut charts, clean card stacks, smooth tabular-nums count-up, crisp hairline dividers.
+- **Audio Mood**: `--mood tech`

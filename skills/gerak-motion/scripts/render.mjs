@@ -63,10 +63,15 @@ function findSystemChrome() {
  * Generates a warm, studio-grade ambient background bed + transition whooshes using FFmpeg
  * (100% copyright-free, zero external files needed, gently ducked under voiceover!).
  */
-function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', outAudioPath }) {
+function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', enableBgm = true, enableSfx = true, outAudioPath }) {
   const timings = timingsPath && existsSync(timingsPath) ? JSON.parse(readFileSync(timingsPath, 'utf8')) : null;
   const voiceWav = timings?.voiceoverWav && existsSync(timings.voiceoverWav) ? timings.voiceoverWav : null;
   const scenes = timings?.scenes || [];
+
+  // If user disabled Voiceover, BGM, AND SFX → return null (video-only silent MP4)
+  if (!voiceWav && !enableBgm && !enableSfx) {
+    return null;
+  }
 
   // Chord harmonics for subtle warm ambient music bed (never overpowering voiceover)
   const moodExpr =
@@ -78,28 +83,31 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', outAud
           '0.22*sin(2*PI*73.42*t)+0.16*sin(2*PI*110.00*t)+0.12*sin(2*PI*146.83*t)*(0.75+0.25*sin(2*PI*0.22*t))+0.09*sin(2*PI*220.00*t)*(0.6+0.4*sin(2*PI*0.35*t))+0.05*sin(2*PI*293.66*t)*(0.5+0.5*sin(2*PI*0.18*t))';
 
   const bgmPath = `${outAudioPath}.bgm.wav`;
-  const fadeOutStart = Math.max(0.2, durationSec - 1.2);
-  execFileSync(
-    'ffmpeg',
-    [
-      '-y',
-      '-f',
-      'lavfi',
-      '-i',
-      `aevalsrc='${moodExpr}':s=44100:d=${durationSec.toFixed(3)}`,
-      '-af',
-      `lowpass=f=680,aecho=0.8:0.75:90|140:0.25|0.18,volume=0.14,afade=t=in:st=0:d=0.8,afade=t=out:st=${fadeOutStart.toFixed(3)}:d=1.1`,
-      '-ac',
-      '2',
-      bgmPath,
-    ],
-    { stdio: 'ignore' },
-  );
+  if (enableBgm) {
+    const fadeOutStart = Math.max(0.2, durationSec - 1.2);
+    execFileSync(
+      'ffmpeg',
+      [
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        `aevalsrc='${moodExpr}':s=44100:d=${durationSec.toFixed(3)}`,
+        '-af',
+        `lowpass=f=680,aecho=0.8:0.75:90|140:0.25|0.18,volume=0.14,afade=t=in:st=0:d=0.8,afade=t=out:st=${fadeOutStart.toFixed(3)}:d=1.1`,
+        '-ac',
+        '2',
+        bgmPath,
+      ],
+      { stdio: 'ignore' },
+    );
+  }
 
-  // Build subtle transition whoosh SFX at each scene change (after scene 0)
+  // Build subtle transition whoosh SFX at each scene change (after scene 0) when enabled
+  const transitionTimes = enableSfx ? scenes.slice(1).map((s) => Math.max(0, Number(s.startSec) - 0.12)) : [];
+  const baseInputsCount = (voiceWav ? 1 : 0) + (enableBgm ? 1 : 0);
   const sfxInputs = [];
   const sfxFilters = [];
-  const transitionTimes = scenes.slice(1).map((s) => Math.max(0, Number(s.startSec) - 0.12));
   transitionTimes.forEach((ts, idx) => {
     const sfxFile = `${outAudioPath}.sfx${idx}.wav`;
     execFileSync(
@@ -120,11 +128,42 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', outAud
     );
     sfxInputs.push('-i', sfxFile);
     const delayMs = Math.round(ts * 1000);
-    sfxFilters.push(`[${idx + (voiceWav ? 2 : 1)}:a]adelay=${delayMs}|${delayMs}[sfx${idx}]`);
+    sfxFilters.push(`[${baseInputsCount + idx}:a]adelay=${delayMs}|${delayMs}[sfx${idx}]`);
   });
 
+  // Case A: Voiceover ONLY (no BGM, no SFX)
+  if (voiceWav && !enableBgm && !sfxInputs.length) {
+    execFileSync('ffmpeg', ['-y', '-i', voiceWav, '-t', durationSec.toFixed(3), '-c:a', 'aac', '-b:a', '192k', outAudioPath], { stdio: 'ignore' });
+    return outAudioPath;
+  }
+
+  // Case B: Voiceover + SFX (no BGM)
+  if (voiceWav && !enableBgm && sfxInputs.length) {
+    const labels = ['[0:a]', ...transitionTimes.map((_, i) => `[sfx${i}]`)].join('');
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-i', voiceWav, ...sfxInputs, '-filter_complex', `${sfxFilters.join(';')};${labels}amix=inputs=${transitionTimes.length + 1}:duration=longest:normalize=0,alimiter=limit=0.95[out]`, '-map', '[out]', '-t', durationSec.toFixed(3), '-c:a', 'aac', '-b:a', '192k', outAudioPath],
+      { stdio: 'ignore' },
+    );
+    return outAudioPath;
+  }
+
+  // Case C: SFX ONLY (no Voiceover, no BGM)
+  if (!voiceWav && !enableBgm && sfxInputs.length) {
+    const silencePath = `${outAudioPath}.bgm.wav`;
+    execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', durationSec.toFixed(3), silencePath], { stdio: 'ignore' });
+    const shiftedSfx = transitionTimes.map((ts, idx) => `[${idx + 1}:a]adelay=${Math.round(ts * 1000)}|${Math.round(ts * 1000)}[sfx${idx}]`);
+    const labels = ['[0:a]', ...transitionTimes.map((_, i) => `[sfx${i}]`)].join('');
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-i', silencePath, ...sfxInputs, '-filter_complex', `${shiftedSfx.join(';')};${labels}amix=inputs=${transitionTimes.length + 1}:duration=first:normalize=0[out]`, '-map', '[out]', '-c:a', 'aac', '-b:a', '192k', outAudioPath],
+      { stdio: 'ignore' },
+    );
+    return outAudioPath;
+  }
+
+  // Case D: BGM (+ optional SFX), no Voiceover
   if (!voiceWav) {
-    // No voiceover: mix BGM + SFX only
     if (!sfxInputs.length) {
       execFileSync('ffmpeg', ['-y', '-i', bgmPath, '-c:a', 'aac', '-b:a', '192k', outAudioPath], { stdio: 'ignore' });
       return outAudioPath;
@@ -138,7 +177,7 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', outAud
     return outAudioPath;
   }
 
-  // Mix Voiceover (lead) + Sidechain-Ducked BGM + Transition SFX!
+  // Case E: Voiceover + Sidechain-Ducked BGM (+ optional SFX)
   const filterParts = [
     '[0:a]asplit=2[vo_mix][vo_sc]',
     '[1:a][vo_sc]sidechaincompress=threshold=0.02:ratio=6:attack=35:release=380[bgm_duck]',
@@ -249,11 +288,15 @@ async function main() {
     mkdirSync(dirname(outMp4), { recursive: true });
 
     const totalFrames = Math.max(1, Math.ceil(duration * fps));
+    const enableBgm = args.bgm !== 'no' && args.bgm !== 'false' && !args['no-bgm'];
+    const enableSfx = args.sfx !== 'no' && args.sfx !== 'false' && !args['no-sfx'];
     const audioM4a = `${outMp4}.mix.m4a`;
-    buildMasterAudio({
+    const builtAudio = buildMasterAudio({
       durationSec: duration,
       timingsPath: args.timings ? resolve(args.timings) : undefined,
       mood: args.mood || 'cinematic',
+      enableBgm,
+      enableSfx,
       outAudioPath: audioM4a,
     });
 
@@ -267,8 +310,7 @@ async function main() {
       String(fps),
       '-i',
       'pipe:0',
-      '-i',
-      audioM4a,
+      ...(builtAudio ? ['-i', builtAudio] : []),
       '-c:v',
       'libx264',
       '-preset',
@@ -277,13 +319,9 @@ async function main() {
       '18',
       '-pix_fmt',
       'yuv420p',
-      '-c:a',
-      'aac',
-      '-b:a',
-      '192k',
+      ...(builtAudio ? ['-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
       '-movflags',
       '+faststart',
-      '-shortest',
       outMp4,
     ];
 

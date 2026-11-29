@@ -16,16 +16,57 @@ This skill lives at `<SKILL_DIR>` (the directory containing this `SKILL.md`), wi
 
 ---
 
-## Rule #0: Autopilot-First, Zero Jargon (Ramah Orang Awam!)
+## Step 0 — Interactive Guided Studio Wizard (WAJIB Ditanyakan Sebelum Generate!)
 
-- **Never** ask the user about CSS, SVG, FPS, keyframes, FFmpeg, codecs, or fonts.
-- If the user says something broad like *"mau bikin video"* or *"bikin motion graphic"* without a topic, ask **only 1 short friendly question** with 3–4 simple numbered style choices:
-  1. **Explainer Lucu & Sains** (ala *"Kenapa Bulan ikut kita?"* — ilustrasi hidup, garis goyang tangan, panah & catatan)
-  2. **Dokumenter & Sejarah** (ala *"Ibnu Battuta"* — warna sinematik hangat, peta & ilustrasi lukis, narasi berwibawa)
-  3. **Sains & Teknologi Blueprint** (ala *"Mesin Jet Dibongkar"* — grid teknis, zoom HUD, garis penunjuk detail)
-  4. **Kartun Potongan Kertas** (ala *"Ayam Itu Dinosaurus?"* — tekstur kertas, lampu sorot, bayangan lucu)
-- If the user already gives a topic (e.g. *"bikinin video Reels kenapa bulan ikut kita"* or *"video sejarah Sriwijaya"*), **go straight to autopilot!** Pick the best format (`9:16` `1080×1920` for Reels/TikTok/Shorts; `16:9` `1920×1080` for YouTube/explainer), best visual style, best narrator voice, build the entire video, run Visual QA, render MP4, and deliver the ready-to-play video!
-- If the user pastes an ElevenLabs API key or asks to connect ElevenLabs, run `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --key "<KEY>"` and confirm in plain Indonesian/English.
+Whenever the user asks to create a motion video — **ALWAYS greet briefly and present this clean, easy numbered menu in ONE message** BEFORE generating files, so even complete beginners feel in full control with zero technical jargon!
+
+- **Smart Pre-fill**: If the user ALREADY specified some preferences in their prompt (e.g., *"bikinin video Reels 30 detik gaya 3D tanpa narasi"*), acknowledge & pre-fill those choices, and only ask the remaining ones!
+- **Express Bypass**: If the user explicitly says *"langsung gas"*, *"pakai default"*, *"autopilot"*, or *"jangan tanya lagi"*, skip the wizard and execute immediately with the recommended defaults!
+- **Interactive UI / Plain Chat**: Present the wizard cleanly as a numbered list (and if your environment offers an interactive multiple-choice tool like `ask_question`, you may use it or print the clean numbered card below so the user can reply in 2 seconds with e.g. `1, 1, 2, 1, 1, 1, 1, 1` or simply `"Gas default"`!).
+
+### Template Menu Wizard (adapt language to match the user — ID or EN):
+
+> Siap! Sebelum saya buatkan videonya, pilih dulu pengaturannya ya (balas cepat pakai angka, atau cukup ketik **"Gas"** untuk pakai semua rekomendasi):
+>
+> 1. **Gaya Visual**:
+>    1. Animasi 2D Explainer *(Rekomendasi — ilustrasi hidup, garis goyang tangan, panah & catatan)*
+>    2. Animasi 3D / Blueprint Teknis *(kedalaman 3D, zoom HUD, partikel aliran)*
+>    3. Dokumenter & Sejarah Lukis *(nuansa peta/buku klasik, sinematik hangat)*
+>    4. Kartun Potongan Kertas *(tekstur kertas, lampu sorot & bayangan lucu)*
+>    5. Infografis & Data Modern *(grafik bergerak, angka besar, perbandingan tajam)*
+> 2. **Ukuran / Format Video**:
+>    1. Vertikal `9:16` *(Rekomendasi — TikTok, Reels, Shorts)*
+>    2. Horizontal `16:9` *(YouTube, Presentasi)*
+>    3. Kotak `1:1` *(Feed Instagram / LinkedIn)*
+> 3. **Durasi Video**:
+>    1. Singkat (~15–20 detik)
+>    2. Sedang (~30 detik) *(Rekomendasi)*
+>    3. Panjang (~45–60 detik)
+> 4. **Tambahkan Narasi Suara (Voiceover)?**:
+>    1. Ya — Suara Gratis Bawaan *(Rekomendasi — Neural TTS tanpa API key)*
+>    2. Ya — Pakai Gemini TTS / ElevenLabs *(jika sudah punya API key)*
+>    3. Tidak *(visual saja, tanpa suara narator)*
+> 5. **Bahasa & Suara Narasi** *(jika pakai narasi)*:
+>    1. Bahasa Indonesia — Pria *(Rekomendasi — tegas/sains/dokumenter)*
+>    2. Bahasa Indonesia — Wanita *(ramah/edukasi/cerita)*
+>    3. English — Male / Female
+> 6. **Tampilkan Subtitle / Caption 2-Warna?**:
+>    1. Ya *(Rekomendasi)* · 2. Tidak
+> 7. **Tambahkan Musik Latar (BGM)?**:
+>    1. Ya *(Rekomendasi — mengecil otomatis saat ada narasi)* · 2. Tidak
+> 8. **Tambahkan Sound Efek (SFX)?**:
+>    1. Ya *(Rekomendasi — whoosh transisi)* · 2. Tidak
+
+### Honor Every Single User Answer Strictly!
+- **Style choice** → maps to `kawaii-story` (1), `blueprint-3d` (2), `editorial-history` (3), `paper-cutout` (4), or `infographic` (5) in `references/styles.md`.
+- **Format choice** → `9:16` (`1080×1920`), `16:9` (`1920×1080`), or `1:1` (`1080×1080`).
+- **Duration choice** → adjust scene count & narration word count (`15–20s` = 3–4 scenes; `30s` = 4–5 scenes; `45–60s` = 6–8 scenes).
+- **Narration = Tidak** → skip `voice.mjs`, build a clean visual-first `timings.json` with `scenes` + `words: []`, and tell the story visually via crisp stage cards/telemetry.
+- **Subtitle = Tidak** → pass `words: []` to `GerakStudio.init(...)` (or omit `#gerak-captions`) so zero captions appear on screen.
+- **BGM = Tidak** → pass `--bgm no` to `render.mjs`.
+- **SFX = Tidak** → pass `--sfx no` to `render.mjs`.
+- **ElevenLabs / Gemini key** → if user pastes a key, run `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --key "<KEY>"` (or `--gemini-key "<KEY>"`).
+- **Zero Technical Jargon**: Never mention CSS, SVG, FPS, FFmpeg, Playwright, or JSON to the user.
 
 ---
 
@@ -91,9 +132,11 @@ node <SKILL_DIR>/scripts/render.mjs \
   --html ./gerak-videos/<slug>/index.html \
   --out ./gerak-videos/<slug>/<slug>.mp4 \
   --timings ./gerak-videos/<slug>/audio/timings.json \
-  --mood cinematic
+  --mood cinematic \
+  --bgm yes \
+  --sfx yes
 ```
-(`--mood` accepts `cinematic`, `playful`, or `tech`.)
+(`--mood` accepts `cinematic`, `playful`, or `tech`; set `--bgm no` or `--sfx no` whenever the user chose `Tidak` in Step 0.)
 
 Present the user with:
 - Clickable link to the **final MP4** + **interactive HTML preview**
