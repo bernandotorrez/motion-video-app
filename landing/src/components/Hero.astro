@@ -3,10 +3,10 @@ import { getImage } from 'astro:assets';
 import Stars from './Stars.astro';
 import Wave from './Wave.astro';
 import GeriPoint from '../assets/geri/geri-point.svg';
-import posterLangit from '../assets/posters/langit-biru.jpg';
+import posterBulan from '../assets/posters/kenapa-bulan-ikut-kita.jpg';
 import { PRICE, videoUrl } from '../config/site';
 
-const poster = await getImage({ src: posterLangit, width: 540, format: 'webp', quality: 78 });
+const poster = await getImage({ src: posterBulan, width: 540, format: 'webp', quality: 78 });
 const agents = ['Claude Code', 'Google Antigravity', 'Gemini CLI'];
 ---
 
@@ -56,7 +56,7 @@ const agents = ['Claude Code', 'Google Antigravity', 'Gemini CLI'];
     <div class="hero__stage">
       <div class="bubble" aria-hidden="true">
         <span class="bubble__who">kamu</span>
-        bikinin video kenapa langit warnanya biru, 30 detik ya
+        bikinin video kenapa bulan selalu ikut kita, 30 detik ya
         <svg class="bubble__arrow" viewBox="0 0 120 90">
           <path d="M8 10C40 4 82 18 96 58" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
           <path d="M84 52L97 62L104 46" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
@@ -67,14 +67,14 @@ const agents = ['Claude Code', 'Google Antigravity', 'Gemini CLI'];
         <video
           class="phone__video"
           data-hero-video
-          src={videoUrl('langit-biru')}
+          src={videoUrl('kenapa-bulan-ikut-kita')}
           poster={poster.src}
           autoplay
           muted
           loop
           playsinline
           preload="metadata"
-          aria-label="Contoh hasil Gerak Studio: video Kenapa Langit Berwarna Biru"
+          aria-label="Contoh hasil Gerak Studio: video Kenapa Bulan Selalu Ikut Kita"
         ></video>
         <button type="button" class="phone__sound" data-sound-toggle aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">

@@ -1,19 +1,19 @@
 import { PRICE } from '../config/site';
-import posterLangit from '../assets/posters/langit-biru.jpg';
+import posterBulan from '../assets/posters/kenapa-bulan-ikut-kita.jpg';
 import posterPanel from '../assets/posters/panel-surya.jpg';
 import posterEv from '../assets/posters/cara-kerja-ev.jpg';
 
 export const VIDEOS = [
   {
-    slug: 'langit-biru',
-    title: 'Kenapa Langit Berwarna Biru?',
-    idea: 'bikinin video kenapa langit warnanya biru',
+    slug: 'kenapa-bulan-ikut-kita',
+    title: 'Kenapa Bulan Selalu Ikut Kita?',
+    idea: 'bikinin video kenapa bulan selalu ikut kita',
     description:
-      'Video edukasi sains 9:16 tentang hamburan cahaya: dari prisma, panjang gelombang, sampai langit senja. Dibuat otomatis dengan narasi Bahasa Indonesia dan subtitle 2 warna.',
+      'Video edukasi sains 9:16 tentang efek paralaks: kenapa Bulan terasa mengikuti mobil di malam hari. Dibuat otomatis dengan narasi Bahasa Indonesia, subtitle 2 warna, dan musik latar.',
     style: '2D Explainer',
-    seconds: 37,
+    seconds: 28,
     tone: 'lilac',
-    poster: posterLangit,
+    poster: posterBulan,
   },
   {
     slug: 'panel-surya',
