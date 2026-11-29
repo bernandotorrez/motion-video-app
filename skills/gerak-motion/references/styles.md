@@ -1,0 +1,82 @@
+# Gerak Motion — 4 Studio Visual Presets & Strict Font Lock
+
+Every video MUST choose **exactly ONE preset** below and lock its fonts across ALL scenes so typography never drifts.
+
+---
+
+## 1. `kawaii-story` — Explainer Sains & Cerita Ramah
+*Best for: "Kenapa Bulan ikut kita?", fakta sains sehari-hari, tips edukasi, konten viral TikTok/Reels/YouTube.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Headlines, Numbers, Captions: `'Plus Jakarta Sans', sans-serif` (800 ExtraBold, tight `-0.02em` tracking)
+  - Small hand-drawn arrow notes ONLY: `'Kalam', cursive` (700)
+- **Palette**:
+  - Night sky base: `#111834` → `#1E2B58` with subtle twinkling stars
+  - Accent highlight pill: `#FCD966` (warm butter yellow) with `#111834` ink
+  - Hand-drawn annotation circle: `#F27D63` (warm coral)
+  - Hand-drawn curved arrow: `#7DE2B8` (soft mint)
+  - Warm ground/props: `#E85D3F` (coral car), `#2D6A4F` (pine trees), `#FDE68A` (glowing moon + headlight beam)
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 2. `editorial-history` — Dokumenter Sejarah & Buku Ilustrasi
+*Best for: Sejarah Nusantara (Sriwijaya, Majapahit, Ibnu Battuta), biografi, dokumenter kultural.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Headlines, Big Numbers (`600 Tahun`), & Serif Captions: `'Playfair Display', Georgia, serif` (700/800)
+  - Subtitles & Clean Metadata: `'Plus Jakarta Sans', sans-serif` (600)
+  - Map labels & callout notes: `'Kalam', cursive` (700)
+- **Palette**:
+  - Deep atmospheric navy/slate: `#0D192B` → `#19304D` OR warm aged parchment `#EFE5CE` → `#DECBA4`
+  - Burnished gold accent: `#E4B856` (headline emphasis, compass, glow)
+  - Terracotta/cinnabar accent: `#C85A32` (ship sails, wax seals, route ink)
+  - Ink on dark: `#F6EFE0` | Ink on parchment: `#2A1F14`
+- **Signature Visuals**: Open-book parchment spread, watercolor mountain mist, reflective harbor water, billowing red-sailed Nusantara jong ships, 45° elbow callout pins (`Samudera Pasai`, `Palembang`), subtle film grain & warm vignette.
+- **Audio Mood**: `--mood cinematic`
+
+---
+
+## 3. `blueprint-3d` — Sains, Teknologi & Isometrik CAD
+*Best for: Cara kerja mesin jet, arsitektur, anatomi/teknologi, data explainer modern.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Headlines & 2-Tone Captions: `'Space Grotesk', sans-serif` (700)
+  - Telemetry HUD (`×16 ZOOM`), Elbow Callouts, Metrics: `'JetBrains Mono', monospace` (500/700)
+- **Palette**:
+  - Blueprint dark teal-slate: `#0D1F29` → `#142E3B` with crisp 1px `rgba(126, 208, 232, 0.08)` graph grid
+  - Cold airflow / tech cyan: `#5CE1E6`
+  - Combustion / thrust accent: `#FF8C42` & `#FCD966`
+  - Metallic light surfaces: `#E2E8F0` → `#94A3B8`
+- **Audio Mood**: `--mood tech`
+
+---
+
+## 4. `paper-cutout` — Kartun Potongan Kertas & Fakta Unik
+*Best for: "Ayam itu dinosaurus?", edukasi anak & remaja, trivia tak terduga.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Display Titles & Captions: `'Fredoka', sans-serif` (700)
+  - Labels & Tags: `'Plus Jakarta Sans', sans-serif` (700)
+- **Palette**:
+  - Warm kraft/cardboard backdrop: `#4A3728` → `#3A2A1E` (or warm cream `#FFF8EB`) with vertical paper-fiber grain
+  - Crisp off-white die-cut paper border (`stroke="#F8F4E8" stroke-width="6"`) around every character/prop
+  - Spotlight beam: `rgba(255, 240, 195, 0.22)` casting bold dark silhouette shadows
+  - Cutout accent tiles: `#FCD966`, `#E85D3F`, `#7DE2B8`, `#93C5FD`
+- **Audio Mood**: `--mood playful`

@@ -1,0 +1,11 @@
+{
+  "name": "gerak-motion-skill",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Universal AI Motion Video Skill (Antigravity, Claude Code, Gemini CLI) with ElevenLabs + Free Neural Voiceover, Strict Font Lock, Visual QA, and Frame-Perfect MP4 Export.",
+  "dependencies": {
+    "msedge-tts": "^2.1.1",
+    "playwright-core": "^1.52.0"
+  }
+}
