@@ -1,0 +1,101 @@
+---
+import Logo from './Logo.astro';
+import { NAV, PRICE } from '../config/site';
+---
+
+<header class="header" data-header>
+  <div class="container header__inner">
+    <a href="/" class="header__brand" aria-label="Gerak Studio, ke beranda">
+      <Logo />
+    </a>
+
+    <nav class="header__nav" aria-label="Navigasi utama">
+      <ul>
+        {NAV.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <a href="#harga" class="btn header__cta">
+      Beli <span class="header__price">{PRICE.short}</span>
+    </a>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--night-900) 82%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 transparent;
+    transition: box-shadow 0.2s ease;
+  }
+  .header[data-scrolled] {
+    box-shadow: 0 1px 0 var(--night-line);
+  }
+  .header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: var(--header-h);
+  }
+  .header__brand {
+    text-decoration: none;
+    color: var(--on-night);
+  }
+  .header__nav ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .header__nav a {
+    display: block;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 0.975rem;
+    color: var(--on-night-soft);
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .header__nav a:hover {
+    color: var(--on-night);
+    background: var(--night-700);
+  }
+  .header__cta {
+    min-height: 44px;
+    padding: 8px 20px;
+    font-size: 1rem;
+  }
+  .header__price {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 900px) {
+    .header__nav {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .header__cta {
+      padding-inline: 14px;
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  if (header) {
+    const onScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+</script>

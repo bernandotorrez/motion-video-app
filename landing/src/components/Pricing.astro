@@ -1,0 +1,256 @@
+---
+import Stars from './Stars.astro';
+import Wave from './Wave.astro';
+import GeriHello from '../assets/geri/geri-hello.svg';
+import { COMMERCE, PRICE } from '../config/site';
+
+const included = [
+  'Semua 5 gaya visual & 3 ukuran video',
+  'Suara narator Indonesia & Inggris, gratis',
+  'Subtitle 2 warna, musik latar, dan efek suara',
+  'Video MP4 Full HD 30 fps tanpa watermark',
+  'Pengecekan visual otomatis sebelum render',
+  'Installer sekali klik untuk Mac & Windows',
+  `Update gratis ${PRICE.updateMonths} bulan`,
+];
+
+const compare = [
+  { label: 'Sewa animator', value: 'ratusan ribu sampai jutaan, per video' },
+  { label: 'Langganan aplikasi video', value: 'tagihan tiap bulan' },
+];
+---
+
+<section id="harga" class="section pricing" aria-labelledby="harga-title">
+  <Stars count={40} seed={29} />
+  <div class="container pricing__inner">
+    <header class="section-head">
+      <span class="eyebrow">harganya?</span>
+      <h2 id="harga-title">Bayar sekali, <span class="pill pill--mint">pakai terus.</span></h2>
+      <p>Satu harga untuk semua fitur. Tidak ada paket bertingkat, tidak ada tagihan bulanan.</p>
+    </header>
+
+    <div class="price-card">
+      <span class="price-card__badge hand" aria-hidden="true">sekali bayar!</span>
+      <GeriHello class="price-card__geri" width={110} height={92} aria-hidden="true" />
+
+      <p class="price-card__name">Gerak Studio · Lisensi Pro</p>
+      <p class="price-card__price">
+        <span class="price-card__amount">{PRICE.short}</span>
+        <span class="price-card__unit">sekali bayar</span>
+      </p>
+      <p class="price-card__full">{PRICE.full}, bukan per bulan</p>
+
+      <ul class="price-card__list">
+        {included.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <a
+        class="btn btn--lg price-card__cta"
+        href={COMMERCE.checkoutUrl}
+        target="_blank"
+        rel="noopener"
+        data-checkout
+      >
+        Beli sekarang, {PRICE.short}
+      </a>
+      <p class="price-card__fine">
+        Pembayaran aman lewat Lynk.id · Garansi uang kembali {PRICE.refundDays} hari
+      </p>
+    </div>
+
+    <dl class="versus">
+      {compare.map((c) => (
+        <div class="versus__row">
+          <dt>{c.label}</dt>
+          <dd>{c.value}</dd>
+        </div>
+      ))}
+      <div class="versus__row versus__row--us">
+        <dt>Gerak Studio</dt>
+        <dd>{PRICE.short} sekali, lalu bikin video kapan saja</dd>
+      </div>
+    </dl>
+    <p class="pricing__note">
+      Gerak Studio berjalan di dalam asisten AI milikmu (Claude Code, Antigravity, atau Gemini CLI), jadi pemakaian AI mengikuti akun tersebut.
+    </p>
+  </div>
+  <Wave color="var(--cream-50)" />
+</section>
+
+<style>
+  .pricing {
+    overflow: hidden;
+    background:
+      radial-gradient(600px 420px at 50% 42%, rgba(255, 154, 82, 0.2), transparent 65%),
+      linear-gradient(180deg, var(--night-900), var(--night-950));
+    padding-bottom: calc(var(--section-y) + 40px);
+  }
+  .pricing__inner {
+    position: relative;
+  }
+  .price-card {
+    position: relative;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: clamp(32px, 5vw, 48px);
+    border-radius: var(--radius-l);
+    background: var(--cream-50);
+    color: var(--ink);
+    text-align: center;
+    box-shadow: 0 12px 0 var(--tangerine), 0 40px 80px -30px rgba(255, 154, 82, 0.6);
+  }
+  .price-card__badge {
+    position: absolute;
+    top: -22px;
+    left: -14px;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--pink);
+    color: var(--ink);
+    font-size: 1.35rem;
+    transform: rotate(-8deg);
+    box-shadow: 0 4px 0 #c24f79;
+  }
+  .price-card__geri {
+    position: absolute;
+    top: -58px;
+    right: -18px;
+    width: 110px;
+    height: auto;
+    transform: rotate(10deg);
+  }
+  .price-card__name {
+    font-weight: 800;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+  .price-card__price {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+    margin-top: 6px;
+  }
+  .price-card__amount {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(3.6rem, 11vw, 5.2rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .price-card__unit {
+    font-family: var(--font-hand);
+    font-size: 1.5rem;
+    color: var(--tangerine-ink);
+  }
+  .price-card__full {
+    margin-top: 6px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .price-card__list {
+    display: grid;
+    gap: 12px;
+    margin: 28px 0 32px;
+    padding: 24px 0 0;
+    border-top: 2px dashed var(--cream-200);
+    list-style: none;
+    text-align: left;
+  }
+  .price-card__list li {
+    position: relative;
+    padding-left: 34px;
+    font-weight: 700;
+  }
+  .price-card__list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+  .price-card__list li::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 9px;
+    width: 10px;
+    height: 6px;
+    border-left: 2.5px solid var(--ink);
+    border-bottom: 2.5px solid var(--ink);
+    transform: rotate(-45deg);
+  }
+  .price-card__cta {
+    width: 100%;
+  }
+  .price-card__fine {
+    margin-top: 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .versus {
+    display: grid;
+    gap: 10px;
+    max-width: 620px;
+    margin: 56px auto 0;
+  }
+  .versus__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-radius: var(--radius-s);
+    background: var(--night-800);
+    border: 1.5px solid var(--night-line);
+  }
+  .versus dt {
+    font-weight: 800;
+  }
+  .versus dd {
+    margin: 0;
+    color: var(--on-night-soft);
+    text-align: right;
+  }
+  .versus__row--us {
+    background: var(--night-700);
+    border-color: var(--mango);
+  }
+  .versus__row--us dd {
+    color: var(--apricot);
+    font-weight: 700;
+  }
+  .pricing__note {
+    max-width: 620px;
+    margin: 20px auto 0;
+    font-size: 0.92rem;
+    text-align: center;
+    color: var(--on-night-soft);
+  }
+  @media (max-width: 520px) {
+    .versus__row {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .versus dd {
+      text-align: left;
+    }
+    .price-card__geri {
+      right: -6px;
+      width: 88px;
+    }
+    .price-card__badge {
+      left: -4px;
+    }
+    .price-card__cta {
+      padding-inline: 14px;
+      font-size: 1.1rem;
+      white-space: nowrap;
+    }
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+import VideoCard from './VideoCard.astro';
+import Wave from './Wave.astro';
+import { VIDEOS } from '../data/content';
+const tilts = [-2, 1.5, -1];
+---
+
+<section id="contoh" class="section section--cream showcase" aria-labelledby="contoh-title">
+  <div class="container">
+    <header class="section-head">
+      <span class="eyebrow">tonton dulu, baru percaya</span>
+      <h2 id="contoh-title">Ini hasil aslinya, <span class="pill pill--mint">bukan mockup.</span></h2>
+      <p>
+        Tiga video di bawah dibuat Gerak Studio dari satu kalimat permintaan. Naskah, gambar, gerakan kamera,
+        suara narator, subtitle, dan musiknya disusun AI. Putar dan nyalakan suaranya.
+      </p>
+    </header>
+
+    <div class="showcase__grid">
+      {VIDEOS.map((v, i) => <VideoCard {...v} tilt={tilts[i]} />)}
+    </div>
+
+    <p class="showcase__foot hand">
+      tiga gaya beda, satu cara bikin: tinggal minta
+    </p>
+  </div>
+  <Wave color="var(--night-900)" />
+</section>
+
+<style>
+  .showcase {
+    padding-bottom: calc(var(--section-y) + 40px);
+  }
+  .showcase__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 48px);
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .showcase__foot {
+    margin-top: 48px;
+    text-align: center;
+    font-size: 1.6rem;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 860px) {
+    .showcase__grid {
+      grid-template-columns: minmax(0, 340px);
+      justify-content: center;
+      gap: 56px;
+    }
+  }
+</style>
+
+<script>
+  // One video with sound at a time: starting a card pauses every other card and mutes the hero.
+  const cards = document.querySelectorAll<HTMLElement>('[data-video-card]');
+  cards.forEach((card) => {
+    const video = card.querySelector('video');
+    const play = card.querySelector<HTMLButtonElement>('[data-play]');
+    if (!video || !play) return;
+
+    play.addEventListener('click', () => {
+      card.classList.add('is-playing');
+      video.controls = true;
+      video.muted = false;
+      video.play().catch(() => {});
+      video.focus();
+    });
+
+    video.addEventListener('play', () => {
+      document.dispatchEvent(new CustomEvent('gerak:exclusive-play'));
+      cards.forEach((other) => {
+        if (other === card) return;
+        other.querySelector('video')?.pause();
+      });
+    });
+  });
+</script>

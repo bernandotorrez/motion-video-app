@@ -1,0 +1,77 @@
+---
+import Wave from './Wave.astro';
+const people = [
+  { who: 'Kreator edukasi', idea: 'Kenapa kucing suka masuk kardus?', text: 'Konten harian TikTok dan Shorts tanpa begadang ngedit.', tone: 'mango' },
+  { who: 'Guru & dosen', idea: 'Siklus air untuk kelas 5 SD', text: 'Materi kelas yang bikin murid melek, dibuat di sela jam mengajar.', tone: 'mint' },
+  { who: 'UMKM & marketer', idea: 'Cara pakai produk kami dalam 30 detik', text: 'Video iklan dan tutorial produk tanpa sewa agensi.', tone: 'pink' },
+  { who: 'Pelajar & mahasiswa', idea: 'Fotosintesis, versi yang nggak bikin ngantuk', text: 'Presentasi dan tugas video yang beda dari teman sekelas.', tone: 'lilac' },
+] as const;
+---
+
+<section id="untuk-siapa" class="section section--cream audience" aria-labelledby="siapa-title">
+  <div class="container">
+    <header class="section-head">
+      <span class="eyebrow">cocok buat kamu yang…</span>
+      <h2 id="siapa-title">Punya banyak ide, tapi <span class="pill pill--pink">nggak sempat</span> ngedit</h2>
+    </header>
+
+    <ul class="people">
+      {people.map((p) => (
+        <li class:list={['person', `person--${p.tone}`]}>
+          <h3>{p.who}</h3>
+          <p class="person__idea hand">“{p.idea}”</p>
+          <p class="person__text">{p.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <Wave color="var(--night-900)" />
+</section>
+
+<style>
+  .audience {
+    padding-bottom: calc(var(--section-y) + 40px);
+  }
+  .people {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .person {
+    --tone: var(--mango);
+    padding: 26px 24px;
+    border-radius: var(--radius-m);
+    background: #fff;
+    border-top: 8px solid var(--tone);
+    box-shadow: 0 0 0 2px var(--cream-200);
+  }
+  .person:nth-child(odd) { transform: rotate(-1deg); }
+  .person:nth-child(even) { transform: rotate(1deg); }
+  .person--mint { --tone: var(--mint); }
+  .person--pink { --tone: var(--pink); }
+  .person--lilac { --tone: var(--lilac); }
+  .person h3 {
+    font-size: 1.3rem;
+  }
+  .person__idea {
+    margin-top: 12px;
+    font-size: 1.3rem;
+    line-height: 1.25;
+    color: var(--tangerine-ink);
+  }
+  .person__text {
+    margin-top: 10px;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+  }
+  @media (max-width: 1100px) {
+    .people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .people { grid-template-columns: 1fr; }
+    .person:nth-child(n) { transform: none; }
+  }
+</style>

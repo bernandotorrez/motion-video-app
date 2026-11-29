@@ -1,0 +1,111 @@
+---
+import { getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Marquee from '../components/Marquee.astro';
+import Showcase from '../components/Showcase.astro';
+import Compare from '../components/Compare.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Features from '../components/Features.astro';
+import Audience from '../components/Audience.astro';
+import Pricing from '../components/Pricing.astro';
+import Faq from '../components/Faq.astro';
+import FinalCta from '../components/FinalCta.astro';
+import Footer from '../components/Footer.astro';
+import { COMMERCE, PRICE, SITE, videoUrl } from '../config/site';
+import { FAQ, VIDEOS } from '../data/content';
+
+const abs = (path: string) => new URL(path, SITE.url).href;
+
+const thumbs = await Promise.all(
+  VIDEOS.map((v) => getImage({ src: v.poster, width: 1080, format: 'jpg', quality: 82 })),
+);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': abs('/#org'),
+      name: SITE.name,
+      url: SITE.url,
+      logo: abs('/apple-touch-icon.png'),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': abs('/#website'),
+      url: SITE.url,
+      name: SITE.name,
+      inLanguage: 'id-ID',
+      publisher: { '@id': abs('/#org') },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': abs('/#webpage'),
+      url: SITE.url,
+      name: SITE.title,
+      description: SITE.description,
+      inLanguage: 'id-ID',
+      isPartOf: { '@id': abs('/#website') },
+      primaryImageOfPage: abs(SITE.ogImage),
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': abs('/#software'),
+      name: SITE.name,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'macOS, Windows',
+      description:
+        'Skill AI untuk Claude Code, Google Antigravity, dan Gemini CLI yang membuat video animasi motion graphic MP4 dari satu kalimat, lengkap dengan narasi suara Bahasa Indonesia, subtitle, musik latar, dan efek suara.',
+      inLanguage: ['id', 'en'],
+      publisher: { '@id': abs('/#org') },
+      offers: {
+        '@type': 'Offer',
+        price: String(PRICE.amount),
+        priceCurrency: PRICE.currency,
+        availability: 'https://schema.org/InStock',
+        url: COMMERCE.checkoutUrl,
+      },
+    },
+    ...VIDEOS.map((v, i) => ({
+      '@type': 'VideoObject',
+      '@id': abs(`/#video-${v.slug}`),
+      name: `${v.title} | Contoh Video Animasi AI Gerak Studio`,
+      description: v.description,
+      thumbnailUrl: abs(thumbs[i].src),
+      contentUrl: videoUrl(v.slug),
+      uploadDate: `${SITE.publishedAt}T08:00:00+07:00`,
+      duration: `PT${v.seconds}S`,
+      inLanguage: 'id',
+      publisher: { '@id': abs('/#org') },
+    })),
+    {
+      '@type': 'FAQPage',
+      '@id': abs('/#faq'),
+      mainEntity: FAQ.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+---
+
+<BaseLayout schema={schema}>
+  <Header />
+  <main id="konten">
+    <Hero />
+    <Marquee />
+    <Showcase />
+    <Compare />
+    <HowItWorks />
+    <Features />
+    <Audience />
+    <Pricing />
+    <Faq />
+    <FinalCta />
+  </main>
+  <Footer />
+</BaseLayout>

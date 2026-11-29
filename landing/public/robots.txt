@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /og-card
+
+Sitemap: https://gerakstudio.web.id/sitemap-index.xml

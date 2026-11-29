@@ -1,0 +1,78 @@
+---
+import Logo from './Logo.astro';
+import { NAV, SITE } from '../config/site';
+const year = new Date(SITE.publishedAt).getFullYear();
+---
+
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__brand">
+      <Logo size={36} />
+      <p>Bikin video animasi explainer pakai AI, dalam Bahasa Indonesia.</p>
+    </div>
+    <nav aria-label="Navigasi footer">
+      <ul>
+        {NAV.map((item) => (
+          <li><a href={item.href}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+  <div class="container footer__base">
+    <p>© {year} {SITE.name}. Dibuat di Indonesia.</p>
+    <p class="hand">digerakin pakai Gerak Studio</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding: 56px 0 32px;
+    background: var(--night-950);
+    color: var(--on-night-soft);
+  }
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 32px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--night-line);
+  }
+  .footer__brand {
+    max-width: 360px;
+    color: var(--on-night);
+  }
+  .footer__brand p {
+    margin-top: 12px;
+    color: var(--on-night-soft);
+  }
+  .footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .footer a {
+    display: inline-block;
+    padding: 6px 0;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .footer a:hover {
+    color: var(--apricot);
+  }
+  .footer__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 24px;
+    font-size: 0.9rem;
+  }
+  .footer__base .hand {
+    font-size: 1.2rem;
+    color: var(--apricot);
+  }
+</style>

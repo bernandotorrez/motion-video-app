@@ -1,0 +1,123 @@
+---
+import Wave from './Wave.astro';
+
+const icons: Record<string, string> = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  captions: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4M7 10h10"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.8-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+  ratio: '<rect x="3" y="7" width="10" height="7" rx="1.5"/><rect x="15" y="3" width="6" height="11" rx="1.5"/><rect x="8" y="16" width="5" height="5" rx="1.2"/>',
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  check: '<circle cx="11" cy="11" r="7"/><path d="M8 11l2 2 4-4M16 16l5 5"/>',
+  layers: '<path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/>',
+  plug: '<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/>',
+};
+
+const features = [
+  { icon: 'mic', title: 'Suara narator Indonesia, gratis', text: 'Suara pria dan wanita bawaan, tanpa API key dan tanpa biaya per menit. Punya akun ElevenLabs atau Gemini? Tinggal sambungkan.', size: 'wide', tone: 'mango' },
+  { icon: 'captions', title: 'Subtitle yang ikut suara', text: 'Kata yang sedang diucapkan menyala dengan warna kedua, ala video viral. Posisinya aman dari tombol TikTok.', tone: 'mint' },
+  { icon: 'palette', title: '5 gaya visual', text: '2D Explainer, Blueprint 3D, Dokumenter Lukis, Kartun Kertas, dan Infografis. Satu topik bisa tampil beda total.', tone: 'pink' },
+  { icon: 'layers', title: 'Ilustrasi berlapis, bukan clip-art', text: 'Latar parallax, kamera yang mendekat, garis goyang ala gambar tangan, panah dan catatan yang tergambar sendiri.', size: 'wide', tone: 'lilac' },
+  { icon: 'ratio', title: '3 ukuran video', text: '9:16 untuk TikTok, Reels, Shorts. 16:9 untuk YouTube. 1:1 untuk feed.', tone: 'sky' },
+  { icon: 'music', title: 'Musik & efek suara otomatis', text: 'Musik latar mengecil sendiri saat narator bicara, plus efek whoosh di tiap transisi.', tone: 'mango' },
+  { icon: 'check', title: 'Dicek sebelum dirender', text: 'AI memeriksa tiap adegan: teks kepotong, layar kosong, atau objek bertumpuk diperbaiki dulu.', tone: 'mint' },
+  { icon: 'plug', title: 'Jalan di AI yang sudah kamu pakai', text: 'Claude Code, Google Antigravity, atau Gemini CLI. Installer sekali klik untuk Mac dan Windows.', size: 'full', tone: 'pink' },
+] as const;
+---
+
+<section id="fitur" class="section features" aria-labelledby="fitur-title">
+  <div class="container">
+    <header class="section-head">
+      <span class="eyebrow">isi kotaknya</span>
+      <h2 id="fitur-title">Satu skill, rasanya kayak punya <span class="pill">tim animasi</span></h2>
+      <p>Semua yang biasanya dikerjakan penulis naskah, ilustrator, animator, pengisi suara, dan editor, dirangkum dalam satu permintaan.</p>
+    </header>
+
+    <ul class="bento">
+      {features.map((f) => (
+        <li class:list={['tile', `tile--${f.tone}`, { 'tile--wide': 'size' in f && f.size === 'wide', 'tile--full': 'size' in f && f.size === 'full' }]}>
+          <span class="tile__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={icons[f.icon]} />
+          </span>
+          <h3>{f.title}</h3>
+          <p>{f.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <Wave color="var(--cream-50)" />
+</section>
+
+<style>
+  .features {
+    background:
+      radial-gradient(700px 400px at 90% 10%, rgba(174, 162, 255, 0.12), transparent 60%),
+      var(--night-900);
+    padding-bottom: calc(var(--section-y) + 40px);
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tile {
+    --tone: var(--mango);
+    padding: 28px;
+    border-radius: var(--radius-m);
+    background: var(--night-800);
+    border: 1.5px solid var(--night-line);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .tile:hover {
+    transform: translateY(-4px);
+    border-color: var(--tone);
+  }
+  .tile--wide {
+    grid-column: span 2;
+  }
+  .tile--full {
+    grid-column: 1 / -1;
+  }
+  .tile--mint { --tone: var(--mint); }
+  .tile--pink { --tone: var(--pink); }
+  .tile--lilac { --tone: var(--lilac); }
+  .tile--sky { --tone: var(--sky); }
+  .tile__icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--tone);
+    color: var(--ink);
+    transform: rotate(-4deg);
+    box-shadow: 0 4px 0 var(--night-950);
+  }
+  .tile h3 {
+    margin-top: 20px;
+    font-size: 1.35rem;
+  }
+  .tile p {
+    margin-top: 8px;
+    color: var(--on-night-soft);
+  }
+  @media (max-width: 900px) {
+    .bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tile--full {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 600px) {
+    .bento {
+      grid-template-columns: 1fr;
+    }
+    .tile--wide,
+    .tile--full {
+      grid-column: auto;
+    }
+  }
+</style>

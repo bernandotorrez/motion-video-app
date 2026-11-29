@@ -1,0 +1,158 @@
+---
+import GeriWow from '../assets/geri/geri-wow.svg';
+import Wave from './Wave.astro';
+const oldWay = [
+  'Tulis naskah, revisi, tulis lagi',
+  'Cari atau gambar ilustrasi satu per satu',
+  'Animasi manual di After Effects',
+  'Rekam suara, ulang kalau salah ucap',
+  'Ketik dan sinkronkan subtitle per kata',
+  'Cari musik, atur volume, render',
+];
+const newWay = [
+  'Ketik idemu pakai bahasa sehari-hari',
+  'Jawab 8 pilihan singkat, atau ketik “Gas”',
+  'Tinggal tunggu, MP4-nya jadi sendiri',
+];
+---
+
+<section id="kenapa" class="section compare" aria-labelledby="kenapa-title">
+  <div class="container">
+    <header class="section-head">
+      <span class="eyebrow">jujur aja</span>
+      <h2 id="kenapa-title">Bikin video explainer itu <span class="pill pill--pink">capek</span>. Dulu.</h2>
+      <p>
+        Satu video animasi 30 detik biasanya makan waktu berhari-hari, atau ongkos jasa animator yang bikin mikir dua kali.
+        Gerak Studio memangkas semua langkah itu jadi obrolan singkat.
+      </p>
+    </header>
+
+    <div class="compare__grid">
+      <div class="panel panel--old">
+        <h3>Cara lama</h3>
+        <p class="panel__sub">6 langkah, 3 aplikasi, berhari-hari</p>
+        <ol>
+          {oldWay.map((s) => <li>{s}</li>)}
+        </ol>
+      </div>
+
+      <div class="panel panel--new">
+        <GeriWow class="panel__geri" width={120} height={100} aria-hidden="true" />
+        <h3>Pakai Gerak Studio</h3>
+        <p class="panel__sub">3 langkah, cukup asisten AI-mu</p>
+        <ol>
+          {newWay.map((s) => <li>{s}</li>)}
+        </ol>
+        <p class="panel__hand hand">sisanya biar Geri yang kerjain</p>
+      </div>
+    </div>
+  </div>
+  <Wave color="var(--cream-50)" />
+</section>
+
+<style>
+  .compare {
+    background: var(--night-900);
+    padding-bottom: calc(var(--section-y) + 40px);
+  }
+  .compare__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(20px, 3vw, 32px);
+    max-width: 980px;
+    margin-inline: auto;
+    align-items: stretch;
+  }
+  .panel {
+    position: relative;
+    padding: clamp(28px, 4vw, 40px);
+    border-radius: var(--radius-l);
+  }
+  .panel h3 {
+    font-size: 1.75rem;
+  }
+  .panel__sub {
+    margin-top: 6px;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .panel ol {
+    display: grid;
+    gap: 12px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .panel li {
+    position: relative;
+    padding-left: 40px;
+    font-weight: 700;
+    counter-increment: step;
+  }
+  .panel li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+  }
+  .panel--old {
+    background: var(--night-800);
+    border: 2px dashed var(--night-600);
+    color: var(--on-night-soft);
+  }
+  .panel--old .panel__sub {
+    color: var(--pink);
+  }
+  .panel--old li {
+    text-decoration: line-through;
+    text-decoration-color: rgba(255, 143, 177, 0.6);
+    text-decoration-thickness: 2px;
+  }
+  .panel--old li::before {
+    background: var(--night-700);
+    color: var(--on-night-soft);
+  }
+  .panel--new {
+    background: var(--cream-50);
+    color: var(--ink);
+    box-shadow: 0 10px 0 var(--tangerine);
+    transform: rotate(1deg);
+  }
+  .panel--new .panel__sub {
+    color: var(--tangerine-ink);
+  }
+  .panel--new li {
+    font-size: 1.15rem;
+  }
+  .panel--new li::before {
+    background: var(--mango);
+    color: var(--ink);
+  }
+  .panel__geri {
+    position: absolute;
+    top: -48px;
+    right: 12px;
+    width: 110px;
+    height: auto;
+  }
+  .panel__hand {
+    margin-top: 26px;
+    font-size: 1.5rem;
+    color: var(--tangerine-ink);
+    transform: rotate(-2deg);
+  }
+  @media (max-width: 760px) {
+    .compare__grid {
+      grid-template-columns: 1fr;
+      gap: 56px;
+    }
+  }
+</style>

@@ -1,0 +1,321 @@
+/* Palette sits near motionformat's "night sky + warm highlight" mood but is its own:
+   indigo-violet night instead of navy, apricot/tangerine (Geri's colours) instead of yellow. */
+:root {
+  --night-950: #0b0d29;
+  --night-900: #11143a;
+  --night-800: #191c4d;
+  --night-700: #252a68;
+  --night-600: #343a86;
+  --night-line: rgba(255, 246, 232, 0.14);
+
+  --cream-50: #fff8ee;
+  --cream-100: #fdedd6;
+  --cream-200: #f7dcb8;
+
+  --apricot: #ffd9a8;
+  --mango: #ffbe5c;
+  --tangerine: #ff9a52;
+  --tangerine-deep: #d86a24;
+  --tangerine-ink: #b95418; /* text-safe on cream: 4.6:1 */
+  --pink: #ff8fb1;
+  --mint: #7fe3c6;
+  --lilac: #aea2ff;
+  --sky: #8ec5ff;
+
+  --ink: #1b1840;
+  --ink-soft: #4b4870;
+  --on-night: #fff6e8;
+  --on-night-soft: #c8c9f0;
+
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hand: 'Gochi Hand', 'Comic Sans MS', cursive;
+
+  --radius-s: 12px;
+  --radius-m: 20px;
+  --radius-l: 32px;
+  --radius-pill: 999px;
+
+  --header-h: 72px;
+  --container: 1160px;
+  --gutter: clamp(16px, 4vw, 32px);
+  --section-y: clamp(72px, 10vw, 128px);
+
+  --shadow-pop: 0 6px 0 var(--night-950);
+  --shadow-soft: 0 24px 60px -24px rgba(11, 13, 41, 0.55);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night-900);
+  color: var(--on-night);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mango);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--mango);
+  color: var(--ink);
+  font-weight: 800;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section {
+  position: relative;
+  padding-block: var(--section-y);
+}
+
+.section--cream {
+  background: var(--cream-50);
+  color: var(--ink);
+}
+
+.section-head {
+  max-width: 720px;
+  margin: 0 auto clamp(40px, 6vw, 64px);
+  text-align: center;
+}
+
+.section-head h2 {
+  font-size: clamp(2rem, 4.6vw, 3.25rem);
+}
+
+.section-head p {
+  margin-top: 16px;
+  font-size: 1.125rem;
+  color: var(--on-night-soft);
+}
+
+.section--cream .section-head p {
+  color: var(--ink-soft);
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--tangerine);
+  transform: rotate(-2deg);
+}
+
+.section--cream .eyebrow {
+  color: var(--tangerine-ink);
+}
+
+/* Highlight pill behind a key word, the signature look of the videos themselves. */
+.pill {
+  display: inline-block;
+  padding: 0 0.28em 0.04em;
+  margin-inline: 0.04em;
+  border-radius: 0.32em;
+  background: var(--mango);
+  color: var(--ink);
+  transform: rotate(-1.5deg);
+  box-shadow: 0 0.12em 0 var(--tangerine-deep);
+}
+
+.pill--mint {
+  background: var(--mint);
+  box-shadow: 0 0.12em 0 #2f9d80;
+}
+
+.pill--pink {
+  background: var(--pink);
+  box-shadow: 0 0.12em 0 #c24f79;
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+}
+
+/* Buttons: chunky "sticker" buttons that press down. */
+.btn {
+  --btn-bg: var(--tangerine);
+  --btn-fg: var(--ink);
+  --btn-edge: var(--tangerine-deep);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--btn-edge);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--btn-edge);
+}
+
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--btn-edge);
+}
+
+.btn--ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--on-night);
+  --btn-edge: transparent;
+  box-shadow: inset 0 0 0 2px var(--night-line);
+}
+
+.btn--ghost:hover {
+  box-shadow: inset 0 0 0 2px var(--on-night-soft);
+}
+
+.btn--ghost:active {
+  box-shadow: inset 0 0 0 2px var(--on-night-soft);
+}
+
+.btn--lg {
+  min-height: 60px;
+  padding: 14px 32px;
+  font-size: 1.25rem;
+}
+
+.btn__tag {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--night-900);
+  color: var(--apricot);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-50);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 0 rgba(11, 13, 41, 0.35);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid currentColor;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

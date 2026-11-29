@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Stars from '../components/Stars.astro';
+import GeriOops from '../assets/geri/geri-oops.svg';
+---
+
+<BaseLayout title="Halaman tidak ditemukan | Gerak Studio" path="/404" noindex>
+  <main class="nf">
+    <Stars count={50} seed={404} />
+    <GeriOops width={180} height={150} aria-hidden="true" class="nf__geri" />
+    <h1>Waduh, halamannya <span class="pill">nyasar.</span></h1>
+    <p>Halaman yang kamu cari tidak ada. Mungkin link-nya salah ketik.</p>
+    <a class="btn btn--lg" href="/">Balik ke beranda</a>
+  </main>
+</BaseLayout>
+
+<style>
+  .nf {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 18px;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 32px 16px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .nf__geri {
+    width: 150px;
+    height: auto;
+  }
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+  }
+  p {
+    color: var(--on-night-soft);
+  }
+</style>

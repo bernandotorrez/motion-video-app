@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# generated deliverables (rebuild with scripts/make-banners.mjs and scripts/make-guide.mjs)
+banners/
+guide/*.pdf
+guide/*.built.html
