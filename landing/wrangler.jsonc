@@ -6,8 +6,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Only video paths run the Worker; everything else is served straight from ./dist.
-    "run_worker_first": ["/*.mp4"],
+    // The Worker serves videos and redirects http/www to the canonical origin; only the
+    // immutable /_astro/* assets skip it and come straight from ./dist.
+    "run_worker_first": ["/*", "!/_astro/*"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },

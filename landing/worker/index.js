@@ -1,7 +1,10 @@
 // Cloudflare Worker for gerakstudio.web.id.
-// Static pages come from Workers Static Assets (./dist). Only /<name>.mp4 reaches this code
-// (see run_worker_first in wrangler.jsonc): those are streamed from the R2 bucket bound as MEDIA,
-// so the video URLs that the R2 custom domain used to serve keep working unchanged.
+// Static pages come from Workers Static Assets (./dist). Every path except /_astro/* reaches this
+// code (see run_worker_first in wrangler.jsonc): /<name>.mp4 is streamed from the R2 bucket bound as
+// MEDIA, so the video URLs that the R2 custom domain used to serve keep working unchanged, and
+// everything else first gets a single canonical origin (https + apex host) before the static files.
+
+const CANONICAL_HOST = 'gerakstudio.web.id';
 
 const VIDEO_PATH = /^\/([\w.-]+\.mp4)$/;
 
@@ -12,6 +15,17 @@ export default {
    */
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // http:// and www. would otherwise serve the same page with a 200, which Search Console
+    // reports as "Alternate page with proper canonical tag".
+    const onSite = url.hostname === CANONICAL_HOST || url.hostname === `www.${CANONICAL_HOST}`;
+    if (onSite && (url.protocol !== 'https:' || url.hostname !== CANONICAL_HOST)) {
+      url.protocol = 'https:';
+      url.hostname = CANONICAL_HOST;
+      url.port = '';
+      return Response.redirect(url.href, 301);
+    }
+
     const match = url.pathname.match(VIDEO_PATH);
     if (match) return serveVideo(request, env.MEDIA, match[1]);
     return env.ASSETS.fetch(request);

@@ -13,11 +13,13 @@ export const SITE = {
   publishedAt: '2026-11-29',
 } as const;
 
-// Showcase videos live in the R2 bucket `gerak-studio-motion`, not in /public. The Worker
-// (worker/index.js) serves /<name>.mp4 from that bucket on the same domain as the site.
+// Showcase videos live in the R2 bucket `gerak-studio-motion`, not in /public, and the page loads
+// them straight from the bucket's custom domain, so no Worker runs for video traffic. The Worker
+// (worker/index.js) still serves /<name>.mp4 on the site domain, so old links keep working.
+// unduh.gerakstudio.web.id is the same bucket, kept for the customer zip download.
 // Absolute so `astro dev` and the VideoObject schema both resolve to the live files.
 export const MEDIA = {
-  videoBase: SITE.url,
+  videoBase: 'https://media.gerakstudio.web.id',
 } as const;
 
 export const videoUrl = (slug: string) => `${MEDIA.videoBase}/${slug}.mp4`;
