@@ -56,6 +56,12 @@
   table.compact td, table.compact th { padding: 1.7mm 3mm; font-size: 9.4pt; }
 
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; margin: 4mm 0 6mm; }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; margin: 4mm 0 6mm; }
+  .grid5 .card { padding: 4mm 2.4mm; } .grid5 .card h3 { font-size: 11.5pt; }
+  .dl { background: var(--night); color: #FFF6E8; border-radius: 4mm; padding: 4.2mm 5mm; margin: 3mm 0 5mm; box-shadow: 0 1.2mm 0 var(--tangerine); }
+  .dl .lbl { font-family: 'Fredoka'; font-weight: 600; font-size: 9.5pt; color: var(--apricot); }
+  .dl .url { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 10.2pt; font-weight: 700; color: var(--mango); word-break: break-all; margin: 1.2mm 0 1.6mm; }
+  .dl .meta { font-size: 9pt; color: #C8C9F0; }
   .card { background: #fff; border-radius: 4mm; padding: 4mm 3.5mm; border: 2px solid var(--cream-3); box-shadow: 0 1.2mm 0 var(--cream-3); text-align: center; }
   .card .num { display: inline-grid; place-items: center; width: 10mm; height: 10mm; border-radius: 50%; background: var(--mango); font-family: 'Fredoka'; font-weight: 700; font-size: 14pt; box-shadow: 0 0.8mm 0 var(--tangerine); margin-bottom: 2mm; }
   .card h3 { margin: 0 0 1mm; font-size: 12pt; color: var(--ink); } .card p { font-size: 9pt; color: var(--ink-soft); margin: 0; line-height: 1.35; }
@@ -91,9 +97,9 @@
   <div class="brand">@@LOGO@@<div>Gerak <span>Studio</span></div></div>
   <div class="geri" style="left:118mm; top:128mm; width:76mm; transform: rotate(8deg);">@@GERI_HELLO@@</div>
   <h1>Panduan<br><span class="hl">Cara Pakai</span></h1>
-  <div class="sub">Dari pemasangan sampai video pertamamu jadi, lengkap dengan solusi kalau ada kendala.</div>
+  <div class="sub">Dari mengunduh sampai video pertamamu jadi, lengkap dengan bantuan kalau ada kendala.</div>
   <div class="hand">ketik 1 kalimat, jadi video animasi</div>
-  <div class="foot"><span>Versi 1.0 · November 2026</span><span>gerakstudio.web.id</span></div>
+  <div class="foot"><span>Versi 1.1 · Desember 2026</span><span>gerakstudio.web.id</span></div>
 </section>
 
 <!-- ===================== 2. OVERVIEW ===================== -->
@@ -102,22 +108,23 @@
   <h2>Gambaran singkat</h2>
   <p class="lead">Gerak Studio adalah <b>skill tambahan untuk asisten AI</b> (Claude Code, Google Antigravity, atau Gemini CLI). Kamu cukup bilang topik videonya, lalu AI menulis naskah, menggambar adegan bergerak, mengisi suara narator, memasang subtitle dan musik, dan merendernya jadi <b>file MP4 Full HD</b>.</p>
 
-  <div class="grid4">
-    <div class="card"><div class="num">1</div><h3>Siapkan</h3><p>Node.js, FFmpeg, browser, dan asisten AI</p></div>
-    <div class="card"><div class="num">2</div><h3>Pasang</h3><p>Klik dua kali installer di paketmu</p></div>
-    <div class="card"><div class="num">3</div><h3>Aktifkan</h3><p>Masukkan License Key dari emailmu</p></div>
-    <div class="card"><div class="num">4</div><h3>Bikin video</h3><p>Ketik topik, jawab pilihan singkat</p></div>
+  <div class="grid5">
+    <div class="card"><div class="num">1</div><h3>Unduh</h3><p>Ambil file zip dari alamat unduh</p></div>
+    <div class="card"><div class="num">2</div><h3>Siapkan</h3><p>Node.js, FFmpeg, browser, dan asisten AI</p></div>
+    <div class="card"><div class="num">3</div><h3>Pasang</h3><p>Klik dua kali installer di dalam zip</p></div>
+    <div class="card"><div class="num">4</div><h3>Aktifkan</h3><p>Masukkan License Key dari pesananmu</p></div>
+    <div class="card"><div class="num">5</div><h3>Bikin video</h3><p>Ketik topik, jawab pilihan singkat</p></div>
   </div>
 
-  <h3>Isi paket yang kamu terima</h3>
+  <h3>Yang kamu terima setelah membeli</h3>
   <table>
-    <tr><th style="width:44%">File / folder</th><th>Fungsinya</th></tr>
+    <tr><th style="width:44%">Isi file zip</th><th>Fungsinya</th></tr>
     <tr><td><code>Pasang-Mac.command</code></td><td>Installer sekali klik untuk macOS</td></tr>
     <tr><td><code>Pasang-Windows.bat</code></td><td>Installer sekali klik untuk Windows</td></tr>
     <tr><td><code>skills/gerak-motion/</code></td><td>Skill-nya: mesin animasi, pembuat suara, dan perender video</td></tr>
     <tr><td><code>cli/</code></td><td>Program installer yang dijalankan oleh dua file di atas</td></tr>
-    <tr><td><code>LICENSE-NOTICE.txt</code></td><td>Catatan lisensi dengan nomor ordermu</td></tr>
-    <tr><td>License Key</td><td>Dikirim ke <b>email</b> yang kamu isi saat checkout (cek folder Spam/Promosi)</td></tr>
+    <tr><td><code>README.md</code>, <code>LICENSE</code></td><td>Ringkasan pemakaian dan perjanjian lisensi</td></tr>
+    <tr><td>License Key</td><td>Dikirim <b>terpisah dari zip</b>, lewat email atau chat pesananmu di Lynk.id (cek folder Spam/Promosi)</td></tr>
   </table>
 
   <div class="box tip"><div class="t">Yang tidak termasuk dalam harga</div>
@@ -127,10 +134,49 @@
   <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>2</span></div>
 </section>
 
-<!-- ===================== 3. LANGKAH 1 ===================== -->
+<!-- ===================== 3. LANGKAH 1: UNDUH ===================== -->
 <section class="page">
   <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
-  <h2><span class="n">1</span>Siapkan komputermu</h2>
+  <h2><span class="n">1</span>Unduh paket Gerak Studio</h2>
+  <p class="lead">Paketnya satu file zip kecil (sekitar <b>50 KB</b>, selesai dalam hitungan detik). Unduh sekali, lalu ekstrak. <b>License Key dikirim terpisah</b>, jadi simpan juga pesan yang berisi kuncinya.</p>
+
+  <div class="dl">
+    <div class="lbl">Alamat unduh</div>
+    <div class="url">@@DOWNLOAD_URL@@</div>
+    <div class="meta">Nama file: <b>gerak-studio-motion-direct-v1.0.0.zip</b> · Satu file untuk Mac dan Windows</div>
+  </div>
+
+  <div class="step"><div class="s">1</div><div><p><b>Buka alamat di atas</b> di browser (Chrome, Edge, Safari, atau Firefox). Unduhan mulai otomatis. Kalau tidak, klik kanan alamatnya lalu pilih <i>Simpan tautan sebagai</i>.</p></div></div>
+  <div class="step"><div class="s">2</div><div><p><b>Tunggu sampai selesai.</b> File ada di folder unduhan: <code>~/Downloads</code> di Mac, atau <code>C:\Users\NamaKamu\Downloads</code> di Windows.</p></div></div>
+  <div class="step"><div class="s">3</div><div><p><b>Ekstrak zip-nya.</b> <b>Mac:</b> klik dua kali file zip (Safari kadang sudah mengekstrak sendiri, jadi cek dulu apakah folder <code>gerak-studio-motion</code> sudah ada). <b>Windows:</b> klik kanan file zip, pilih <i>Extract All…</i>, lalu <i>Extract</i>.</p></div></div>
+  <div class="step"><div class="s">4</div><div><p><b>Buka folder hasil ekstrak.</b> Isinya seperti ini:</p></div></div>
+
+  <div class="tree" style="margin-bottom:4mm">
+    <span class="d">gerak-studio-motion/</span><br>
+    &nbsp;&nbsp;<b>Pasang-Mac.command</b> &nbsp;<span class="m">← installer untuk Mac</span><br>
+    &nbsp;&nbsp;<b>Pasang-Windows.bat</b> &nbsp;<span class="m">← installer untuk Windows</span><br>
+    &nbsp;&nbsp;README.md, LICENSE<br>
+    &nbsp;&nbsp;<span class="d">cli/</span>, <span class="d">skills/</span>, package.json
+  </div>
+
+  <div class="two">
+    <div class="box warn" style="margin:0"><div class="t">Ekstrak dulu, jangan langsung klik</div>
+      <p>Di Windows, installer tidak bisa jalan dari dalam zip yang belum diekstrak. Pastikan kamu sudah memilih <i>Extract All</i>.</p></div>
+    <div class="box tip" style="margin:0"><div class="t">Simpan zip-nya</div>
+      <p>Simpan cadangan zip di tempat lain. Berguna kalau nanti kamu pasang ulang atau ganti komputer.</p></div>
+  </div>
+
+  <div class="box warn" style="margin-top:4mm"><div class="t">Jangan bagikan alamat unduh dan License Key</div>
+    <p>Zip tanpa License Key tidak bisa dipakai. Satu License Key hanya berlaku untuk <b>satu komputer</b> (lihat langkah 4).</p></div>
+
+  <div class="geri" style="right:18mm; bottom:20mm; width:28mm; transform: rotate(6deg);">@@GERI_POINT@@</div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>3</span></div>
+</section>
+
+<!-- ===================== 4. LANGKAH 2: SIAPKAN ===================== -->
+<section class="page">
+  <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
+  <h2><span class="n">2</span>Siapkan komputermu</h2>
   <p class="lead">Ada empat hal yang perlu terpasang. Semuanya gratis kecuali asisten AI sesuai paketmu. Cukup dilakukan <b>sekali</b>.</p>
 
   <p>Buka <b>Terminal</b> untuk mengecek tiap langkah. <b>Mac:</b> tekan <code>Cmd + Spasi</code>, ketik <i>Terminal</i>, Enter. <b>Windows:</b> klik Start, ketik <i>PowerShell</i>, Enter.</p>
@@ -161,14 +207,14 @@ ffmpeg -version</pre>
 
   <div class="box warn"><div class="t">Perlu internet</div>
     <p>Pemasangan pertama mengunduh dua paket kecil (suara dan perender), dan suara narator gratis memakai layanan online. Setelah video jadi, semua file tersimpan di komputermu sendiri.</p></div>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>3</span></div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>4</span></div>
 </section>
 
-<!-- ===================== 4. LANGKAH 2 ===================== -->
+<!-- ===================== 5. LANGKAH 3: PASANG ===================== -->
 <section class="page">
   <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
-  <h2><span class="n">2</span>Pasang Gerak Studio</h2>
-  <p class="lead">Ekstrak dulu file zip yang kamu terima (klik kanan, lalu <i>Extract All</i> / <i>Buka</i>), lalu jalankan installer sesuai komputermu.</p>
+  <h2><span class="n">3</span>Pasang Gerak Studio</h2>
+  <p class="lead">Zip sudah kamu unduh dan ekstrak di langkah 1. Sekarang jalankan installer sesuai komputermu.</p>
 
   <div class="two">
     <div>
@@ -187,33 +233,34 @@ ffmpeg -version</pre>
 
   <div class="box warn"><div class="t">Muncul peringatan keamanan?</div>
     <ul>
-      <li><b>Mac</b> ("tidak bisa dibuka karena pengembangnya tidak dikenal"): klik kanan file-nya, pilih <b>Buka</b>, lalu klik <b>Buka</b> lagi.</li>
+      <li><b>Mac</b> ("tidak bisa dibuka karena pengembangnya tidak dikenal"): klik kanan file-nya, pilih <b>Buka</b>, lalu klik <b>Buka</b> lagi. Kalau masih diblokir, buka <i>Pengaturan Sistem → Privasi &amp; Keamanan</i>, gulir ke bawah, lalu klik <b>Tetap Buka</b>.</li>
       <li><b>Windows</b> ("Windows protected your computer"): klik <b>More info</b>, lalu <b>Run anyway</b>.</li>
     </ul>
-    <p style="margin-top:1.5mm">Ini muncul karena file dibuka dari hasil unduhan, bukan karena ada masalah.</p></div>
+    <p style="margin-top:1.5mm">Ini muncul karena file berasal dari unduhan, bukan karena ada masalah.</p></div>
 
   <h3>Apa yang dilakukan installer</h3>
   <ul>
     <li>Mengecek Node.js, FFmpeg, dan browser (<b>✓</b> ada, <b>⚠</b> belum terpasang), lalu memasang dua paket pendukung (butuh internet).</li>
     <li>Menyalin skill ke folder asisten AI di komputermu:</li>
   </ul>
-  <table>
+  <table class="compact">
     <tr><th style="width:30%">Asisten AI</th><th>Folder tujuan</th></tr>
     <tr><td>Claude Code</td><td><code>~/.claude/skills/gerak-motion</code></td></tr>
     <tr><td>Antigravity</td><td><code>~/.gemini/config/skills/gerak-motion</code></td></tr>
     <tr><td>Gemini CLI</td><td><code>~/.gemini/skills/gerak-motion</code></td></tr>
   </table>
-  <p style="font-size:9.4pt; color:var(--ink-soft)">Installer juga menyiapkan folder untuk Cursor dan Codex. Kalau kamu tidak memakainya, abaikan saja. Di Windows, <code>~</code> artinya folder pengguna, misalnya <code>C:\Users\NamaKamu</code>.</p>
+  <p style="font-size:9.4pt; color:var(--ink-soft)">Folder Cursor dan Codex juga disiapkan, abaikan kalau tidak dipakai. Di Windows, <code>~</code> artinya <code>C:\Users\NamaKamu</code>.</p>
 
-  <p><b>Cara alternatif:</b> jalankan <code>node cli/index.mjs</code> di terminal (dari folder hasil ekstrak). Cara ini menanyakan asisten AI mana yang mau dipasangi, dan juga menanyakan License Key.</p>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>4</span></div>
+  <p><b>Installer klik dua kali tidak menanyakan License Key.</b> Kunci diaktifkan di langkah 4. Setelah "Selesai!", folder hasil ekstrak boleh dihapus (skill sudah tersalin).</p>
+  <p><b>Cara alternatif:</b> jalankan <code>node cli/index.mjs</code> di terminal (dari folder hasil ekstrak). Cara ini menanyakan asisten AI mana yang dipasangi dan License Key-nya.</p>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>5</span></div>
 </section>
 
-<!-- ===================== 5. LANGKAH 3 ===================== -->
+<!-- ===================== 6. LANGKAH 4: AKTIFKAN ===================== -->
 <section class="page">
   <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
-  <h2><span class="n">3</span>Aktifkan License Key</h2>
-  <p class="lead">License Key dikirim ke <b>email</b> yang kamu isi saat checkout. Salin <b>seluruh</b> kuncinya, tanpa spasi di awal atau akhir.</p>
+  <h2><span class="n">4</span>Aktifkan License Key</h2>
+  <p class="lead">License Key dikirim ke <b>email</b> atau chat pesananmu di Lynk.id. Salin <b>seluruh</b> kuncinya, tanpa spasi di awal atau akhir. Aktivasi butuh <b>internet</b>, hanya sebentar.</p>
 
   <h3>Cara A. Lewat chat (paling mudah)</h3>
   <p>Buka Claude Code, Antigravity, atau Gemini CLI, lalu ketik:</p>
@@ -237,18 +284,18 @@ node ~/.claude/skills/gerak-motion/scripts/activate.mjs --deactivate</pre>
 
   <div class="two" style="margin-top:3mm">
     <div class="box tip" style="margin:0"><div class="t">Kunci tersimpan aman</div>
-      <p>Setelah aktif, kunci disimpan di <code>~/.gerak-motion/license.json</code> dengan izin akses khusus pemilik komputer. Tidak perlu dimasukkan lagi.</p></div>
-    <div class="box warn" style="margin:0"><div class="t">Jangan dibagikan</div>
-      <p>Lisensi untuk satu pembeli. Jangan membagikan kunci atau file paketnya ke orang lain.</p></div>
+      <p>Setelah aktif, kunci disimpan di <code>~/.gerak-motion/license.json</code>, tidak perlu dimasukkan lagi. Gerak Studio mengecek ulang ke server sekitar tiap 7 hari. Kalau sedang offline, tetap bisa dipakai.</p></div>
+    <div class="box warn" style="margin:0"><div class="t">1 License Key = 1 komputer</div>
+      <p>Kunci terkunci ke komputer pertama tempat ia diaktifkan. Pasang ulang di komputer yang sama boleh kapan saja. Mau pindah komputer? Lihat halaman 11.</p></div>
   </div>
   <div class="geri" style="right:18mm; bottom:20mm; width:30mm; transform: rotate(8deg);">@@GERI_WOW@@</div>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>5</span></div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>6</span></div>
 </section>
 
-<!-- ===================== 6. LANGKAH 4 ===================== -->
+<!-- ===================== 7. LANGKAH 5: BIKIN VIDEO ===================== -->
 <section class="page">
   <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
-  <h2><span class="n">4</span>Bikin video pertamamu</h2>
+  <h2><span class="n">5</span>Bikin video pertamamu</h2>
   <p class="lead">Buka asisten AI-mu di <b>folder tempat kamu ingin hasil videonya disimpan</b>, lalu ketik topiknya:</p>
 <pre>/gerak-motion bikinin video tentang kenapa langit berwarna biru</pre>
   <p>Di asisten yang tidak memakai tanda <code>/</code>, cukup ketik kalimat biasa, misalnya <i>"bikinin video 30 detik kenapa langit biru, gaya kartun"</i>.</p>
@@ -273,7 +320,7 @@ node ~/.claude/skills/gerak-motion/scripts/activate.mjs --deactivate</pre>
 
   <h3>Setelah itu, AI bekerja sendiri</h3>
   <p>Menulis naskah dan membuat suara narator, menggambar adegan yang pas dengan ucapan, <b>memotret dan memeriksa tiap adegan</b> (teks terpotong atau layar kosong diperbaiki dulu), lalu merender MP4 Full HD lengkap dengan musik dan efek suara. Kamu tidak perlu mengetik apa pun selama proses berjalan.</p>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>6</span></div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>7</span></div>
 </section>
 
 <!-- ===================== 7. HASIL ===================== -->
@@ -308,7 +355,7 @@ node ~/.claude/skills/gerak-motion/scripts/activate.mjs --deactivate</pre>
     <tr><td>1:1</td><td>1080 × 1080</td><td>Feed Instagram, LinkedIn, Facebook</td></tr>
   </table>
   <p style="font-size:9.4pt; color:var(--ink-soft)">Semua dalam format MP4 (H.264) 30 fps dengan suara, tanpa watermark.</p>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>7</span></div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>8</span></div>
 </section>
 
 <!-- ===================== 8. TIPS ===================== -->
@@ -351,30 +398,79 @@ node ~/.claude/skills/gerak-motion/scripts/setup-elevenlabs.mjs --key "<span cla
     <tr><td>English</td><td>Andrew, Brian (pria) · Ava (wanita)</td></tr>
   </table>
   <div class="geri" style="right:18mm; bottom:20mm; width:28mm; transform: rotate(-6deg);">@@GERI_HELLO@@</div>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>8</span></div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>9</span></div>
 </section>
 
-<!-- ===================== 9. TROUBLESHOOTING ===================== -->
+<!-- ===================== 10. KENDALA: UNDUH, PASANG, LISENSI ===================== -->
 <section class="page">
   <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
   <h2>Kalau ada kendala</h2>
-  <table class="wrap">
+  <p class="lead" style="margin-bottom:3mm">Kendala saat mengunduh, memasang, dan mengaktifkan lisensi. Kendala saat membuat video ada di halaman berikutnya.</p>
+  <table class="wrap compact">
     <tr><th style="width:31%">Yang terjadi</th><th>Penyebab dan solusi</th></tr>
-    <tr><td>Skill tidak muncul di asisten AI</td><td>Tutup lalu buka lagi asisten AI-nya setelah instalasi. Pastikan folder <code>gerak-motion</code> ada di folder tujuan (lihat halaman 4).</td></tr>
-    <tr><td>Muncul <code>LICENSE_REQUIRED</code> atau "belum diaktifkan"</td><td>Lisensi belum diaktifkan di komputer ini. Ikuti langkah 3, lalu cek dengan <code>--status</code>.</td></tr>
-    <tr><td>"Format License Key tidak valid"</td><td>Kunci kurang lengkap atau ada spasi. Salin ulang <b>seluruh</b> kunci dari email, tanpa spasi di awal atau akhir.</td></tr>
-    <tr><td>"License Key sudah kedaluwarsa"</td><td>Masa berlaku kunci habis. Hubungi penjual lewat chat Lynk.id dengan menyebut nomor ordermu.</td></tr>
-    <tr><td><code>ffmpeg: command not found</code> / "FFmpeg belum terpasang"</td><td>Pasang FFmpeg (halaman 3), lalu <b>tutup dan buka lagi</b> terminal atau asisten AI.</td></tr>
+    <tr><td>Alamat unduh tidak bisa dibuka, atau file tidak terunduh</td><td>Cek internet, lalu coba browser lain (Chrome atau Edge). Matikan sementara ekstensi pemblokir iklan. Kalau browser menampilkan peringatan untuk file yang jarang diunduh, pilih <b>Simpan / Keep</b>. Masih gagal? Hubungi kami (halaman 11).</td></tr>
+    <tr><td>Zip tidak bisa diekstrak, atau "file rusak"</td><td>Unduhan kemungkinan terputus. Hapus file zip-nya, lalu unduh ulang sampai selesai (ukuran benar sekitar 50 KB).</td></tr>
+    <tr><td>Mac: file installer tidak bisa dibuka</td><td>Klik kanan, pilih <b>Buka</b>, lalu <b>Buka</b> lagi. Atau jalankan <code>node cli/index.mjs</code> di terminal.</td></tr>
+    <tr><td>Windows: <code>'node' is not recognized</code></td><td>Node.js belum terpasang, atau terminal belum dibuka ulang sesudah memasangnya. Pasang Node.js LTS (halaman 4), restart komputer, lalu ulangi installer.</td></tr>
+    <tr><td><code>ffmpeg: command not found</code> / "FFmpeg belum terpasang"</td><td>Pasang FFmpeg (halaman 4), lalu <b>tutup dan buka lagi</b> terminal atau asisten AI.</td></tr>
     <tr><td>Browser / Chrome tidak ditemukan</td><td>Pasang Google Chrome, Microsoft Edge, Brave, atau Chromium, lalu ulangi.</td></tr>
+    <tr><td>Pemasangan pertama terasa lama</td><td>Wajar. Dua paket pendukung diunduh sekali saja (sekitar satu menit). Pastikan internet aktif.</td></tr>
+    <tr><td>Skill tidak muncul di asisten AI</td><td>Tutup lalu buka lagi asisten AI-nya setelah instalasi. Pastikan folder <code>gerak-motion</code> ada di folder tujuan (lihat halaman 5).</td></tr>
+    <tr><td>Muncul <code>LICENSE_REQUIRED</code> atau "belum diaktifkan"</td><td>Lisensi belum diaktifkan di komputer ini. Ikuti langkah 4, lalu cek dengan <code style="white-space:nowrap">--status</code>.</td></tr>
+    <tr><td>"Format License Key tidak valid"</td><td>Kunci kurang lengkap atau ada spasi. Salin ulang <b>seluruh</b> kunci dari pesananmu, tanpa spasi di awal atau akhir.</td></tr>
+    <tr><td>"Tidak dapat menghubungi server lisensi"</td><td>Aktivasi butuh internet. Cek koneksi, matikan VPN atau proxy sementara, lalu coba lagi beberapa menit kemudian.</td></tr>
+    <tr><td>"Batas perangkat tercapai"</td><td>Kunci ini sudah aktif di komputer lain. <b>1 License Key = 1 komputer.</b> Minta reset lewat chat (lihat "Pindah komputer" di halaman 11).</td></tr>
+    <tr><td>"License Key sudah kedaluwarsa"</td><td>Masa berlaku kunci habis. Hubungi penjual lewat chat Lynk.id dengan menyebut nomor ordermu.</td></tr>
+  </table>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>10</span></div>
+</section>
+
+<!-- ===================== 11. BANTUAN ===================== -->
+<section class="page">
+  <div class="topbar"><div class="b">@@LOGO@@Gerak <span>Studio</span></div><div>Panduan Cara Pakai</div></div>
+  <h2>Bantuan</h2>
+
+  <h3 style="margin-top:2mm">Kendala saat membuat video</h3>
+  <table class="wrap compact">
+    <tr><th style="width:31%">Yang terjadi</th><th>Penyebab dan solusi</th></tr>
     <tr><td>Pembuatan suara gagal ("Stream closed…")</td><td>Layanan suara gratis kadang terputus. Gerak Studio sudah mencoba ulang otomatis sampai 4 kali. Kalau tetap gagal, tunggu beberapa menit lalu minta ulang, atau pilih suara lain.</td></tr>
     <tr><td>Video lebih panjang dari yang diminta</td><td>Durasi mengikuti panjang narasi. Minta: <i>"Persingkat narasinya jadi sekitar 30 detik"</i>.</td></tr>
-    <tr><td>Pemasangan pertama terasa lama</td><td>Wajar. Dua paket pendukung diunduh sekali saja (sekitar satu menit). Pastikan internet aktif.</td></tr>
-    <tr><td>Mac: file installer tidak bisa dibuka</td><td>Klik kanan, pilih <b>Buka</b>, lalu <b>Buka</b> lagi. Atau jalankan <code>node cli/index.mjs</code> di terminal.</td></tr>
     <tr><td>Teks di video terpotong atau ada yang aneh</td><td>Minta perbaikan: <i>"Perbaiki adegan 3, teksnya terpotong"</i>. AI akan memeriksa ulang adegan itu.</td></tr>
   </table>
-  <div class="box tip"><div class="t">Masih macet?</div>
-    <p>Hubungi penjual lewat <b>chat Lynk.id</b> di halaman pesananmu. Sertakan nomor order, sistem operasi (Mac/Windows), asisten AI yang dipakai, dan <b>tangkapan layar pesan error</b> supaya cepat dibantu.</p></div>
-  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>9</span></div>
+
+  <h3>Cek sendiri dulu (satu menit)</h3>
+  <p style="margin-bottom:1mm">Jalankan tiga perintah ini di terminal. Hasilnya juga membantu kami kalau kamu perlu menghubungi.</p>
+<pre><span class="c"># Mac / Linux</span>
+node -v
+ffmpeg -version
+node ~/.claude/skills/gerak-motion/scripts/activate.mjs --status
+
+<span class="c"># Windows (PowerShell): perintah ketiga diganti</span>
+node "$HOME\.claude\skills\gerak-motion\scripts\activate.mjs" --status</pre>
+  <p style="font-size:9.4pt; color:var(--ink-soft)">Hasil <code>--status</code> aman dikirim ke kami karena kuncinya disamarkan.</p>
+
+  <div class="two" style="margin-top:3mm">
+    <div class="box warn" style="margin:0"><div class="t">Pindah komputer / ganti laptop</div>
+      <ol style="margin-bottom:0">
+        <li>Di komputer lama, jalankan <code>activate.mjs --deactivate</code> (kalau masih bisa).</li>
+        <li>Chat penjual di Lynk.id, sebut <b>nomor order</b> dan minta <i>reset perangkat</i>.</li>
+        <li>Setelah dikonfirmasi, pasang dan aktifkan di komputer baru.</li>
+      </ol></div>
+    <div class="box tip" style="margin:0"><div class="t">Hubungi kami</div>
+      <p>Lewat <b>chat Lynk.id</b> di halaman pesananmu. Sertakan:</p>
+      <ul style="margin-bottom:0">
+        <li>Nomor order</li>
+        <li>Sistem operasi (Mac / Windows)</li>
+        <li>Asisten AI yang dipakai</li>
+        <li><b>Tangkapan layar</b> pesan error dan hasil <code>--status</code></li>
+      </ul></div>
+  </div>
+
+  <div class="box warn" style="margin-top:4mm"><div class="t">Kunci hilang atau tidak ketemu?</div>
+    <p>Cari pesan pesananmu di email dan chat Lynk.id (cek juga folder Spam/Promosi). Kalau tetap tidak ada, chat penjual dengan nomor order. <b>Jangan menulis License Key utuh di komentar atau forum publik.</b></p></div>
+
+  <div class="geri" style="right:18mm; top:17mm; width:24mm; transform: rotate(6deg);">@@GERI_HELLO@@</div>
+  <div class="foot"><span>Gerak Studio · Panduan Cara Pakai</span><span>11</span></div>
 </section>
 
 <!-- ===================== 10. KETENTUAN ===================== -->
@@ -386,7 +482,7 @@ node ~/.claude/skills/gerak-motion/scripts/setup-elevenlabs.mjs --key "<span cla
     <tr><td>Pembayaran</td><td>Sekali bayar, tanpa langganan bulanan.</td></tr>
     <tr><td>Garansi</td><td>Uang kembali dalam <b>7 hari</b> setelah pembelian jika produk tidak cocok. Ajukan lewat chat Lynk.id.</td></tr>
     <tr><td>Update</td><td>Gratis selama <b>12 bulan</b>. Setelah itu aplikasi tetap bisa dipakai seperti biasa.</td></tr>
-    <tr><td>Lisensi</td><td>Untuk <b>satu pembeli</b>, dipakai untuk keperluan pribadi atau bisnismu sendiri. Dilarang membagikan atau menjual ulang kunci dan file paket.</td></tr>
+    <tr><td>Lisensi</td><td>Untuk <b>satu pembeli</b> dan <b>satu komputer</b> per License Key, dipakai untuk keperluan pribadi atau bisnismu sendiri. Pindah komputer bisa lewat permintaan reset. Dilarang membagikan atau menjual ulang kunci dan file paket.</td></tr>
     <tr><td>Privasi</td><td>Pembuatan video berjalan di komputermu. File dan videomu tidak diunggah. Hanya teks narasi yang dikirim ke layanan suara saat membuat suara.</td></tr>
     <tr><td>Biaya lain</td><td>Akun atau kuota asisten AI, dan API key suara premium (jika dipakai), ditagih oleh penyedianya masing-masing.</td></tr>
     <tr><td>Hasil video</td><td>Kualitas dan isi video dipengaruhi asisten AI yang kamu pakai dan topik yang kamu minta. Periksa kembali fakta dan isi sebelum dipublikasikan.</td></tr>
@@ -394,18 +490,19 @@ node ~/.claude/skills/gerak-motion/scripts/setup-elevenlabs.mjs --key "<span cla
 
   <h3>Ringkasan satu halaman</h3>
   <ol>
+    <li><b>Unduh</b> zip dari alamat unduh, lalu ekstrak.</li>
     <li>Siapkan <b>Node.js, FFmpeg, browser Chromium, dan asisten AI</b>.</li>
-    <li>Ekstrak zip, klik dua kali <b>installer</b> sesuai komputermu.</li>
+    <li>Klik dua kali <b>installer</b> sesuai komputermu.</li>
     <li><b>Aktifkan</b> License Key lewat chat: <code>/gerak-motion aktifkan lisensi saya: KUNCI</code></li>
     <li>Ketik <code>/gerak-motion bikinin video tentang …</code>, lalu jawab pilihan atau ketik <b>Gas</b>.</li>
     <li>Ambil file <b>.mp4</b> di folder <code>gerak-videos</code> dan unggah.</li>
   </ol>
 
-  <div class="geri" style="left:50%; margin-left:-22mm; top:206mm; width:44mm; transform: rotate(-4deg);">@@GERI_WOW@@</div>
-  <div style="position:absolute; left:18mm; right:18mm; top:256mm; text-align:center;">
+  <div class="geri" style="left:50%; margin-left:-19mm; top:222mm; width:38mm; transform: rotate(-4deg);">@@GERI_WOW@@</div>
+  <div style="position:absolute; left:18mm; right:18mm; top:262mm; text-align:center;">
     <div class="hand" style="font-size:20pt;">selamat berkarya! Geri siap gerakin idemu</div>
   </div>
-  <div class="foot"><span>© 2026 Gerak Studio · gerakstudio.web.id</span><span>10</span></div>
+  <div class="foot"><span>© 2026 Gerak Studio · gerakstudio.web.id</span><span>12</span></div>
 </section>
 
 </body>

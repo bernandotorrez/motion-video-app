@@ -18,9 +18,17 @@ const geri = (name) =>
     .replace(/ (role|aria-labelledby)="[^"]*"/g, '')
     .replace(' width="240" height="200"', '');
 const logo = readFileSync(join(HERE, '..', 'public', 'favicon.svg'), 'utf8');
+// Where buyers download the zip (R2 custom domain). Override with GUIDE_DOWNLOAD_URL if it moves.
+const DOWNLOAD_URL = process.env.GUIDE_DOWNLOAD_URL || 'https://unduh.gerakstudio.web.id/gerak-studio-motion-direct-v1.0.0.zip';
 
 let html = readFileSync(join(GUIDE, 'panduan.html'), 'utf8');
-const parts = { '@@LOGO@@': logo, '@@GERI_HELLO@@': geri('hello'), '@@GERI_POINT@@': geri('point'), '@@GERI_WOW@@': geri('wow') };
+const parts = {
+  '@@LOGO@@': logo,
+  '@@GERI_HELLO@@': geri('hello'),
+  '@@GERI_POINT@@': geri('point'),
+  '@@GERI_WOW@@': geri('wow'),
+  '@@DOWNLOAD_URL@@': DOWNLOAD_URL,
+};
 for (const [key, value] of Object.entries(parts)) {
   if (!html.includes(key)) throw new Error(`placeholder ${key} not found`);
   html = html.split(key).join(value);
