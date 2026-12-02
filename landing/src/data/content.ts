@@ -2,6 +2,7 @@ import { PRICE } from '../config/site';
 import posterBulan from '../assets/posters/kenapa-bulan-ikut-kita.jpg';
 import posterPanel from '../assets/posters/panel-surya.jpg';
 import posterEv from '../assets/posters/cara-kerja-ev.jpg';
+import posterRoket from '../assets/posters/bagaimana-roket-bekerja.jpg';
 
 export const VIDEOS = [
   {
@@ -36,6 +37,18 @@ export const VIDEOS = [
     seconds: 59,
     tone: 'apricot',
     poster: posterEv,
+  },
+  {
+    // The file on the media bucket really is spelled "bagaimaan"; the slug must match it.
+    slug: 'bagaimaan-roket-bekerja',
+    title: 'Bagaimana Roket Bekerja?',
+    idea: 'bikinin video cara kerja roket ke luar angkasa, gaya isometrik 3D',
+    description:
+      'Video explainer isometrik 3D tentang roket Saturn V: menara peluncur, asap peluncuran, tangki propelan, hukum Newton III, sampai pemisahan tahap. Lengkap dengan narasi suara Indonesia, subtitle, dan musik latar.',
+    style: 'Isometrik 3D',
+    seconds: 50,
+    tone: 'lilac',
+    poster: posterRoket,
   },
 ] as const;
 

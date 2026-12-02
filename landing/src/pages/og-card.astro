@@ -8,7 +8,7 @@ import GeriWow from '../assets/geri/geri-wow.svg';
 import { VIDEOS } from '../data/content';
 import { PRICE } from '../config/site';
 
-const posters = await Promise.all(VIDEOS.map((v) => getImage({ src: v.poster, width: 360, format: 'webp' })));
+const posters = await Promise.all(VIDEOS.slice(0, 3).map((v) => getImage({ src: v.poster, width: 360, format: 'webp' })));
 ---
 
 <BaseLayout title="OG card" path="/og-card" noindex analytics={false}>
