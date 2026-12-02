@@ -2,7 +2,7 @@
 import VideoCard from './VideoCard.astro';
 import Wave from './Wave.astro';
 import { VIDEOS } from '../data/content';
-const tilts = [-2, 1.5, -1, 2, -1.5];
+const tilts = [-2, 1.5, -1, 2, -1.5, 1];
 ---
 
 <section id="contoh" class="section section--cream showcase" aria-labelledby="contoh-title">
@@ -11,17 +11,69 @@ const tilts = [-2, 1.5, -1, 2, -1.5];
       <span class="eyebrow">tonton dulu, baru percaya</span>
       <h2 id="contoh-title">Ini hasil aslinya, <span class="pill pill--mint">bukan mockup.</span></h2>
       <p>
-        Lima video di bawah dibuat Gerak Studio dari satu kalimat permintaan. Naskah, gambar, gerakan kamera,
-        suara narator, subtitle, dan musiknya disusun AI. Putar dan nyalakan suaranya.
+        Enam video di bawah dibuat Gerak Studio dari satu kalimat permintaan. Naskah, gambar, gerakan kamera,
+        suara narator, subtitle, dan musiknya disusun AI. Geser untuk melihat semuanya, lalu putar dan nyalakan suaranya.
       </p>
     </header>
 
-    <div class="showcase__grid">
-      {VIDEOS.map((v, i) => <VideoCard {...v} tilt={tilts[i]} />)}
+    <div
+      class="showcase__carousel"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Contoh video Gerak Studio"
+      data-carousel
+    >
+      <div class="showcase__track" data-carousel-track tabindex="0">
+        {
+          VIDEOS.map((v, i) => (
+            <div class="showcase__slide">
+              <VideoCard {...v} tilt={tilts[i % tilts.length]} />
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="carousel__controls">
+        <button
+          type="button"
+          class="carousel__btn carousel__btn--prev"
+          data-carousel-prev
+          aria-label="Video sebelumnya"
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div class="carousel__dots" data-carousel-dots aria-label="Pilih video">
+          {
+            VIDEOS.map((v, i) => (
+              <button
+                type="button"
+                class:list={['carousel__dot', { 'is-active': i === 0 }]}
+                data-carousel-dot={i}
+                aria-label={`Tampilkan video ${i + 1}: ${v.title}`}
+                aria-current={i === 0 ? 'true' : 'false'}
+              />
+            ))
+          }
+        </div>
+
+        <button
+          type="button"
+          class="carousel__btn carousel__btn--next"
+          data-carousel-next
+          aria-label="Video berikutnya"
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <p class="showcase__foot hand">
-      lima gaya beda, satu cara bikin: tinggal minta
+      geser kiri-kanan — enam gaya beda, satu cara bikin: tinggal minta
     </p>
   </div>
   <Wave color="var(--night-900)" />
@@ -31,38 +83,151 @@ const tilts = [-2, 1.5, -1, 2, -1.5];
   .showcase {
     padding-bottom: calc(var(--section-y) + 40px);
   }
-  .showcase__grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 48px clamp(24px, 3.5vw, 44px);
-    max-width: 1120px;
+  .showcase__carousel {
+    position: relative;
+    max-width: 1140px;
     margin-inline: auto;
+    padding-inline: 64px;
   }
-  .showcase__grid > :global(.card) {
-    flex: 0 1 310px;
-    width: 100%;
-    max-width: 310px;
+  .showcase__track {
+    --slide-gap: 32px;
+    display: flex;
+    gap: var(--slide-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 12px 26px;
+    cursor: grab;
+    user-select: none;
   }
+  .showcase__track::-webkit-scrollbar {
+    display: none;
+  }
+  .showcase__track.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+  .showcase__track:focus-visible {
+    outline: 3px solid var(--mango);
+    outline-offset: 6px;
+    border-radius: 24px;
+  }
+  .showcase__slide {
+    flex: 0 0 calc((100% - (var(--slide-gap) * 2)) / 3);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .carousel__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 10px;
+  }
+  .carousel__btn {
+    position: absolute;
+    top: 290px;
+    z-index: 4;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--cream-50);
+    color: var(--ink);
+    box-shadow: 0 4px 0 var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      background-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .carousel__btn--prev {
+    left: 0;
+  }
+  .carousel__btn--next {
+    right: 0;
+  }
+  .carousel__btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--ink);
+    background: var(--mango);
+  }
+  .carousel__btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  .carousel__btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  .carousel__dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(27, 24, 64, 0.06);
+  }
+  .carousel__dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: rgba(27, 24, 64, 0.25);
+    cursor: pointer;
+    transition:
+      width 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .carousel__dot:hover {
+    background: rgba(27, 24, 64, 0.5);
+  }
+  .carousel__dot.is-active {
+    width: 28px;
+    background: var(--tangerine-deep);
+  }
+
   .showcase__foot {
-    margin-top: 48px;
+    margin-top: 36px;
     text-align: center;
     font-size: 1.6rem;
     color: var(--ink-soft);
   }
-  @media (max-width: 1080px) {
-    .showcase__grid {
-      gap: 56px clamp(24px, 5vw, 48px);
+
+  @media (max-width: 1040px) {
+    .showcase__track {
+      --slide-gap: 24px;
     }
-    .showcase__grid > :global(.card) {
-      flex: 0 1 300px;
-      max-width: 300px;
+    .showcase__slide {
+      flex: 0 0 calc((100% - var(--slide-gap)) / 2);
+    }
+  }
+  @media (max-width: 859px) {
+    .showcase__carousel {
+      padding-inline: 0;
+    }
+    .carousel__btn {
+      position: static;
     }
   }
   @media (max-width: 680px) {
-    .showcase__grid > :global(.card) {
-      flex: 0 1 340px;
-      max-width: 340px;
+    .showcase__track {
+      --slide-gap: 18px;
+    }
+    .showcase__slide {
+      flex: 0 0 min(84%, 330px);
+      scroll-snap-align: center;
     }
   }
 </style>
@@ -90,5 +255,129 @@ const tilts = [-2, 1.5, -1, 2, -1.5];
         other.querySelector('video')?.pause();
       });
     });
+  });
+
+  // Draggable 3-card showcase carousel with left/right arrows, dots, and keyboard support.
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-carousel-track]');
+    const prevBtn = root.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+    const nextBtn = root.querySelector<HTMLButtonElement>('[data-carousel-next]');
+    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-carousel-dot]'));
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('.showcase__slide'));
+    if (!track || !prevBtn || !nextBtn || slides.length === 0) return;
+
+    const getStep = () => {
+      const style = getComputedStyle(track);
+      const gap = parseFloat(style.columnGap || style.gap || '0') || 0;
+      return slides[0].offsetWidth + gap;
+    };
+
+    const syncUI = () => {
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const x = track.scrollLeft;
+      prevBtn.disabled = x <= 4;
+      nextBtn.disabled = x >= maxScroll - 4;
+
+      const step = Math.max(1, getStep());
+      let activeIdx = Math.round(x / step);
+      activeIdx = Math.max(0, Math.min(slides.length - 1, activeIdx));
+      dots.forEach((dot, idx) => {
+        const isActive = idx === activeIdx;
+        dot.classList.toggle('is-active', isActive);
+        dot.setAttribute('aria-current', isActive ? 'true' : 'false');
+      });
+    };
+
+    prevBtn.addEventListener('click', () => {
+      track.scrollBy({ left: -getStep(), behavior: 'smooth' });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      track.scrollBy({ left: getStep(), behavior: 'smooth' });
+    });
+
+    dots.forEach((dot, idx) => {
+      dot.addEventListener('click', () => {
+        track.scrollTo({ left: idx * getStep(), behavior: 'smooth' });
+      });
+    });
+
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        track.scrollBy({ left: -getStep(), behavior: 'smooth' });
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        track.scrollBy({ left: getStep(), behavior: 'smooth' });
+      }
+    });
+
+    // Mouse drag-to-scroll (touch/trackpad use native scroll smoothly)
+    let isPointerDown = false;
+    let isDragging = false;
+    let startX = 0;
+    let startScroll = 0;
+    let suppressClickUntil = 0;
+
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('video[controls]')) return;
+      isPointerDown = true;
+      isDragging = false;
+      startX = e.clientX;
+      startScroll = track.scrollLeft;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isPointerDown) return;
+      const dx = e.clientX - startX;
+      if (!isDragging && Math.abs(dx) > 8) {
+        isDragging = true;
+        track.classList.add('is-dragging');
+      }
+      if (isDragging) {
+        track.scrollLeft = startScroll - dx;
+      }
+    });
+
+    const endDrag = () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      if (isDragging) {
+        isDragging = false;
+        track.classList.remove('is-dragging');
+        suppressClickUntil = performance.now() + 180;
+      }
+    };
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    track.addEventListener(
+      'click',
+      (e) => {
+        if (performance.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      { capture: true },
+    );
+
+    let rafId = 0;
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          syncUI();
+        });
+      },
+      { passive: true },
+    );
+    window.addEventListener('resize', syncUI);
+    syncUI();
   });
 </script>

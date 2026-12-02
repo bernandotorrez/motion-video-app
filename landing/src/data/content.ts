@@ -4,6 +4,7 @@ import posterPanel from '../assets/posters/panel-surya.jpg';
 import posterEv from '../assets/posters/cara-kerja-ev.jpg';
 import posterRoket from '../assets/posters/bagaimana-roket-bekerja.jpg';
 import posterTataSurya from '../assets/posters/tata-surya.jpg';
+import posterSusu from '../assets/posters/asal-usul-susu.jpg';
 
 export const VIDEOS = [
   {
@@ -61,6 +62,17 @@ export const VIDEOS = [
     seconds: 50,
     tone: 'mint',
     poster: posterTataSurya,
+  },
+  {
+    slug: 'asal-usul-susu',
+    title: 'Dari Mana Asalnya Susu?',
+    idea: 'buatkan video asal usul susu, gaya kartun lucu karakter ekspresif',
+    description:
+      'Video edukasi kartun lucu tentang perjalanan segelas susu: dari sapi di padang rumput hijau, proses alami kaya kalsium, pemerahan higienis, truk tangki dingin, pasteurisasi di pabrik, hingga siap diminum. Lengkap dengan narasi suara Indonesia, subtitle 2 warna, dan musik latar.',
+    style: 'Kartun Lucu',
+    seconds: 51,
+    tone: 'apricot',
+    poster: posterSusu,
   },
 ] as const;
 
