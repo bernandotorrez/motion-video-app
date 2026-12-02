@@ -2,7 +2,7 @@
 import VideoCard from './VideoCard.astro';
 import Wave from './Wave.astro';
 import { VIDEOS } from '../data/content';
-const tilts = [-2, 1.5, -1, 2];
+const tilts = [-2, 1.5, -1, 2, -1.5];
 ---
 
 <section id="contoh" class="section section--cream showcase" aria-labelledby="contoh-title">
@@ -11,7 +11,7 @@ const tilts = [-2, 1.5, -1, 2];
       <span class="eyebrow">tonton dulu, baru percaya</span>
       <h2 id="contoh-title">Ini hasil aslinya, <span class="pill pill--mint">bukan mockup.</span></h2>
       <p>
-        Empat video di bawah dibuat Gerak Studio dari satu kalimat permintaan. Naskah, gambar, gerakan kamera,
+        Lima video di bawah dibuat Gerak Studio dari satu kalimat permintaan. Naskah, gambar, gerakan kamera,
         suara narator, subtitle, dan musiknya disusun AI. Putar dan nyalakan suaranya.
       </p>
     </header>
@@ -21,7 +21,7 @@ const tilts = [-2, 1.5, -1, 2];
     </div>
 
     <p class="showcase__foot hand">
-      empat gaya beda, satu cara bikin: tinggal minta
+      lima gaya beda, satu cara bikin: tinggal minta
     </p>
   </div>
   <Wave color="var(--night-900)" />
@@ -32,11 +32,17 @@ const tilts = [-2, 1.5, -1, 2];
     padding-bottom: calc(var(--section-y) + 40px);
   }
   .showcase__grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(20px, 3vw, 40px);
-    max-width: 1180px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 48px clamp(24px, 3.5vw, 44px);
+    max-width: 1120px;
     margin-inline: auto;
+  }
+  .showcase__grid > :global(.card) {
+    flex: 0 1 310px;
+    width: 100%;
+    max-width: 310px;
   }
   .showcase__foot {
     margin-top: 48px;
@@ -46,14 +52,17 @@ const tilts = [-2, 1.5, -1, 2];
   }
   @media (max-width: 1080px) {
     .showcase__grid {
-      grid-template-columns: repeat(2, minmax(0, 300px));
-      justify-content: center;
       gap: 56px clamp(24px, 5vw, 48px);
+    }
+    .showcase__grid > :global(.card) {
+      flex: 0 1 300px;
+      max-width: 300px;
     }
   }
   @media (max-width: 680px) {
-    .showcase__grid {
-      grid-template-columns: minmax(0, 340px);
+    .showcase__grid > :global(.card) {
+      flex: 0 1 340px;
+      max-width: 340px;
     }
   }
 </style>

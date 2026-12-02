@@ -3,6 +3,7 @@ import posterBulan from '../assets/posters/kenapa-bulan-ikut-kita.jpg';
 import posterPanel from '../assets/posters/panel-surya.jpg';
 import posterEv from '../assets/posters/cara-kerja-ev.jpg';
 import posterRoket from '../assets/posters/bagaimana-roket-bekerja.jpg';
+import posterTataSurya from '../assets/posters/tata-surya.jpg';
 
 export const VIDEOS = [
   {
@@ -49,6 +50,17 @@ export const VIDEOS = [
     seconds: 50,
     tone: 'lilac',
     poster: posterRoket,
+  },
+  {
+    slug: 'tata-surya',
+    title: 'Mengenal Tata Surya Kita',
+    idea: 'buatkan video penjelasan tentang tata surya, gaya animasi wol & rajut',
+    description:
+      'Video edukasi animasi wol & rajut stop-motion tentang Tata Surya: Matahari, empat planet berbatu, Sabuk Asteroid, raksasa gas Jupiter dan Saturnus, raksasa es Uranus dan Neptunus, hingga harmoni gravitasi. Lengkap dengan narasi suara Indonesia, subtitle, dan musik latar.',
+    style: 'Wol & Rajut',
+    seconds: 50,
+    tone: 'mint',
+    poster: posterTataSurya,
   },
 ] as const;
 
