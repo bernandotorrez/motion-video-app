@@ -39,6 +39,7 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
    - `Dokumenter & Sejarah Lukis (peta & ilustrasi klasik, sinematik hangat)`
    - `Kartun Potongan Kertas (tekstur kertas, lampu sorot & bayangan lucu)`
    - `Infografis & Data Modern (grafik bergerak, angka besar, perbandingan tajam)`
+   - `Kartun Lucu & Karakter Ekspresif (maskot chibi lucu berbicara sinkron suara, mata berkedip, bubble komik & warna cerah)`
    - *(Tip in plain chat / extra option: ketik **"Gas"** kapan saja untuk langsung pakai semua rekomendasi!)*
 2. **Step 2 — Ukuran Video**:
    - `Vertikal 9:16 (Rekomendasi — TikTok, Reels, Shorts)`
@@ -70,13 +71,14 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 *(After the final question — or right after `"Gas"` — print a 1-line summary of the selected setup and IMMEDIATELY begin Step 1 of production!)*
 
 ### Honor Every Single User Answer Strictly!
-- **Style choice** → maps to `kawaii-story` (1), `isometric-3d` (2), `blueprint-3d` (3), `editorial-history` (4), `paper-cutout` (5), or `infographic` (6) in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
+- **Style choice** → maps to `kawaii-story` (1), `isometric-3d` (2), `blueprint-3d` (3), `editorial-history` (4), `paper-cutout` (5), `infographic` (6), or `cute-cartoon` (7) in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
   - `kawaii-story` → `references/2d-explainer-craft.md`
   - `isometric-3d` → `references/iso-realism.md`
   - `blueprint-3d` → `references/blueprint-craft.md` (+ `references/iso-realism.md` for 3D cutaway parts)
   - `editorial-history` → `references/editorial-history-craft.md`
   - `paper-cutout` → `references/paper-cutout-craft.md`
   - `infographic` → `references/infographic-craft.md`
+  - `cute-cartoon` → `references/cute-cartoon-craft.md`
 - **Format choice** → `9:16` (`1080×1920`), `16:9` (`1920×1080`), or `1:1` (`1080×1080`).
 - **Duration choice (STRICT Word-Budget Calibration!)**:
   Actual video duration with TTS is governed by spoken narration length (**~2.0–2.2 words/sec in Indonesian**, **~2.4–2.6 words/sec in English**, including pauses + `0.35s` scene transitions). NEVER overwrite a script that balloons past the user's target!
@@ -96,7 +98,7 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 
 ## The 5-Step Studio Production Pipeline (NEVER Skip Step 4!)
 
-Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (`2d-explainer-craft.md`, `iso-realism.md`, `blueprint-craft.md`, `editorial-history-craft.md`, `paper-cutout-craft.md`, or `infographic-craft.md`).
+Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (`2d-explainer-craft.md`, `iso-realism.md`, `blueprint-craft.md`, `editorial-history-craft.md`, `paper-cutout-craft.md`, `infographic-craft.md`, or `cute-cartoon-craft.md`).
 
 ### Step 1 — Plan & Write Voiceover Script (`script.json`)
 Create a clean workspace folder inside the user's current working directory (e.g., `./gerak-videos/<slug>/`).

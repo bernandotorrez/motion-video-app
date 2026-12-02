@@ -1819,6 +1819,242 @@
     },
   };
 
+  /* ---------- Deterministic Cute Cartoon & Character Acting Helpers ---------- */
+  const cartoon = {
+    /** Area-preserving squash-and-stretch for bouncy hops and breathing. */
+    squash(t, period = 0.7, amp = 0.12) {
+      const s = Math.sin((t / Math.max(0.05, period)) * Math.PI * 2);
+      const sy = 1 + s * amp;
+      const sx = 1 / sy;
+      const ty = Math.max(0, s) * -amp * 120;
+      return { sx, sy, ty };
+    },
+
+    /** Deterministic blink openness [0..1] (1 = open, 0 = closed) every `interval` seconds. */
+    blink(t, interval = 3.2, dur = 0.14) {
+      const cyc = ((t % interval) + interval) % interval;
+      const start = Math.max(0, interval - dur);
+      if (cyc < start) return 1;
+      const u = clamp((cyc - start) / Math.max(0.02, dur));
+      return clamp(1 - Math.sin(u * Math.PI));
+    },
+
+    /** Voiceover-synced lip-sync openness [0..1] from TIMINGS.words array. */
+    mouthOpen(t, words = []) {
+      if (!Array.isArray(words) || !words.length) return 0;
+      const active = words.some((w) => t >= w.start - 0.02 && t <= w.end + 0.03);
+      if (!active) return 0;
+      return clamp(0.28 + 0.72 * Math.abs(Math.sin(t * 22)));
+    },
+
+    /** Pop-in comic speech bubble with thick ink border, comic shadow, tail, and wrapped text. */
+    drawSpeechBubble(
+      ctx,
+      {
+        x = 540,
+        y = 480,
+        w = 360,
+        h = 130,
+        tailX,
+        tailY,
+        text = '',
+        progress = 1,
+        fill = '#FFFFFF',
+        stroke = '#1E1B4B',
+        strokeWidth = 6,
+        textColor = '#1E1B4B',
+        font = '800 32px "Baloo 2", sans-serif',
+        radius = 34,
+      } = {},
+    ) {
+      const raw = clamp(progress);
+      if (raw <= 0.02) return;
+      const sc = ease.outBack(raw, 1.45);
+      const tx = tailX !== undefined ? tailX : x;
+      const ty = tailY !== undefined ? tailY : y + h * 0.5 + 48;
+      const bx = x - w / 2;
+      const by = y - h / 2;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sc, sc);
+      ctx.translate(-x, -y);
+
+      // Offset comic shadow
+      ctx.fillStyle = 'rgba(30, 27, 75, 0.24)';
+      ctx.beginPath();
+      ctx.roundRect(bx + 8, by + 10, w, h, radius);
+      ctx.fill();
+
+      // Tail polygon behind bubble fill
+      const baseClampedX = clamp(tx, bx + 48, bx + w - 48);
+      const isBelow = ty >= y;
+      const baseY = isBelow ? by + h - 4 : by + 4;
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = strokeWidth;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(baseClampedX - 22, baseY);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(baseClampedX + 22, baseY);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+
+      // Main rounded bubble
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, h, radius);
+      ctx.fill();
+      ctx.stroke();
+
+      // Re-fill tail interior to cover seam
+      ctx.beginPath();
+      ctx.moveTo(baseClampedX - 18, baseY + (isBelow ? -strokeWidth * 0.6 : strokeWidth * 0.6));
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(baseClampedX + 18, baseY + (isBelow ? -strokeWidth * 0.6 : strokeWidth * 0.6));
+      ctx.closePath();
+      ctx.fill();
+
+      // Wrapped text
+      if (text) {
+        ctx.font = font;
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const maxTextW = w - 44;
+        const wordsArr = String(text).split(/\s+/);
+        const lines = [];
+        let cur = '';
+        for (const wd of wordsArr) {
+          const test = cur ? `${cur} ${wd}` : wd;
+          if (ctx.measureText(test).width > maxTextW && cur) {
+            lines.push(cur);
+            cur = wd;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        const lineH = 38;
+        const startY = y - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((ln, idx) => ctx.fillText(ln, x, startY + idx * lineH));
+      }
+      ctx.restore();
+    },
+
+    /** Floating cartoon emotion FX ('sparkle' | 'sweat' | 'idea' | 'heart' | 'music') with thick ink outline. */
+    drawReactionFx(ctx, { kind = 'sparkle', x = 540, y = 600, t = 0, progress = 1, size = 34, color } = {}) {
+      const raw = clamp(progress);
+      if (raw <= 0.02) return;
+      const pop = ease.outBack(raw, 1.4);
+      const bob = Math.sin(t * 5.2) * 5;
+      const stroke = '#1E1B4B';
+
+      ctx.save();
+      ctx.translate(x, y + (kind === 'sweat' ? ((t * 28) % 18) : bob));
+      ctx.scale(pop, pop);
+      ctx.lineWidth = Math.max(3.5, size * 0.14);
+      ctx.strokeStyle = stroke;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (kind === 'sparkle') {
+        const pulse = 1 + Math.sin(t * 8) * 0.12;
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = color || '#FDE047';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? size : size * 0.34;
+          const a = (i * Math.PI) / 4;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === 'sweat') {
+        ctx.fillStyle = color || '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.85);
+        ctx.bezierCurveTo(size * 0.65, -size * 0.05, size * 0.65, size * 0.78, 0, size * 0.78);
+        ctx.bezierCurveTo(-size * 0.65, size * 0.78, -size * 0.65, -size * 0.05, 0, -size * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === 'idea') {
+        ctx.fillStyle = color || '#FDE047';
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.18, size * 0.56, Math.PI * 0.75, Math.PI * 0.25, false);
+        ctx.lineTo(size * 0.26, size * 0.45);
+        ctx.lineTo(-size * 0.26, size * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Base cap
+        ctx.fillStyle = '#94A3B8';
+        ctx.beginPath();
+        ctx.roundRect(-size * 0.24, size * 0.46, size * 0.48, size * 0.24, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Rays
+        ctx.strokeStyle = color || '#FDE047';
+        for (let i = -2; i <= 2; i++) {
+          const a = -Math.PI / 2 + i * 0.48;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * size * 0.78, -size * 0.18 + Math.sin(a) * size * 0.78);
+          ctx.lineTo(Math.cos(a) * size * 1.12, -size * 0.18 + Math.sin(a) * size * 1.12);
+          ctx.stroke();
+        }
+      } else if (kind === 'heart') {
+        ctx.fillStyle = color || '#FB7185';
+        const s = size * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.85);
+        ctx.bezierCurveTo(-s * 1.35, s * 0.05, -s * 1.15, -s * 1.05, 0, -s * 0.32);
+        ctx.bezierCurveTo(s * 1.15, -s * 1.05, s * 1.35, s * 0.05, 0, s * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === 'music') {
+        ctx.fillStyle = color || '#A78BFA';
+        ctx.beginPath();
+        ctx.ellipse(-size * 0.2, size * 0.45, size * 0.34, size * 0.24, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(size * 0.08, size * 0.4);
+        ctx.lineTo(size * 0.08, -size * 0.72);
+        ctx.quadraticCurveTo(size * 0.68, -size * 0.56, size * 0.56, -size * 0.12);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    /** Rotating comic radial sunburst backdrop for joyful reveal/punchline scenes. */
+    drawSunburst(ctx, { cx = 540, cy = 860, r = 1150, rays = 14, t = 0, speed = 0.16, color = 'rgba(255,255,255,0.14)' } = {}) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * speed);
+      ctx.fillStyle = color;
+      const step = (Math.PI * 2) / Math.max(2, rays);
+      for (let i = 0; i < rays; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.46;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+  };
+
   window.GerakStudio = {
     clamp,
     lerp,
@@ -1838,6 +2074,7 @@
     iso,
     gfx,
     chart,
+    cartoon,
     init,
   };
 })();

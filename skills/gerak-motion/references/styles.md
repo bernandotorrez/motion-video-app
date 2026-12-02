@@ -1,4 +1,4 @@
-# Gerak Motion — 6 Studio Visual Presets & Strict Font Lock
+# Gerak Motion — 7 Studio Visual Presets & Strict Font Lock
 
 Every video MUST choose **exactly ONE preset** below, lock its fonts across ALL scenes, and read its **dedicated Craft Playbook** before writing any scene code.
 
@@ -128,3 +128,21 @@ Every video MUST choose **exactly ONE preset** below, lock its fonts across ALL 
   - Camera: `iso.camera` / `iso.cameraPath` that pushes in and follows the hero; `shake` only on ignition/impact. Callout dots anchored with `cam.project(...)` every frame.
   - Signature choreography: real-physics motion (`motion.accel`, `motion.settle`, `motion.roll`), wedge cutaways (`lathe({ sweep })`) and x-ray shells (`iso.mat('xray')`) to show insides, turntable spins (`xform({ spin })`), stage separations with tumble, 3D force arrows.
 - **Audio Mood**: `--mood tech`
+
+---
+
+## 7. `cute-cartoon` — Kartun Lucu & Karakter Ekspresif
+*Best for: Cerita karakter chibi lucu, fakta unik santai, edukasi anak & remaja, maskot brand ramah, komedi edukasi.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Display Titles, Speech Bubbles & Captions: `'Baloo 2', 'Fredoka', sans-serif` (800 ExtraBold)
+  - Comic Badges & Tags: `'Nunito', sans-serif` (800)
+- **Palette**:
+  - Sunny Candy Meadow: `#38BDF8` → `#E0F2FE` sky, `#4ADE80` → `#22C55E` hills, `#FDE047` butter yellow, `#FB7185` coral, `#1E1B4B` thick rounded cartoon ink
+  - OR Cozy Pastel Room: `#FFF7ED` → `#FFEDD5` cream backdrop with `#FDBA74`, `#7DD3FC`, `#C4B5FD` accents and `#1E1B4B` ink
+- **Craft Playbook (MANDATORY)**: Read `references/cute-cartoon-craft.md` + use `GerakStudio.cartoon.squash()`, `cartoon.blink()`, `cartoon.mouthOpen()`, `cartoon.drawSpeechBubble()`, `cartoon.drawReactionFx()`, and `cartoon.drawSunburst()`.
+- **Audio Mood**: `--mood playful`
