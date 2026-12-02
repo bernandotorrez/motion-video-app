@@ -1,6 +1,6 @@
-# Gerak Motion — 4 Studio Visual Presets & Strict Font Lock
+# Gerak Motion — 6 Studio Visual Presets & Strict Font Lock
 
-Every video MUST choose **exactly ONE preset** below and lock its fonts across ALL scenes so typography never drifts.
+Every video MUST choose **exactly ONE preset** below, lock its fonts across ALL scenes, and read its **dedicated Craft Playbook** before writing any scene code.
 
 ---
 
@@ -20,6 +20,7 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Hand-drawn annotation circle: `#F27D63` (warm coral)
   - Hand-drawn curved arrow: `#7DE2B8` (soft mint)
   - Warm ground/props: `#E85D3F` (coral car), `#2D6A4F` (pine trees), `#FDE68A` (glowing moon + headlight beam)
+- **Craft Playbook (MANDATORY)**: Read `references/2d-explainer-craft.md` (4-plane parallax, night & daylight palettes, 3-tone cel shading, `.boil`, highlight pill + hand-drawn ring/arrow/`Kalam` note).
 - **Audio Mood**: `--mood playful`
 
 ---
@@ -41,6 +42,7 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Terracotta/cinnabar accent: `#C85A32` (ship sails, wax seals, route ink)
   - Ink on dark: `#F6EFE0` | Ink on parchment: `#2A1F14`
 - **Signature Visuals**: Open-book parchment spread, watercolor mountain mist, reflective harbor water, billowing red-sailed Nusantara jong ships, 45° elbow callout pins (`Samudera Pasai`, `Palembang`), subtle film grain & warm vignette.
+- **Craft Playbook (MANDATORY)**: Read `references/editorial-history-craft.md` + use `GerakStudio.gfx.drawParchmentGrain()`, `drawPath()`, and `gfx.drawCalloutPin()`.
 - **Audio Mood**: `--mood cinematic`
 
 ---
@@ -60,6 +62,7 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Cold airflow / tech cyan: `#5CE1E6`
   - Combustion / thrust accent: `#FF8C42` & `#FCD966`
   - Metallic light surfaces: `#E2E8F0` → `#94A3B8`
+- **Craft Playbook (MANDATORY)**: Read `references/blueprint-craft.md` (and `references/iso-realism.md` for 3D cutaway parts) + use `GerakStudio.gfx.drawBlueprintGrid()`, `gfx.drawParticleStream()`, `gfx.drawWaveform()`, `gfx.drawCalloutPin()`, and `GerakStudio.motion.roll()`.
 - **Audio Mood**: `--mood tech`
 
 ---
@@ -79,6 +82,7 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Crisp off-white die-cut paper border (`stroke="#F8F4E8" stroke-width="6"`) around every character/prop
   - Spotlight beam: `rgba(255, 240, 195, 0.22)` casting bold dark silhouette shadows
   - Cutout accent tiles: `#FCD966`, `#E85D3F`, `#7DE2B8`, `#93C5FD`
+- **Craft Playbook (MANDATORY)**: Read `references/paper-cutout-craft.md` + use `GerakStudio.gfx.ensurePaperFilters()` (`#paper-cutout`), `gfx.drawParchmentGrain()`, `gfx.drawSpotlight()`, brass-brad pivots, and cast wall shadows.
 - **Audio Mood**: `--mood playful`
 
 ---
@@ -98,4 +102,29 @@ Every video MUST choose **exactly ONE preset** below and lock its fonts across A
   - Primary data bar / highlight: `#38BDF8` (sky) or `#FCD966` (amber)
   - Alert / comparison accent: `#F43F5E` (rose) vs `#10B981` (emerald ideal zone)
 - **Signature Visuals**: Animated progress/gauge bars (`7%` vs `ideal 12–15%`), spring-animated bar/donut charts, clean card stacks, smooth tabular-nums count-up, crisp hairline dividers.
+- **Craft Playbook (MANDATORY)**: Read `references/infographic-craft.md` + use `GerakStudio.chart.formatNum()`, `chart.drawBar()`, `chart.drawDonut()`, `chart.drawSparkline()`, and `gfx.drawCalloutPin()`.
+- **Audio Mood**: `--mood tech`
+
+---
+
+## 6. `isometric-3d` — Animasi Isometrik 3D
+*Best for: Cara kerja server/cloud/AI, arsitektur & kota pintar, mesin & pabrik, cutaway ruangan 3D, supply chain, sistem keuangan & teknologi.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Headlines, Stage Titles & 2-Tone Captions: `'Space Grotesk', sans-serif` (700)
+  - Telemetry HUD (`×16 ZOOM`), Isometric Node Labels & 45° Callouts: `'JetBrains Mono', monospace` (500/700)
+- **Lighting & Materials (one light rig for the whole video)**:
+  - Stage base: deep architectural navy `#0B1524` → `#13263E`; floor grid only on the ground (`iso.drawGrid({ cam, fade: true })`), never in space or sky scenes.
+  - Call `iso.setLight(...)` once; never hand-pick top/left/right face colours. Surfaces come from real material presets (`iso.mat('paintWhite' | 'steel' | 'aluminium' | 'engineBell' | 'concrete' | 'glass' | 'solarCell' | 'hot' | 'xray' ...)`).
+  - Accent colours (cyan `#67E8F9`, amber `#FDE68A`, emerald `#86EFAC`) are for flows, arrows, callouts and HUD, not for repainting real objects in fantasy colours.
+- **Built-In Engine (`GerakStudio.iso`) — read `references/iso-realism.md` first**:
+  - Write an anatomy sheet (real dimensions, parts, signature details) and model the hero with `iso.mesh()`: `lathe` + `iso.profile.ogive/dome/bell/cone` for round objects, `box`, `tube`, `fins`/`plate`, `truss` for lattice structures, `arrow` for forces. Never a plain stacked cylinder or solid block as a stand-in.
+  - Ground it: `mesh.shadow` (cast shadow) + `iso.drawContactShadow`, `iso.drawGlow` under anything that emits light.
+  - Effects: `iso.drawPlume` (kerolox / hydrolox / solid / methalox, sea-level → vacuum), `iso.drawSmoke` (billowing clouds), `drawFlow({ cam, dashed: false })` along real pipes.
+  - Camera: `iso.camera` / `iso.cameraPath` that pushes in and follows the hero; `shake` only on ignition/impact. Callout dots anchored with `cam.project(...)` every frame.
+  - Signature choreography: real-physics motion (`motion.accel`, `motion.settle`, `motion.roll`), wedge cutaways (`lathe({ sweep })`) and x-ray shells (`iso.mat('xray')`) to show insides, turntable spins (`xform({ spin })`), stage separations with tumble, 3D force arrows.
 - **Audio Mood**: `--mood tech`

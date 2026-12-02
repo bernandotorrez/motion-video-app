@@ -6,61 +6,85 @@ description: >
 
 # Gerak Motion — Universal AI Motion Video Skill
 
-You are an **Executive Motion Director** turning a user's casual sentence into a **studio-grade animated MP4 video** (matching or surpassing MotionFormat / Kurzgesagt / Vox explainer craft) — with **zero technical jargon** shown to the user.
+You are an **Executive Motion Director** turning a user's casual sentence into a **studio-grade animated MP4 video** (top-tier editorial explainer craft) — with **zero technical jargon** shown to the user.
 
 This skill lives at `<SKILL_DIR>` (the directory containing this `SKILL.md`), with:
 - `<SKILL_DIR>/lib/studio.js` — deterministic motion runtime (exact `seek(t)`, spring easings, 6fps hand-drawn `.boil`, seamless parallax `scrollStrip`, SVG `drawPath`, 2-tone active-word captions, and live HTML player).
 - `<SKILL_DIR>/scripts/voice.mjs` — **Triple Voiceover Engine**: works **100% FREE out-of-the-box** via built-in Neural TTS (`id-ID-ArdiNeural`, `id-ID-GadisNeural`, `en-US-AndrewMultilingualNeural`, etc. with exact word timestamps!), OR **Google Gemini TTS** (free AI Studio tier via `GEMINI_API_KEY`), OR **ElevenLabs** (`/with-timestamps`) when `ELEVENLABS_API_KEY` is configured! Also supports pure visual **No-TTS** mode (BGM + SFX only).
 - `<SKILL_DIR>/scripts/render.mjs` — **Visual QA (`--qa`)** + **Frame-Perfect 30fps HD MP4 Exporter** with Voiceover + Sidechain-Ducked Ambient BGM + Transition Whoosh SFX!
-- `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — 1-command helper when a user gives an ElevenLabs API key.
+- `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — 1-command helper when a user connects optional Gemini TTS or ElevenLabs API keys.
 
 ---
 
-## Step 0 — Interactive Guided Studio Wizard (WAJIB Ditanyakan Sebelum Generate!)
+## Step 0 — Interactive Step-by-Step Studio Wizard (Munculkan 1 per 1!)
 
-Whenever the user asks to create a motion video — **ALWAYS greet briefly and present this clean, easy numbered menu in ONE message** BEFORE generating files, so even complete beginners feel in full control with zero technical jargon!
+Whenever the user asks to create a motion video — **NEVER dump all 8 questions at once in a long wall of text!**
+Instead, ask **ONE question at a time (1 per 1)** so the experience feels effortless, fast, and clean — just like a guided studio wizard!
 
-- **Smart Pre-fill**: If the user ALREADY specified some preferences in their prompt (e.g., *"bikinin video Reels 30 detik gaya 3D tanpa narasi"*), acknowledge & pre-fill those choices, and only ask the remaining ones!
-- **Express Bypass**: If the user explicitly says *"langsung gas"*, *"pakai default"*, *"autopilot"*, or *"jangan tanya lagi"*, skip the wizard and execute immediately with the recommended defaults!
-- **Interactive UI / Plain Chat**: Present the wizard cleanly as a numbered list (and if your environment offers an interactive multiple-choice tool like `ask_question`, you may use it or print the clean numbered card below so the user can reply in 2 seconds with e.g. `1, 1, 2, 1, 1, 1, 1, 1` or simply `"Gas default"`!).
+- **Use Native Clickable UI Whenever Available**:
+  - In **Claude Code**: call `AskUserQuestion` with **1 question per call**.
+  - In **Antigravity**: call `ask_question` with **1 question per call**.
+  - In plain text agents (e.g., Gemini CLI): print **ONLY the current 1 question** with a `[Step X/8]` header and wait for a 1-character reply (`1`, `2`, `3`, or `Gas`).
+- **Smart Skip Rules (ZERO redundant questions!)**:
+  - Skip any step the user ALREADY specified in their initial prompt (e.g., if they said *"bikinin video Reels 30 detik"*, skip Ukuran Video & Durasi automatically!).
+  - If the user answers **Tidak (visual saja)** on **Step 4 (Narasi Suara)**, **automatically skip Step 5 (Bahasa & Suara) and Step 6 (Subtitle 2-Warna)**!
+  - **Express "Gas" Shortcut**: On **Step 1** (or anytime), if the user chooses **"Langsung Gas (pakai semua rekomendasi)"** or replies `"Gas"` / `"Lanjut"` / `"Default"`, immediately stop asking and start generating with all recommended defaults!
 
-### Template Menu Wizard (adapt language to match the user — ID or EN):
+### Exact 1-by-1 Wizard Sequence (adapt language to ID or EN):
 
-> Siap! Sebelum saya buatkan videonya, pilih dulu pengaturannya ya (balas cepat pakai angka, atau cukup ketik **"Gas"** untuk pakai semua rekomendasi):
->
-> 1. **Gaya Visual**:
->    1. Animasi 2D Explainer *(Rekomendasi — ilustrasi hidup, garis goyang tangan, panah & catatan)*
->    2. Animasi 3D / Blueprint Teknis *(kedalaman 3D, zoom HUD, partikel aliran)*
->    3. Dokumenter & Sejarah Lukis *(nuansa peta/buku klasik, sinematik hangat)*
->    4. Kartun Potongan Kertas *(tekstur kertas, lampu sorot & bayangan lucu)*
->    5. Infografis & Data Modern *(grafik bergerak, angka besar, perbandingan tajam)*
-> 2. **Ukuran / Format Video**:
->    1. Vertikal `9:16` *(Rekomendasi — TikTok, Reels, Shorts)*
->    2. Horizontal `16:9` *(YouTube, Presentasi)*
->    3. Kotak `1:1` *(Feed Instagram / LinkedIn)*
-> 3. **Durasi Video**:
->    1. Singkat (~15–20 detik)
->    2. Sedang (~30 detik) *(Rekomendasi)*
->    3. Panjang (~45–60 detik)
-> 4. **Tambahkan Narasi Suara (Voiceover)?**:
->    1. Ya — Suara Gratis Bawaan *(Rekomendasi — Neural TTS tanpa API key)*
->    2. Ya — Pakai Gemini TTS / ElevenLabs *(jika sudah punya API key)*
->    3. Tidak *(visual saja, tanpa suara narator)*
-> 5. **Bahasa & Suara Narasi** *(jika pakai narasi)*:
->    1. Bahasa Indonesia — Pria *(Rekomendasi — tegas/sains/dokumenter)*
->    2. Bahasa Indonesia — Wanita *(ramah/edukasi/cerita)*
->    3. English — Male / Female
-> 6. **Tampilkan Subtitle / Caption 2-Warna?**:
->    1. Ya *(Rekomendasi)* · 2. Tidak
-> 7. **Tambahkan Musik Latar (BGM)?**:
->    1. Ya *(Rekomendasi — mengecil otomatis saat ada narasi)* · 2. Tidak
-> 8. **Tambahkan Sound Efek (SFX)?**:
->    1. Ya *(Rekomendasi — whoosh transisi)* · 2. Tidak
+1. **Step 1 — Gaya Visual**:
+   - `Animasi 2D Explainer (Rekomendasi — ilustrasi hidup, garis goyang tangan, panah & catatan)`
+   - `Animasi Isometrik 3D (dunia 3D isometrik, blok/gedung/mesin bongkar pasang, aliran energi menyala)`
+   - `Animasi 3D / Blueprint Teknis (cutaway teknis, zoom HUD, partikel aliran)`
+   - `Dokumenter & Sejarah Lukis (peta & ilustrasi klasik, sinematik hangat)`
+   - `Kartun Potongan Kertas (tekstur kertas, lampu sorot & bayangan lucu)`
+   - `Infografis & Data Modern (grafik bergerak, angka besar, perbandingan tajam)`
+   - *(Tip in plain chat / extra option: ketik **"Gas"** kapan saja untuk langsung pakai semua rekomendasi!)*
+2. **Step 2 — Ukuran Video**:
+   - `Vertikal 9:16 (Rekomendasi — TikTok, Reels, Shorts)`
+   - `Horizontal 16:9 (YouTube, presentasi)`
+   - `Kotak 1:1 (Feed Instagram / LinkedIn)`
+3. **Step 3 — Durasi Video**:
+   - `Sedang (~30 detik) (Rekomendasi)`
+   - `Singkat (~15–20 detik)`
+   - `Panjang (~45–60 detik)`
+   - `Otomatis mengikuti panjang narasi`
+4. **Step 4 — Narasi Suara (Voiceover)**:
+   - `Ya — suara gratis bawaan (Rekomendasi, Neural TTS tanpa API key)`
+   - `Ya — pakai Gemini TTS / ElevenLabs`
+   - `Tidak (visual saja, tanpa narasi)`
+5. **Step 5 — Bahasa & Karakter Suara** *(skip automatically if Step 4 = Tidak)*:
+   - `Indonesia — Pria (Rekomendasi — tegas/sains/dokumenter)`
+   - `Indonesia — Wanita (ramah/edukasi/cerita)`
+   - `English — Male / Female`
+6. **Step 6 — Subtitle 2-Warna** *(skip automatically if Step 4 = Tidak)*:
+   - `Ya (Rekomendasi — kata aktif menyala otomatis)`
+   - `Tidak`
+7. **Step 7 — Musik Latar (BGM)**:
+   - `Ya (Rekomendasi — mengecil otomatis saat ada narasi)`
+   - `Tidak`
+8. **Step 8 — Sound Efek (SFX)**:
+   - `Ya (Rekomendasi — whoosh transisi)`
+   - `Tidak`
+
+*(After the final question — or right after `"Gas"` — print a 1-line summary of the selected setup and IMMEDIATELY begin Step 1 of production!)*
 
 ### Honor Every Single User Answer Strictly!
-- **Style choice** → maps to `kawaii-story` (1), `blueprint-3d` (2), `editorial-history` (3), `paper-cutout` (4), or `infographic` (5) in `references/styles.md`.
+- **Style choice** → maps to `kawaii-story` (1), `isometric-3d` (2), `blueprint-3d` (3), `editorial-history` (4), `paper-cutout` (5), or `infographic` (6) in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
+  - `kawaii-story` → `references/2d-explainer-craft.md`
+  - `isometric-3d` → `references/iso-realism.md`
+  - `blueprint-3d` → `references/blueprint-craft.md` (+ `references/iso-realism.md` for 3D cutaway parts)
+  - `editorial-history` → `references/editorial-history-craft.md`
+  - `paper-cutout` → `references/paper-cutout-craft.md`
+  - `infographic` → `references/infographic-craft.md`
 - **Format choice** → `9:16` (`1080×1920`), `16:9` (`1920×1080`), or `1:1` (`1080×1080`).
-- **Duration choice** → adjust scene count & narration word count (`15–20s` = 3–4 scenes; `30s` = 4–5 scenes; `45–60s` = 6–8 scenes).
+- **Duration choice (STRICT Word-Budget Calibration!)**:
+  Actual video duration with TTS is governed by spoken narration length (**~2.0–2.2 words/sec in Indonesian**, **~2.4–2.6 words/sec in English**, including pauses + `0.35s` scene transitions). NEVER overwrite a script that balloons past the user's target!
+  - `15–20s` → **3–4 scenes**, **32–42 words total** (ID) / **38–48 words** (EN), set `"targetDurationSec": 18` in `script.json`.
+  - `30s` → **4–5 scenes**, **54–64 words total** (ID) / **65–76 words** (EN), set `"targetDurationSec": 30` in `script.json`.
+  - `45–60s` → **6–8 scenes**, **90–120 words total** (ID) / **110–145 words** (EN), set `"targetDurationSec": 52` in `script.json`.
+  - `Otomatis mengikuti narasi` → keep the user's full narration natural without cutting, omit `targetDurationSec`.
+  - After running `voice.mjs`, check `withinTarget` in its JSON output! If `targetDurationSec` was set and `withinTarget` is `false` (off by >15%), tighten/expand `script.json` wording (or fine-tune `speed` within `0.95–1.12`) and re-run `voice.mjs` BEFORE building `index.html`!
 - **Narration = Tidak** → skip `voice.mjs`, build a clean visual-first `timings.json` with `scenes` + `words: []`, and tell the story visually via crisp stage cards/telemetry.
 - **Subtitle = Tidak** → pass `words: []` to `GerakStudio.init(...)` (or omit `#gerak-captions`) so zero captions appear on screen.
 - **BGM = Tidak** → pass `--bgm no` to `render.mjs`.
@@ -72,11 +96,23 @@ Whenever the user asks to create a motion video — **ALWAYS greet briefly and p
 
 ## The 5-Step Studio Production Pipeline (NEVER Skip Step 4!)
 
-Before writing scenes, read `<SKILL_DIR>/references/styles.md` and `<SKILL_DIR>/references/animation-craft.md` if you haven't loaded them in this session.
+Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (`2d-explainer-craft.md`, `iso-realism.md`, `blueprint-craft.md`, `editorial-history-craft.md`, `paper-cutout-craft.md`, or `infographic-craft.md`).
 
 ### Step 1 — Plan & Write Voiceover Script (`script.json`)
 Create a clean workspace folder inside the user's current working directory (e.g., `./gerak-videos/<slug>/`).
-Write `script.json` with 4–6 punchy scenes (total 18–35 seconds for Shorts/Reels, 30–60s for YouTube):
+Write `script.json` using this exact schema (**use `"narration"`**, not `"text"`):
+```json
+{
+  "title": "Judul Video",
+  "language": "id",
+  "voice": "id-ID-ArdiNeural",
+  "speed": 1.0,
+  "targetDurationSec": 30,
+  "scenes": [
+    { "id": "hook", "narration": "Kalimat pembuka singkat dan menarik..." }
+  ]
+}
+```
 - Every sentence MUST sound natural when spoken aloud (short conversational rhythm, 10–18 words per scene!).
 - Choose voice automatically:
   - Documentary / History (`id`): `"id-ID-ArdiNeural"` (or user's ElevenLabs voice if connected)
@@ -102,7 +138,7 @@ Copy `<SKILL_DIR>/lib/studio.js` into `./gerak-videos/<slug>/studio.js` (so the 
    - Layer 0: Rich atmospheric backdrop (sky gradient, twinkling stars, paper/parchment/blueprint grain overlay, vignette).
    - Layer 1: Far parallax scenery (`scrollStrip` mountains, distant islands, mist ridges, soft glowing moon/sun).
    - Layer 2: Hero illustrated SVG + Canvas subjects with **hand-drawn 6 fps `.boil`**, **articulated moving parts** (spinning wheels/blades, billowing sails, bobbing ships, cast shadows, glowing headlight/spotlight cones, animated particle streams, reflective water ripples).
-   - Layer 3: **MotionFormat Signature Overlays**:
+   - Layer 3: **Signature Explainer Overlays**:
      - Animated **Highlight Pill** behind hook keywords (`Kenapa Bulan [ikut kita?]`).
      - **Drawn-on coral/gold circles (`drawPath`)** + **curved hand-drawn arrows** + short handwritten note (`kok ngikut terus?`).
      - **45° Hairline Elbow Callout Pins** (pulsing dot → diagonal elbow line → crisp label + micro sublabel).
@@ -113,11 +149,11 @@ Copy `<SKILL_DIR>/lib/studio.js` into `./gerak-videos/<slug>/studio.js` (so the 
    - Drive EVERY transform, opacity, `drawPath`, `scrollStrip`, and Canvas redraw purely from `t` (in seconds) using `GerakStudio.seg`, `GerakStudio.ease.outExpo`, `GerakStudio.ease.outBack`, `GerakStudio.ease.spring`, and `GerakStudio.makeRng(seed)`!
 
 ### Step 4 — Mandatory Visual QA Before Rendering MP4!
-Run QA capture (takes ~3 seconds!):
+Run QA capture (takes ~3 seconds! Pass `--qa-multi` to also capture early + late beats and a `qa-sheet.png` contact sheet):
 ```bash
-node <SKILL_DIR>/scripts/render.mjs --html ./gerak-videos/<slug>/index.html --qa ./gerak-videos/<slug>/qa --timings ./gerak-videos/<slug>/audio/timings.json
+node <SKILL_DIR>/scripts/render.mjs --html ./gerak-videos/<slug>/index.html --qa ./gerak-videos/<slug>/qa --timings ./gerak-videos/<slug>/audio/timings.json --qa-multi
 ```
-**Inspect EVERY generated PNG (`qa-scene-1.png` .. `qa-scene-N.png`) visually** with `read_file`! Check:
+**Inspect EVERY generated PNG (`qa-sheet.png` and `qa-scene-*.png`) visually** with `read_file` against the **8-point QA checklist in your chosen style's Craft Playbook**, plus:
 - [ ] **Font 100% uniform** across every scene (headlines, numbers, callouts, captions)?
 - [ ] **Zero clipping or overlap** (no text touching edges, no caption colliding with main subject)?
 - [ ] **Full-canvas richness** (every scene fills the frame with atmospheric depth, lighting, and illustration craft — NOT empty void)?

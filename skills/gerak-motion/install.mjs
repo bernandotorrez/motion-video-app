@@ -33,6 +33,9 @@ function ensureDeps(dir) {
 }
 
 function installTo(targetDir) {
+  if (resolve(targetDir) === resolve(SOURCE_DIR)) {
+    return; // Never delete/copy over self when run from an installed directory
+  }
   mkdirSync(targetDir, { recursive: true });
   for (const item of COPY_ITEMS) {
     const src = join(SOURCE_DIR, item);

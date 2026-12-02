@@ -257,29 +257,50 @@ async function main() {
     if (args.qa) {
       const qaDir = resolve(args.qa);
       mkdirSync(qaDir, { recursive: true });
-      let times;
+      const multi = Boolean(args['qa-multi']);
+      const wantSheet = multi || Boolean(args.sheet);
+      let shots = [];
+
       if (args.times) {
-        times = String(args.times)
+        shots = String(args.times)
           .split(',')
           .map((s) => Number(s.trim()))
-          .filter((n) => Number.isFinite(n));
+          .filter((n) => Number.isFinite(n))
+          .map((t, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t }));
       } else if (args.timings && existsSync(resolve(args.timings))) {
         const tm = JSON.parse(readFileSync(resolve(args.timings), 'utf8'));
-        times = (tm.scenes || []).map((s) => Number((s.startSec + s.durationSec * 0.52).toFixed(2)));
+        const scenes = tm.scenes || [];
+        if (multi) {
+          scenes.forEach((s, idx) => {
+            shots.push({ scene: idx + 1, beat: 'early', name: `qa-scene-${idx + 1}a.png`, t: Number((s.startSec + s.durationSec * 0.28).toFixed(2)) });
+            shots.push({ scene: idx + 1, beat: 'late', name: `qa-scene-${idx + 1}b.png`, t: Number((s.startSec + s.durationSec * 0.78).toFixed(2)) });
+          });
+        } else {
+          shots = scenes.map((s, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t: Number((s.startSec + s.durationSec * 0.52).toFixed(2)) }));
+        }
       } else {
-        times = [0.15, 0.38, 0.62, 0.85].map((r) => Number((duration * r).toFixed(2)));
+        shots = [0.15, 0.38, 0.62, 0.85].map((r, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t: Number((duration * r).toFixed(2)) }));
       }
 
       const files = [];
-      for (let i = 0; i < times.length; i++) {
-        const t = times[i];
-        await page.evaluate((sec) => window.__GERAK_SEEK__(sec), t);
+      for (const sh of shots) {
+        await page.evaluate((sec) => window.__GERAK_SEEK__(sec), sh.t);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-        const outPng = join(qaDir, `qa-scene-${i + 1}.png`);
+        const outPng = join(qaDir, sh.name);
         await page.screenshot({ path: outPng, type: 'png' });
-        files.push({ scene: i + 1, timeSec: t, path: outPng });
+        files.push({ scene: sh.scene, ...(sh.beat ? { beat: sh.beat } : {}), timeSec: sh.t, path: outPng });
       }
-      console.log(JSON.stringify({ ok: true, mode: 'qa', width, height, duration, files }, null, 2));
+
+      let sheetPath = null;
+      if (wantSheet && files.length >= 2) {
+        sheetPath = join(qaDir, 'qa-sheet.png');
+        const inputs = files.flatMap((f) => ['-i', f.path]);
+        const scales = files.map((_, i) => `[${i}:v]scale=-2:480[v${i}]`).join(';');
+        const stack = `${files.map((_, i) => `[v${i}]`).join('')}hstack=inputs=${files.length}[out]`;
+        execFileSync('ffmpeg', ['-y', ...inputs, '-filter_complex', `${scales};${stack}`, '-map', '[out]', sheetPath], { stdio: 'ignore' });
+      }
+
+      console.log(JSON.stringify({ ok: true, mode: 'qa', width, height, duration, ...(sheetPath ? { sheetPath } : {}), files }, null, 2));
       return;
     }
 

@@ -25,7 +25,7 @@ At **every single timestamp `t`**, at least 3 layers must be organically alive:
 
 ---
 
-## 3. Signature MotionFormat Visual Devices (Use 2–3 Per Video!)
+## 3. Signature Explainer Visual Devices (Use 2–3 Per Video!)
 1. **Animated Highlight Pill**:
    Place a warm yellow/gold rounded pill behind key hook words that slides in (`scaleX: 0 → 1` with `ease.outExpo`) right when the narrator speaks that word!
 2. **Drawn-On Hand Circle + Curved Arrow + Note**:
@@ -40,6 +40,11 @@ At **every single timestamp `t`**, at least 3 layers must be organically alive:
    - Translucent radial/conic light beam sweeping onto a subject, paired with a dark stylized silhouette shadow behind it!
 5. **Physical Scene Transitions**:
    - Never hard-cut abruptly! Use **0.45s cross-dissolve + zoom-push**, **curled parchment wipe**, or **iris circle reveal** aligned exactly to `timings.scenes[i].startSec`!
+6. **True 30° Isometric 3D Worlds (`GerakStudio.iso`)** — full playbook in `references/iso-realism.md`:
+   - Objects must match the real thing: write an anatomy sheet (real metres, ratio, parts, signature details), then build with `iso.mesh()` (`lathe` + `iso.profile.*`, `box`, `tube`, `fins`, `truss`, `arrow`) in real metres scaled by `iso.xform({ s: K })`.
+   - One light rig (`iso.setLight`) and material presets (`iso.mat(...)`); cast shadows (`mesh.shadow`), contact shadows and glows so nothing floats.
+   - Motion obeys physics (`motion.accel` for lift-off and falls, `motion.settle` for impacts, `motion.roll` for wheels); exhaust via `iso.drawPlume`, clouds via `iso.drawSmoke`.
+   - The camera follows the hero (`iso.camera` / `iso.cameraPath`), callout dots ride on the parts via `cam.project(...)`, and the same hero model is reused across scenes.
 
 ---
 
