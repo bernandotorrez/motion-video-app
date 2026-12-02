@@ -85,5 +85,28 @@ const ogImage = new URL(SITE.ogImage, SITE.url).href;
     )}
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
     <slot />
+    <script>
+      import { PRICE, SITE } from '../config/site';
+
+      // GA4 recommended ecommerce event. The sale itself happens on Lynk.id, which we can't
+      // track, so a click on any buy button is the deepest funnel step this site can see.
+      // GTM needs a GA4 Event tag on the custom event "begin_checkout" to forward it to GA4.
+      document.addEventListener('click', (event) => {
+        const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[data-checkout]');
+        if (!link) return;
+        const w = window as unknown as { dataLayer?: unknown[] };
+        w.dataLayer = w.dataLayer || [];
+        w.dataLayer.push({ ecommerce: null });
+        w.dataLayer.push({
+          event: 'begin_checkout',
+          cta_location: link.dataset.checkout || 'unknown',
+          ecommerce: {
+            currency: PRICE.currency,
+            value: PRICE.amount,
+            items: [{ item_id: 'gerak-studio-pro', item_name: `${SITE.name} Lisensi Pro`, price: PRICE.amount, quantity: 1 }],
+          },
+        });
+      });
+    </script>
   </body>
 </html>
