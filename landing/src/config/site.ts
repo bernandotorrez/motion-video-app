@@ -24,6 +24,11 @@ export const MEDIA = {
 
 export const videoUrl = (slug: string) => `${MEDIA.videoBase}/${slug}.mp4`;
 
+// Google Tag Manager container; GA4 and any other tags are configured inside GTM, not here.
+export const ANALYTICS = {
+  gtmId: 'GTM-T593TDBB',
+} as const;
+
 export const PRICE = {
   amount: 149000,
   currency: 'IDR',

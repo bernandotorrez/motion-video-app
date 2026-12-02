@@ -11,7 +11,7 @@ import { PRICE } from '../config/site';
 const posters = await Promise.all(VIDEOS.map((v) => getImage({ src: v.poster, width: 360, format: 'webp' })));
 ---
 
-<BaseLayout title="OG card" path="/og-card" noindex>
+<BaseLayout title="OG card" path="/og-card" noindex analytics={false}>
   <div class="og" data-og>
     <Stars count={50} seed={3} />
     <div class="og__copy">
