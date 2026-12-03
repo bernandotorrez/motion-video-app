@@ -1,4 +1,4 @@
-# Gerak Motion — 7 Studio Visual Presets & Strict Font Lock
+# Gerak Motion — 17 Studio Visual Presets & Strict Font Lock
 
 Every video MUST choose **exactly ONE preset** below, lock its fonts across ALL scenes, and read its **dedicated Craft Playbook** before writing any scene code.
 
@@ -146,3 +146,190 @@ Every video MUST choose **exactly ONE preset** below, lock its fonts across ALL 
   - OR Cozy Pastel Room: `#FFF7ED` → `#FFEDD5` cream backdrop with `#FDBA74`, `#7DD3FC`, `#C4B5FD` accents and `#1E1B4B` ink
 - **Craft Playbook (MANDATORY)**: Read `references/cute-cartoon-craft.md` + use `GerakStudio.cartoon.squash()`, `cartoon.blink()`, `cartoon.mouthOpen()`, `cartoon.drawSpeechBubble()`, `cartoon.drawReactionFx()`, and `cartoon.drawSunburst()`.
 - **Audio Mood**: `--mood playful`
+
+---
+
+## 8. `knitted-wool` — Animasi Wol, Rajut & Felt Stop-Motion
+*Best for: Cerita hangat, dongeng & edukasi anak, fakta unik nyaman, kerajinan, makanan & gaya hidup cozy.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Display Titles, Felt Badges & Captions: `'Quicksand', 'Fredoka', sans-serif` (700 Bold)
+  - Small Stitched Notes ONLY: `'Caveat', 'Kalam', cursive` (700)
+- **Palette**:
+  - Warm Oatmeal & Terracotta: `#F4E8D6` → `#E6D3B8` oatmeal knit base, `#D96B43` terracotta yarn, `#6B9080` sage wool, `#E9B44C` mustard, `#3D2B1F` cocoa stitches
+  - OR Cozy Night Yarn: `#1E2542` → `#2E3963` indigo knit base, `#FCE7A2` buttercream felt, `#F2846E` coral yarn, `#7BC6A4` mint wool
+- **Craft Playbook (MANDATORY)**: Read `references/knitted-wool-craft.md` + use `GerakStudio.wool.ensureWoolFilters()` (`#wool-fuzzy`), `wool.stopMotionT()`, `wool.drawKnitTexture()`, `wool.drawYarnStrand()`, `wool.drawButton()`, and `wool.drawFeltPatch()`.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 9. `soft-3d` — Soft 3D (Render Clay / Mainan)
+*Best for: Explainer aplikasi & produk, teknologi yang ramah, cerita brand/startup, sains anak, maskot 3D lucu.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Outfit', sans-serif` (800)
+  - Label, Tag & Angka: `'Manrope', sans-serif` (700)
+- **Palette**:
+  - Pastel studio sweep: `#ECE6FF` lavender wall → `#FFE3EC` blush → `#F8D7E3` floor
+  - Candy hero colours: `#F472B6`, `#8B7CF6`, `#5EEAD4`, `#FCD34D`, `#FDBA74`
+  - Deep ink for text & pupils only: `#2B2150`
+- **Craft Playbook (MANDATORY)**: Read `references/soft-3d-craft.md` + use `GerakStudio.soft.backdrop()`, `soft.sphere()`, `soft.roundBox()`, `soft.cylinder()`, `soft.shadow()` + `cartoon.squash()`.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 10. `flat-cartoon` — Kartun Flat (Vektor Modern)
+*Best for: Explainer bisnis & keuangan, cara kerja sesuatu, sejarah singkat, konten brand & HR, kanal edukasi yang bersih.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Poppins', sans-serif` (800)
+  - Label, Tag & Angka: `'Inter', sans-serif` (700)
+- **Palette**:
+  - One `GerakStudio.flat.palettes` set: `sunny` (`#FFE9C7` bg, `#FF6B4A`, `#2EC4B6`, `#FFC93C`, `#22223B` ink), `ocean`, `dusk` or `mint`
+  - No gradients, no outlines, no textures: depth from two-tone shading + long shadows
+- **Craft Playbook (MANDATORY)**: Read `references/flat-cartoon-craft.md` + use `GerakStudio.flat.twoTone()`, `flat.longShadow()`, `flat.pop()` with `Path2D` shapes.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 11. `line-art` — Line Art (Sketsa Tinta Menggambar Sendiri)
+*Best for: Ide & konsep, desain/arsitektur, filosofi & pengembangan diri, explainer minimalis premium, sketsa produk.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Kalam', cursive` (700)
+  - Label, Tag & Angka: `'Inter', sans-serif` (600)
+- **Palette**:
+  - Warm paper `#FBF7EE` + fine grain
+  - Ink `#14110F` for every line
+  - Exactly ONE accent: `#E4572E` (or `#2B6CB0` / `#2F855A`)
+- **Craft Playbook (MANDATORY)**: Read `references/line-art-craft.md` + use `GerakStudio.ink.stroke()` (draw-on, taper, boil), `ink.hatch()`, `ink.smooth()` + `gfx.drawParchmentGrain()`.
+- **Audio Mood**: `--mood cinematic`
+
+---
+
+## 12. `halftone-print` — Halftone Print (Poster Retro & Riso)
+*Best for: Sejarah retro, musik & budaya, poster & pengumuman, "hari ini dalam sejarah", iklan jadul, hook editorial.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Anton', sans-serif` (400)
+  - Label, Tag & Angka: `'Space Mono', monospace` (700)
+- **Palette**:
+  - Cream paper `#F3EBD7`
+  - CMYK inks: cyan `#00A0D8`, magenta `#E33B86`, yellow `#FFD23A`, key `#1D1B22` (or duotone key + spot `#E3463B`)
+  - Scene art: warm sunset gradients `#FFC94A` → `#F25C54`, deep teal `#1B998B` → `#0B3C49`
+- **Craft Playbook (MANDATORY)**: Read `references/halftone-print-craft.md` + use `GerakStudio.print.source()` → `print.halftone()` (`cmyk` / `duotone` / `mono`), `print.screenTone()` + `gfx.drawParchmentGrain()`.
+- **Audio Mood**: `--mood cinematic`
+
+---
+
+## 13. `pixel-16bit` — 16-bit Pixel (Petualangan Konsol Retro)
+*Best for: Budaya game & teknologi, cerita perjalanan & progres, "level" belajar, cerita nostalgia, fakta petualangan.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=VT323&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Pixelify Sans', sans-serif` (700)
+  - Label, Tag & Angka: `'VT323', monospace` (400)
+- **Palette**:
+  - `GerakStudio.pixel.palettes.sixteenBit` (32 colours): dusk sky `#2B3466` → `#F27A4A` → `#FFE27A`, purple ridges `#6B3A8C` / `#3A1F52`, forest `#1F5A35` / `#2F8A45`
+  - Grid `scale: 4`, dither `0.4–0.7`, light CRT scanlines
+- **Craft Playbook (MANDATORY)**: Read `references/pixel-art-craft.md` + use `GerakStudio.pixel.buffer()` → draw → `pixel.present({ palette: 'sixteenBit', dither })`, `pixel.sprite()`, `pixel.frame()`, `pixel.step()`, `pixel.wipe()`, `pixel.scanlines()` + `ink.ridge()` for parallax hills.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 14. `ink-silhouette` — Ink Silhouette (Teater Bayangan Senja)
+*Best for: Legenda & cerita rakyat, sejarah & perjalanan, kisah emosional/puitis, alam & satwa, narasi motivasi.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Inter:wght@600&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Cormorant Garamond', serif` (700 italic)
+  - Label, Tag & Angka: `'Inter', sans-serif` (600, uppercase, letter-spacing 0.12em)
+- **Palette**:
+  - Sunset wash `#FDE7C3` → `#D9573B` with pale sun `#FFF4DC` (or night `#1B2A4A` → `#5C6F9A` + moon)
+  - Ridges far → near: `#B5483A` → `#7A2E2A` → `#2A1414`
+  - Foreground ink `#120808`; tiny warm glows only
+- **Craft Playbook (MANDATORY)**: Read `references/ink-silhouette-craft.md` + use `GerakStudio.ink.wash()`, `ink.ridge()` (3+ parallax layers, `trees`), `ink.stroke()` for birds and thin parts.
+- **Audio Mood**: `--mood cinematic`
+
+---
+
+## 15. `vintage-comic` — Komik Vintage (Buku Komik 1960-an)
+*Best for: Cerita dramatis "lalu apa yang terjadi", penemuan sains, kisah pahlawan brand, fakta unik dengan twist, konten anak.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Bangers', cursive` (400)
+  - Label, Tag & Angka: `'Comic Neue', sans-serif` (700, uppercase)
+- **Palette**:
+  - Aged newsprint `#F2E6C9`, ink `#16141A`
+  - Spot colours: red `#E5302C`, yellow `#FFD23A`, blue `#2F80C9` / `#5FB0E5`, pink tint `#F6A6B2`
+  - Ben-Day dot tints on every panel background
+- **Craft Playbook (MANDATORY)**: Read `references/vintage-comic-craft.md` + use `GerakStudio.comic.panel()`, `comic.burst()`, `comic.sfx()`, `comic.captionBox()`, `print.screenTone()`, `cartoon.drawSpeechBubble()` + `speedLines()`.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 16. `pixel-8bit` — 8-bit Sprite (Arkade Klasik)
+*Best for: Tips bergaya game, konten kuis & tantangan, belajar "naik level", proses sederhana sebagai stage game, hook anak & Gen-Z.*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Press Start 2P', monospace` (400; captions 36–44px)
+  - Label, Tag & Angka: `'Press Start 2P', monospace` (400, small)
+- **Palette**:
+  - `GerakStudio.pixel.palettes.eightBit` (16 colours): sky `#4FA4F7`, ground `#2E9E48` / `#8C5430`, hero accents `#FF8A3D`, `#FFD447`, ink `#0B0B14`
+  - Or `handheld` 4-green palette for a pocket-console look
+  - Grid `scale: 8`, no dither, no scanlines
+- **Craft Playbook (MANDATORY)**: Read `references/pixel-art-craft.md` + use `GerakStudio.pixel.buffer({ scale: 8 })` → `pixel.present({ palette: 'eightBit' })`, `pixel.sprite()` (ASCII sprites), `pixel.frame()`, `pixel.snap()`, `pixel.wipe()`.
+- **Audio Mood**: `--mood playful`
+
+---
+
+## 17. `lowpoly-90s` — 90s Low Poly (Diorama 3D Retro)
+*Best for: Geografi & alam, membangun dunia, nostalgia teknologi, explainer ala game, cerita perjalanan & "cara dunia bekerja".*
+
+- **Google Fonts Lock**:
+  ```html
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=VT323&display=swap" rel="stylesheet">
+  ```
+- **Font Roles (STRICT)**:
+  - Judul, Headline & Caption: `'Chakra Petch', sans-serif` (700)
+  - Label, Tag & Angka: `'VT323', monospace` (400)
+- **Palette**:
+  - Sky `#3B5BA9` → `#E9A8B8` → `#F7D6A8`, horizon fog `#E9B8C0`
+  - Terrain ramp: water `#2F6FB0`, sand `#E3C98A`, grass `#7DBA4A` / `#4E8C3A`, rock `#8A7F74`, snow `#F2F4F7`, soil `#6B4A3A`
+  - Matte materials only (`lowpoly.mat()`)
+- **Craft Playbook (MANDATORY)**: Read `references/lowpoly-90s-craft.md` + use `GerakStudio.lowpoly.terrain()` (+ `heightAt`), `lowpoly.tree()`, `lowpoly.rock()`, `lowpoly.triangulate()`, `lowpoly.jitter()`, `iso.mesh().draw({ snap, fog })` inside `pixel.buffer({ scale: 2 })`.
+- **Audio Mood**: `--mood tech`

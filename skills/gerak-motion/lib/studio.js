@@ -862,7 +862,10 @@
       },
       /**
        * Depth-sorted, back-face-culled, lit draw.
-       * opts: { alpha, outline (css colour), innerLight: { color, strength } for glowing cavities }.
+       * opts: { alpha, outline (css colour), innerLight: { color, strength } for glowing cavities,
+       *   snap (px: snap projected vertices to a coarse grid, the 90s console "vertex wobble"),
+       *   fog: { color, from, to } (depth = x+y+z; faces fade toward `color` as depth goes from→to),
+       *   bands (posterise light into N steps for a cel / toy look) }.
        */
       draw(ctx, cam, opts = {}) {
         const list = [];
@@ -888,8 +891,31 @@
           list.push({ f, depth, n, inner });
         }
         list.sort((a, b) => a.depth - b.depth);
-        const P = cam.project;
+        const snap = opts.snap > 0 ? opts.snap : 0;
+        const P = snap
+          ? (x, y, zz) => {
+              const s = cam.project(x, y, zz);
+              return { x: Math.round(s.x / snap) * snap, y: Math.round(s.y / snap) * snap };
+            }
+          : cam.project;
         const z = cam.zoom;
+        const fog = opts.fog ? { lin: linOf(opts.fog.color || '#9FB4C8'), from: opts.fog.from ?? 0, to: opts.fog.to ?? -600, max: opts.fog.max ?? 1 } : null;
+        const bands = opts.bands > 1 ? opts.bands : 0;
+        const finish = (col, depth) => {
+          if (bands) {
+            const lum = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
+            if (lum > 1e-4) {
+              const q = Math.ceil(Math.pow(lum, 1 / 2.2) * bands) / bands;
+              const k = Math.pow(q, 2.2) / lum;
+              col = col.map((v) => v * k);
+            }
+          }
+          if (fog) {
+            const f = invLerp(fog.from, fog.to, depth) * fog.max;
+            if (f > 0) col = col.map((v, c) => lerp(v, fog.lin[c], f));
+          }
+          return col;
+        };
         ctx.save();
         const ga = opts.alpha ?? 1;
         const innerLight = opts.innerLight && opts.innerLight.strength > 0 ? linOf(opts.innerLight.color).map((v) => v * opts.innerLight.strength) : null;
@@ -900,7 +926,7 @@
             const a = P(f.pts[0][0], f.pts[0][1], f.pts[0][2]);
             const b = P(f.pts[1][0], f.pts[1][1], f.pts[1][2]);
             ctx.globalAlpha = ga * (m.alpha ?? 1);
-            ctx.strokeStyle = cssOf(shadeNormal(it.n, m));
+            ctx.strokeStyle = cssOf(finish(shadeNormal(it.n, m), it.depth));
             ctx.lineWidth = Math.max(0.8, f.width * z);
             ctx.lineCap = 'round';
             ctx.beginPath();
@@ -925,7 +951,7 @@
             }
           }
           ctx.globalAlpha = ga * alpha;
-          const css = cssOf(col);
+          const css = cssOf(finish(col, it.depth));
           ctx.fillStyle = css;
           ctx.beginPath();
           for (let i = 0; i < f.pts.length; i++) {
@@ -2055,6 +2081,1200 @@
     },
   };
 
+  /* ---------- Deterministic Knitted Wool, Yarn & Felt Stop-Motion Helpers ---------- */
+  const wool = {
+    /** Injects #wool-fuzzy SVG filter (fuzzy yarn edges + plush drop shadow) and #wool-stitch pattern. */
+    ensureWoolFilters({ fuzz = 3.8, shadowBlur = 8, shadowDx = 4, shadowDy = 8, shadowOpacity = 0.28 } = {}) {
+      if (typeof document === 'undefined' || !document.body) return;
+      if (document.getElementById('gerak-wool-defs')) return;
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.id = 'gerak-wool-defs';
+      svg.setAttribute('width', '0');
+      svg.setAttribute('height', '0');
+      svg.style.position = 'absolute';
+      svg.style.pointerEvents = 'none';
+      const defs = document.createElementNS(ns, 'defs');
+      defs.innerHTML =
+        `<filter id="wool-fuzzy" x="-15%" y="-15%" width="135%" height="135%">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="3" seed="11" result="fiber"/>` +
+        `<feDisplacementMap in="SourceGraphic" in2="fiber" scale="${fuzz}" xChannelSelector="R" yChannelSelector="G" result="fuzzy"/>` +
+        `<feDropShadow in="fuzzy" dx="${shadowDx}" dy="${shadowDy}" stdDeviation="${shadowBlur}" flood-color="#1E130B" flood-opacity="${shadowOpacity}"/>` +
+        `</filter>` +
+        `<pattern id="wool-stitch" width="16" height="14" patternUnits="userSpaceOnUse">` +
+        `<path d="M2,3 Q5,11 8,12 Q11,11 14,3" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>` +
+        `</pattern>`;
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
+    },
+
+    /** Quantizes time to an authentic handcrafted stop-motion framerate (default 12 fps). */
+    stopMotionT(t, fps = 12) {
+      const f = Math.max(1, fps);
+      return Math.floor(Math.max(0, t) * f) / f;
+    },
+
+    /** Draws staggered rows of V-shaped knitted stockinette stitches over a canvas region. */
+    drawKnitTexture(ctx, { x = 0, y = 0, w = 1080, h = 1920, cell = 22, color = '#8C6D53', opacity = 0.14, lineWidth = 2 } = {}) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = opacity;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const rowH = cell * 0.78;
+      let row = 0;
+      for (let py = y; py <= y + h + rowH; py += rowH, row++) {
+        const offset = (row % 2) * (cell * 0.5);
+        for (let px = x - cell + offset; px <= x + w + cell; px += cell) {
+          ctx.beginPath();
+          ctx.moveTo(px + cell * 0.2, py + rowH * 0.15);
+          ctx.quadraticCurveTo(px + cell * 0.35, py + rowH * 0.72, px + cell * 0.5, py + rowH * 0.88);
+          ctx.quadraticCurveTo(px + cell * 0.65, py + rowH * 0.72, px + cell * 0.8, py + rowH * 0.15);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+
+    /** Progressively draws a braided twisted wool yarn strand along `points` with stray fuzz fibers. */
+    drawYarnStrand(ctx, { points = [], progress = 1, width = 10, color = '#D96B43', twistColor = 'rgba(255,248,238,0.42)', fuzz = true, seed = 13 } = {}) {
+      const p = clamp(progress);
+      if (!Array.isArray(points) || points.length < 2 || p <= 0.01) return;
+
+      // Compute cumulative segment lengths
+      const segLens = [0];
+      let totalLen = 0;
+      for (let i = 1; i < points.length; i++) {
+        const d = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+        totalLen += d;
+        segLens.push(totalLen);
+      }
+      if (totalLen < 1e-4) return;
+      const targetLen = totalLen * p;
+
+      const drawn = [points[0]];
+      for (let i = 1; i < points.length; i++) {
+        if (segLens[i] <= targetLen) {
+          drawn.push(points[i]);
+        } else {
+          const prev = segLens[i - 1];
+          const frac = clamp((targetLen - prev) / Math.max(1e-6, segLens[i] - prev));
+          drawn.push([lerp(points[i - 1][0], points[i][0], frac), lerp(points[i - 1][1], points[i][1], frac)]);
+          break;
+        }
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Soft tabletop shadow
+      ctx.strokeStyle = 'rgba(30, 19, 11, 0.24)';
+      ctx.lineWidth = width + 3;
+      ctx.beginPath();
+      drawn.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0] + 3, pt[1] + 5) : ctx.lineTo(pt[0] + 3, pt[1] + 5)));
+      ctx.stroke();
+
+      // Base wool yarn stroke
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      drawn.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+
+      // Diagonal ply twists & deterministic fuzzy hairs along the strand
+      const sampleAt = (dist) => {
+        for (let i = 1; i < points.length; i++) {
+          if (segLens[i] >= dist) {
+            const u = clamp((dist - segLens[i - 1]) / Math.max(1e-6, segLens[i] - segLens[i - 1]));
+            const dx = points[i][0] - points[i - 1][0];
+            const dy = points[i][1] - points[i - 1][1];
+            const L = Math.hypot(dx, dy) || 1;
+            return {
+              x: lerp(points[i - 1][0], points[i][0], u),
+              y: lerp(points[i - 1][1], points[i][1], u),
+              tx: dx / L,
+              ty: dy / L,
+              nx: -dy / L,
+              ny: dx / L,
+            };
+          }
+        }
+        return null;
+      };
+
+      const step = Math.max(6, width * 0.95);
+      ctx.strokeStyle = twistColor;
+      ctx.lineWidth = Math.max(1.8, width * 0.22);
+      for (let d = step * 0.5; d < targetLen; d += step) {
+        const s = sampleAt(d);
+        if (!s) continue;
+        const hw = width * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(s.x - s.tx * hw * 0.6 - s.nx * hw, s.y - s.ty * hw * 0.6 - s.ny * hw);
+        ctx.lineTo(s.x + s.tx * hw * 0.6 + s.nx * hw, s.y + s.ty * hw * 0.6 + s.ny * hw);
+        ctx.stroke();
+      }
+
+      if (fuzz) {
+        const rng = makeRng(seed);
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.4;
+        for (let d = 6; d < targetLen; d += 10) {
+          const s = sampleAt(d);
+          if (!s) continue;
+          const side = rng() > 0.5 ? 1 : -1;
+          const len = width * (0.35 + rng() * 0.45);
+          const tilt = (rng() - 0.5) * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(s.x + s.nx * side * (width * 0.42), s.y + s.ny * side * (width * 0.42));
+          ctx.lineTo(
+            s.x + (s.nx * side + s.tx * tilt) * (width * 0.42 + len),
+            s.y + (s.ny * side + s.ty * tilt) * (width * 0.42 + len),
+          );
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+
+    /** Draws a tactile stitched sewing button (amigurumi button eyes or craft pins). */
+    drawButton(ctx, { x = 540, y = 800, r = 20, color = '#4A3728', rimColor = '#6B513C', threadColor = '#FFF8EE', holes = 4 } = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(24, 15, 9, 0.32)';
+      ctx.beginPath();
+      ctx.arc(3, 5, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer rim bevel
+      ctx.fillStyle = rimColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Recessed inner disk
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Holes + X-stitch or bar-stitch yarn thread
+      const hr = Math.max(1.8, r * 0.12);
+      const off = r * 0.3;
+      const pts = holes === 2
+        ? [[-off, 0], [off, 0]]
+        : [[-off, -off], [off, -off], [-off, off], [off, off]];
+
+      ctx.fillStyle = '#1E130B';
+      for (const [hx, hy] of pts) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = threadColor;
+      ctx.lineWidth = Math.max(2, r * 0.14);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (holes === 2) {
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.lineTo(pts[1][0], pts[1][1]);
+      } else {
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.lineTo(pts[3][0], pts[3][1]);
+        ctx.moveTo(pts[1][0], pts[1][1]);
+        ctx.lineTo(pts[2][0], pts[2][1]);
+      }
+      ctx.stroke();
+      ctx.restore();
+    },
+
+    /** Draws a cozy stitched felt fabric patch/badge with dashed blanket-stitch border. */
+    drawFeltPatch(ctx, { x = 540, y = 420, w = 480, h = 130, radius = 26, fill = '#FFF8EE', stitchColor = '#C27849', tilt = -0.02, progress = 1, shadow = true } = {}) {
+      const raw = clamp(progress);
+      if (raw <= 0.02) return;
+      const sc = ease.outBack(raw, 1.35);
+      const bx = -w / 2;
+      const by = -h / 2;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+      ctx.scale(sc, sc);
+
+      if (shadow) {
+        ctx.fillStyle = 'rgba(30, 19, 11, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(bx + 6, by + 10, w, h, radius);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, h, radius);
+      ctx.fill();
+
+      // Inner dashed blanket-stitch border
+      ctx.strokeStyle = stitchColor;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.roundRect(bx + 10, by + 10, w - 20, h - 20, Math.max(8, radius - 8));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    },
+  };
+
+  /* =====================================================================
+   * Style kits for the newer looks. Every helper is a pure function of its inputs (and `t`), so
+   * preview and MP4 export stay frame-exact.
+   *   pixel   → 8-bit sprite / 16-bit pixel      print → halftone print
+   *   comic   → vintage comic                    ink   → line art + ink silhouette
+   *   soft    → soft 3D (clay / toy render)      flat  → flat cartoon
+   *   lowpoly → 90s low poly (on top of iso.mesh)
+   * ===================================================================== */
+
+  const scratchCanvases = new Map();
+  function scratchCanvas(key, w, h) {
+    let c = scratchCanvases.get(key);
+    if (!c) {
+      c = document.createElement('canvas');
+      scratchCanvases.set(key, c);
+    }
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    return c;
+  }
+
+  /** A coarse surface you draw on in normal stage coordinates (1080×1920 …); it lands scale× coarser. */
+  function lowRes(key, ctx, { scale = 4, width = 1080, height = 1920 } = {}) {
+    const w = Math.max(1, Math.round(width / scale));
+    const h = Math.max(1, Math.round(height / scale));
+    const canvas = scratchCanvas(key, w, h);
+    const c = canvas.getContext('2d', { willReadFrequently: true });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.imageSmoothingEnabled = false;
+    c.setTransform(w / width, 0, 0, h / height, 0, 0);
+    return { canvas, ctx: c, w, h, scale, width, height };
+  }
+
+  const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
+
+  /* ---------- pixel: 8-bit sprite & 16-bit pixel ---------- */
+  // House palettes tuned for each era's feel (not copied from any console or fantasy console).
+  const PIXEL_PALETTES = {
+    eightBit: ['#0B0B14', '#22223B', '#3A4BA8', '#4FA4F7', '#9BE7FF', '#F4F4F0', '#A3A7B5', '#5A5D6E', '#7A1F3D', '#E0364F', '#FF8A3D', '#FFD447', '#2E9E48', '#93E04C', '#8C5430', '#F2B48A'],
+    sixteenBit: [
+      '#0E0F1F', '#1B1E3D', '#2B3466', '#3E5194', '#5B78C4', '#8AA6E8', '#C4D6FF',
+      '#12301F', '#1F5A35', '#2F8A45', '#5DB84E', '#A2DE6A',
+      '#2E1D16', '#5A3526', '#8A5636', '#B98050', '#E0B07A', '#F6DDB0',
+      '#5C1630', '#9C2440', '#D8434A', '#F27A4A', '#FFB35A', '#FFE27A',
+      '#3A1F52', '#6B3A8C', '#A866C4', '#1E6F7A', '#4FC1C0',
+      '#F7F4EA', '#9A9AA8', '#55566A',
+    ],
+    handheld: ['#0F2A1B', '#3C6B3A', '#8BAC4F', '#D6E59A'],
+  };
+  const paletteMemo = new Map();
+  function paletteOf(p) {
+    const key = Array.isArray(p) ? p.join(',') : String(p);
+    let e = paletteMemo.get(key);
+    if (!e) {
+      const list = Array.isArray(p) ? p : PIXEL_PALETTES[p] || PIXEL_PALETTES.sixteenBit;
+      e = { rgb: list.map(parseColor), memo: new Map() };
+      paletteMemo.set(key, e);
+    }
+    return e;
+  }
+  function nearestColor(pal, r, g, b) {
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let idx = pal.memo.get(key);
+    if (idx === undefined) {
+      let best = Infinity;
+      idx = 0;
+      for (let i = 0; i < pal.rgb.length; i++) {
+        const c = pal.rgb[i];
+        const dr = r - c[0];
+        const dg = g - c[1];
+        const db = b - c[2];
+        const rm = (r + c[0]) / 2;
+        // "redmean" weighting: cheap and much closer to perceived distance than plain RGB.
+        const d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
+        if (d < best) {
+          best = d;
+          idx = i;
+        }
+      }
+      pal.memo.set(key, idx);
+    }
+    return pal.rgb[idx];
+  }
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function quantizeImage(img, pal, dither) {
+    const d = img.data;
+    const w = img.width;
+    const amp = dither * 56;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] < 128) {
+          d[i + 3] = 0;
+          continue;
+        }
+        const o = amp ? (BAYER4[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * amp : 0;
+        const c = nearestColor(pal, clampByte(d[i] + o), clampByte(d[i + 1] + o), clampByte(d[i + 2] + o));
+        d[i] = c[0];
+        d[i + 1] = c[1];
+        d[i + 2] = c[2];
+        d[i + 3] = 255;
+      }
+    }
+  }
+
+  const pixel = {
+    palettes: PIXEL_PALETTES,
+    /**
+     * pixel.buffer(ctx, { scale }) → { ctx, w, h }. Draw the whole scene into buf.ctx with normal
+     * stage coordinates; it lands on a grid `scale`× coarser. Then pixel.present(ctx, buf, ...).
+     * 8-bit sprite: scale 6–8. 16-bit pixel: scale 3–4.
+     */
+    buffer(ctx, { scale = 4, width = 1080, height = 1920, key = 'pixel' } = {}) {
+      return lowRes(key, ctx, { scale, width, height });
+    },
+    /** Snap the buffer to a fixed palette (optional 4×4 ordered dither) and blow it up with hard edges. */
+    present(ctx, buf, { palette = 'sixteenBit', dither = 0, alpha = 1 } = {}) {
+      if (palette) {
+        const img = buf.ctx.getImageData(0, 0, buf.w, buf.h);
+        quantizeImage(img, paletteOf(palette), dither);
+        buf.ctx.putImageData(img, 0, 0);
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(buf.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+    },
+    /**
+     * Sprite from ASCII rows. '.' or ' ' = transparent; other characters map through `colors`
+     * ({ k: '#0B0B14', r: '#E0364F', ... }). anchor: 'center' | 'bottom' | 'topleft'.
+     */
+    sprite(ctx, rows, { x = 540, y = 960, px = 8, colors = {}, flipX = false, anchor = 'center', alpha = 1 } = {}) {
+      const h = rows.length;
+      const w = rows.reduce((m, r) => Math.max(m, r.length), 0);
+      const ox = anchor === 'topleft' ? x : x - (w * px) / 2;
+      const oy = anchor === 'center' ? y - (h * px) / 2 : anchor === 'bottom' ? y - h * px : y;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let r = 0; r < h; r++) {
+        const row = rows[r];
+        for (let c = 0; c < row.length; c++) {
+          const col = colors[row[c]];
+          if (!col) continue;
+          const cx = flipX ? w - 1 - c : c;
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(ox + cx * px), Math.round(oy + r * px), px, px);
+        }
+      }
+      ctx.restore();
+      return { x: ox, y: oy, w: w * px, h: h * px };
+    },
+    /** Animation frame index at a retro frame rate: pixel.frame(t, 8, 4) → 0, 1, 2, 3, 0 … */
+    frame(t, fps = 8, count = 2) {
+      return Math.floor(t * fps) % count;
+    },
+    /** Hold time on a low frame rate so motion steps like an old console (8-bit ≈ 10, 16-bit ≈ 15). */
+    step(t, fps = 12) {
+      return Math.floor(t * fps) / fps;
+    },
+    /** Snap a coordinate to the pixel grid so sprites never sit between pixels. */
+    snap(v, px = 8) {
+      return Math.round(v / px) * px;
+    },
+    /** Retro diamond-tile wipe. p 0 → 1 covers the screen; draw with 1 - p to reveal the next scene. */
+    wipe(ctx, p, { cell = 90, color = '#0B0B14', width = 1080, height = 1920 } = {}) {
+      if (p <= 0) return;
+      const cols = Math.ceil(width / cell) + 1;
+      const rows = Math.ceil(height / cell) + 1;
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const delay = (c + r) / (cols + rows);
+          const k = clamp(p * 2 - delay);
+          if (k <= 0) continue;
+          const s = k * cell;
+          const cx = c * cell;
+          const cy = r * cell;
+          ctx.moveTo(cx, cy - s);
+          ctx.lineTo(cx + s, cy);
+          ctx.lineTo(cx, cy + s);
+          ctx.lineTo(cx - s, cy);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+      ctx.restore();
+    },
+    /** CRT scanlines + soft vignette. Use for 16-bit; keep 8-bit crisp without it. */
+    scanlines(ctx, { opacity = 0.14, gap = 4, vignette = 0.35, width = 1080, height = 1920 } = {}) {
+      ctx.save();
+      ctx.fillStyle = `rgba(0,0,0,${opacity})`;
+      for (let y = 0; y < height; y += gap) ctx.fillRect(0, y, width, Math.max(1, gap / 2));
+      if (vignette > 0) {
+        const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.35, width / 2, height / 2, Math.hypot(width, height) * 0.6);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, `rgba(0,0,0,${vignette})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.restore();
+    },
+  };
+
+  /* ---------- print: halftone ---------- */
+  const PRINT_INKS = { cyan: '#00A0D8', magenta: '#E33B86', yellow: '#FFD23A', key: '#1D1B22', paper: '#F3EBD7', spot: '#E3463B' };
+  function sampler(buf) {
+    const img = buf.ctx.getImageData(0, 0, buf.w, buf.h).data;
+    const kx = buf.w / buf.width;
+    const ky = buf.h / buf.height;
+    return (x, y) => {
+      const sx = Math.min(buf.w - 1, Math.max(0, Math.floor(x * kx)));
+      const sy = Math.min(buf.h - 1, Math.max(0, Math.floor(y * ky)));
+      const i = (sy * buf.w + sx) * 4;
+      const a = img[i + 3] / 255;
+      return [(img[i] / 255) * a + (1 - a), (img[i + 1] / 255) * a + (1 - a), (img[i + 2] / 255) * a + (1 - a)];
+    };
+  }
+  function dotScreen(ctx, { width, height, cell, angle, dx = 0, dy = 0, radiusAt }) {
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    const cx = width / 2 + dx;
+    const cy = height / 2 + dy;
+    const n = Math.ceil(Math.hypot(width, height) / 2 / cell) + 1;
+    ctx.beginPath();
+    for (let i = -n; i <= n; i++) {
+      for (let j = -n; j <= n; j++) {
+        const x = cx + (i * ux - j * uy) * cell;
+        const y = cy + (i * uy + j * ux) * cell;
+        if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
+        const r = radiusAt(x - dx, y - dy);
+        if (r < 0.35) continue;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+  }
+
+  const print = {
+    inks: PRINT_INKS,
+    /** Draw the full-colour scene into this buffer (stage coordinates), then print.halftone() it. */
+    source(ctx, { scale = 3, width = 1080, height = 1920, key = 'print' } = {}) {
+      return lowRes(key, ctx, { scale, width, height });
+    },
+    /**
+     * Re-print the source buffer as a dot screen on paper.
+     * mode: 'cmyk' (4 inks at 15/75/0/45°), 'duotone' (key + spot), 'mono' (one ink).
+     * misregister (px) shifts the plates apart like a cheap press; wobble adds a slow drift with t.
+     */
+    halftone(ctx, src, { cell = 15, mode = 'cmyk', ink = PRINT_INKS.key, spot = PRINT_INKS.spot, inks = PRINT_INKS, paper = PRINT_INKS.paper, misregister = 1.6, wobble = 0, t = 0, gain = 1.08, width = 1080, height = 1920 } = {}) {
+      const at = sampler(src);
+      const maxR = cell * 0.72;
+      const rOf = (v) => Math.min(maxR, cell * 0.5 * Math.SQRT2 * Math.sqrt(clamp(v * gain)));
+      const deg = Math.PI / 180;
+      let plates;
+      if (mode === 'mono') {
+        plates = [{ color: ink, angle: 45 * deg, v: (c) => 1 - (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) }];
+      } else if (mode === 'duotone') {
+        plates = [
+          { color: spot, angle: 15 * deg, v: (c) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) },
+          { color: ink, angle: 45 * deg, v: (c) => Math.pow(1 - (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), 1.25) },
+        ];
+      } else {
+        const cmyk = (c) => {
+          const k = 1 - Math.max(c[0], c[1], c[2]);
+          if (k > 0.995) return [0, 0, 0, 1];
+          return [(1 - c[0] - k) / (1 - k), (1 - c[1] - k) / (1 - k), (1 - c[2] - k) / (1 - k), k];
+        };
+        plates = [
+          { color: inks.yellow, angle: 0, v: (c) => cmyk(c)[2] },
+          { color: inks.cyan, angle: 15 * deg, v: (c) => cmyk(c)[0] },
+          { color: inks.magenta, angle: 75 * deg, v: (c) => cmyk(c)[1] },
+          { color: inks.key, angle: 45 * deg, v: (c) => cmyk(c)[3] },
+        ];
+      }
+      ctx.save();
+      if (paper) {
+        ctx.fillStyle = paper;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.globalCompositeOperation = 'multiply';
+      plates.forEach((pl, k) => {
+        const dx = misregister * Math.cos(k * 2.1 + 0.4) + (wobble ? noise(t * 0.9, 40 + k) * wobble : 0);
+        const dy = misregister * Math.sin(k * 1.7 + 1.1) + (wobble ? noise(t * 0.8, 60 + k) * wobble : 0);
+        ctx.fillStyle = pl.color;
+        dotScreen(ctx, { width, height, cell, angle: pl.angle, dx, dy, radiusAt: (x, y) => rOf(pl.v(at(x, y))) });
+      });
+      ctx.restore();
+    },
+    /** Flat Ben-Day screen tone (even dots) inside a rect; clip first to fill any shape. */
+    screenTone(ctx, { x = 0, y = 0, w = 1080, h = 1920, cell = 14, r = 3.4, color = PRINT_INKS.magenta, angle = Math.PI / 4, alpha = 1 } = {}) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      dotScreen(ctx, { width: w, height: h, cell, angle, radiusAt: () => r });
+      ctx.restore();
+    },
+  };
+
+  /* ---------- comic: vintage comic ---------- */
+  const COMIC_INK = '#16141A';
+  const comic = {
+    /** Panel with a heavy ink border; draw(ctx) runs clipped inside it in stage coordinates. */
+    panel(ctx, { x, y, w, h, border = 9, ink = COMIC_INK, fill = '#FFF6DF', tilt = 0, progress = 1, draw } = {}) {
+      if (progress <= 0) return;
+      const p = ease.outBack(clamp(progress));
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate(tilt);
+      ctx.scale(lerp(0.86, 1, p), lerp(0.86, 1, p));
+      ctx.globalAlpha = clamp(progress * 3);
+      ctx.fillStyle = ink;
+      ctx.fillRect(-w / 2 + 12, -h / 2 + 12, w, h);
+      ctx.beginPath();
+      ctx.rect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.translate(-(x + w / 2), -(y + h / 2));
+      if (draw) draw(ctx);
+      ctx.restore();
+      ctx.lineWidth = border;
+      ctx.strokeStyle = ink;
+      ctx.lineJoin = 'miter';
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    },
+    /** Jagged action burst ("POW!" balloon). */
+    burst(ctx, { x = 540, y = 700, r = 180, spikes = 14, inner = 0.62, fill = '#FFD23A', ink = COMIC_INK, border = 8, seed = 3, t = 0, progress = 1, rotate = 0 } = {}) {
+      if (progress <= 0) return;
+      const rng = makeRng(seed);
+      const jit = Array.from({ length: spikes * 2 }, () => 0.82 + rng() * 0.3);
+      const s = ease.outBack(clamp(progress)) * (1 + Math.sin(t * 9) * 0.02);
+      const pts = [];
+      for (let k = 0; k < spikes * 2; k++) {
+        const a = rotate + (k / (spikes * 2)) * Math.PI * 2;
+        const rr = (k % 2 ? r * inner : r) * jit[k] * s;
+        pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+      }
+      const trace = (ox, oy) => {
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i ? ctx.lineTo(px + ox, py + oy) : ctx.moveTo(px + ox, py + oy)));
+        ctx.closePath();
+      };
+      ctx.save();
+      ctx.lineJoin = 'miter';
+      trace(12, 12);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      trace(0, 0);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = border;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+      ctx.restore();
+    },
+    /** Big sound-effect lettering with an ink outline and a stepped 3D extrude. */
+    sfx(ctx, { text = 'POW!', x = 540, y = 700, size = 150, fill = '#FFD23A', ink = COMIC_INK, extrude = 10, rotate = -0.12, progress = 1, font = '"Bangers", "Impact", sans-serif' } = {}) {
+      if (progress <= 0) return;
+      const s = ease.outBack(clamp(progress));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotate);
+      ctx.scale(s, s);
+      ctx.font = `${size}px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = ink;
+      for (let i = extrude; i > 0; i -= 2) ctx.fillText(text, i, i);
+      ctx.lineWidth = size * 0.11;
+      ctx.strokeStyle = ink;
+      ctx.strokeText(text, 0, 0);
+      ctx.fillStyle = fill;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    },
+    /** Rectangular yellow narration box ("MEANWHILE…"). Returns its height. */
+    captionBox(ctx, { x = 80, y = 140, w = 560, text = '', fill = '#FFE38A', ink = COMIC_INK, size = 34, font = '"Comic Neue", "Comic Sans MS", sans-serif', pad = 22, progress = 1 } = {}) {
+      if (progress <= 0) return 0;
+      ctx.save();
+      ctx.font = `700 ${size}px ${font}`;
+      const words = String(text).toUpperCase().split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const wd of words) {
+        const test = line ? `${line} ${wd}` : wd;
+        if (ctx.measureText(test).width > w - pad * 2 && line) {
+          lines.push(line);
+          line = wd;
+        } else line = test;
+      }
+      if (line) lines.push(line);
+      const lh = size * 1.22;
+      const h = lines.length * lh + pad * 2;
+      ctx.globalAlpha = clamp(progress * 2);
+      ctx.translate(0, (1 - ease.outCubic(clamp(progress))) * -24);
+      ctx.fillStyle = ink;
+      ctx.fillRect(x + 8, y + 8, w, h);
+      ctx.fillStyle = fill;
+      ctx.fillRect(x, y, w, h);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = ink;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = ink;
+      ctx.textBaseline = 'top';
+      lines.forEach((ln, i) => ctx.fillText(ln, x + pad, y + pad + i * lh));
+      ctx.restore();
+      return h;
+    },
+  };
+
+  /* ---------- ink: line art & ink silhouette ---------- */
+  function catmullRom(pts, steps = 8) {
+    if (pts.length < 3) return pts.map((p) => [p[0], p[1]]);
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let s = 0; s < steps; s++) {
+        const u = s / steps;
+        const u2 = u * u;
+        const u3 = u2 * u;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    const last = pts[pts.length - 1];
+    out.push([last[0], last[1]]);
+    return out;
+  }
+
+  const ink = {
+    /** Smooth a few control points into a dense curve (Catmull-Rom). */
+    smooth: catmullRom,
+    /**
+     * Brush stroke with real pen pressure: thin entry, full belly, tapered exit.
+     * progress 0 → 1 draws it on. wobble (px) + boilFps gives a hand-drawn line boil.
+     */
+    stroke(ctx, pts, { width = 8, color = '#14110F', taper = [0.18, 0.32], progress = 1, wobble = 0, seed = 1, t = 0, boilFps = 8, smooth = true, alpha = 1 } = {}) {
+      if (progress <= 0 || !pts || pts.length < 2) return;
+      const P = smooth ? catmullRom(pts) : pts;
+      const acc = [0];
+      for (let i = 1; i < P.length; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const L = acc[acc.length - 1] || 1;
+      const stop = L * clamp(progress);
+      const frame = Math.floor(t * boilFps);
+      const left = [];
+      const right = [];
+      const widthAt = (u) => {
+        const a = taper[0] > 0 ? Math.sin(clamp(u / taper[0]) * Math.PI / 2) : 1;
+        const b = taper[1] > 0 ? Math.sin(clamp((1 - u) / taper[1]) * Math.PI / 2) : 1;
+        return width * Math.max(0.08, Math.min(a, b));
+      };
+      for (let i = 0; i < P.length; i++) {
+        let [x, y] = P[i];
+        let s = acc[i];
+        if (s > stop) {
+          const k = (stop - acc[i - 1]) / Math.max(1e-6, s - acc[i - 1]);
+          x = lerp(P[i - 1][0], x, k);
+          y = lerp(P[i - 1][1], y, k);
+          s = stop;
+        }
+        const a = P[Math.max(0, i - 1)];
+        const b = P[Math.min(P.length - 1, i + 1)];
+        const tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const nx = -(b[1] - a[1]) / tl;
+        const ny = (b[0] - a[0]) / tl;
+        const wob = wobble ? noise(s * 0.015 + frame * 7.31, seed) * wobble : 0;
+        const hw = widthAt(s / L) / 2;
+        left.push([x + nx * (hw + wob), y + ny * (hw + wob)]);
+        right.push([x - nx * (hw - wob), y - ny * (hw - wob)]);
+        if (s >= stop) break;
+      }
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      left.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    },
+    /** Hatching (parallel pen lines) for shade in line art; pass clip (Path2D) to keep it in a shape. */
+    hatch(ctx, { x = 0, y = 0, w = 300, h = 300, angle = -0.8, gap = 12, width = 2, color = '#14110F', clip = null, jitter = 1.5, seed = 1, t = 0, boilFps = 8, progress = 1, alpha = 0.85 } = {}) {
+      if (progress <= 0) return;
+      ctx.save();
+      if (clip) ctx.clip(clip);
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const R = Math.hypot(w, h) / 2;
+      const ux = Math.cos(angle);
+      const uy = Math.sin(angle);
+      const frame = Math.floor(t * boilFps);
+      const n = Math.ceil((R * 2) / gap);
+      const shown = Math.ceil(n * clamp(progress));
+      ctx.beginPath();
+      for (let i = 0; i < shown; i++) {
+        const off = -R + i * gap + noise(i * 1.7 + frame * 5.3, seed) * jitter;
+        const px = cx - uy * off;
+        const py = cy + ux * off;
+        ctx.moveTo(px - ux * R, py - uy * R);
+        ctx.lineTo(px + ux * R, py + uy * R);
+      }
+      ctx.stroke();
+      ctx.restore();
+    },
+    /**
+     * Silhouette landscape layer (hills, ridges, forest line) filled to the bottom of the frame.
+     * offset scrolls it (parallax: far layers small offset, near layers big). trees: pines per 1000px.
+     */
+    ridge(ctx, { y = 1400, amp = 120, freq = 0.004, seed = 1, color = '#14110F', offset = 0, detail = 4, trees = 0, treeH = 90, width = 1080, height = 1920 } = {}) {
+      const yAt = (x) => y - amp * (0.5 + 0.5 * fbm((x + offset) * freq, seed, detail));
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(-10, height + 10);
+      for (let x = -10; x <= width + 10; x += 6) ctx.lineTo(x, yAt(x));
+      ctx.lineTo(width + 10, height + 10);
+      ctx.closePath();
+      ctx.fill();
+      if (trees > 0) {
+        const spacing = 1000 / trees;
+        const k0 = Math.floor((offset - 80) / spacing);
+        const k1 = Math.ceil((offset + width + 80) / spacing);
+        ctx.beginPath();
+        for (let k = k0; k <= k1; k++) {
+          const xw = k * spacing + (hash1(k, seed + 3) * 0.5 + 0.5) * spacing * 0.6;
+          const sx = xw - offset;
+          const th = treeH * (0.6 + 0.5 * (hash1(k, seed + 9) * 0.5 + 0.5));
+          const base = yAt(sx) + 6;
+          const tw = th * 0.36;
+          for (let tier = 0; tier < 3; tier++) {
+            const ty = base - th * (tier * 0.28);
+            const ww = tw * (1 - tier * 0.22);
+            ctx.moveTo(sx - ww, ty);
+            ctx.lineTo(sx, ty - th * 0.46);
+            ctx.lineTo(sx + ww, ty);
+            ctx.closePath();
+          }
+          ctx.rect(sx - tw * 0.08, base - 2, tw * 0.16, 12);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    /** Sky wash for silhouette scenes: vertical gradient plus an optional big sun / moon disc. */
+    wash(ctx, { top = '#F7E7C6', bottom = '#E8774A', sun = null, width = 1080, height = 1920 } = {}) {
+      ctx.save();
+      const g = ctx.createLinearGradient(0, 0, 0, height);
+      g.addColorStop(0, top);
+      g.addColorStop(1, bottom);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
+      if (sun) {
+        const { x = width / 2, y = height * 0.45, r = 170, color = '#FFF3D6', glow = 0.45 } = sun;
+        const hg = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3);
+        hg.addColorStop(0, `rgba(255,245,220,${glow})`);
+        hg.addColorStop(1, 'rgba(255,245,220,0)');
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    /** Ink splatter drops (stable per seed); progress pops them in. */
+    splatter(ctx, { x = 540, y = 960, r = 70, count = 14, seed = 5, color = '#14110F', progress = 1 } = {}) {
+      if (progress <= 0) return;
+      const rng = makeRng(seed);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const a = rng() * Math.PI * 2;
+        const d = r * (0.3 + rng() * 1.4);
+        const rr = (2 + rng() * r * 0.16) * ease.outBack(clamp(progress * 1.4 - (i / count) * 0.4));
+        if (rr <= 0) continue;
+        ctx.moveTo(x + Math.cos(a) * d + rr, y + Math.sin(a) * d);
+        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.restore();
+    },
+  };
+
+  /* ---------- soft: soft 3D (clay / toy render) ---------- */
+  const soft = {
+    /** Seamless studio sweep: wall gradient flowing into a floor with a soft light pool. */
+    backdrop(ctx, { top = '#ECE6FF', bottom = '#FFE3EC', floor = '#F8D7E3', floorY = 1320, pool = 'rgba(255,255,255,0.55)', width = 1080, height = 1920 } = {}) {
+      ctx.save();
+      const g = ctx.createLinearGradient(0, 0, 0, height);
+      g.addColorStop(0, top);
+      g.addColorStop(clamp(floorY / height), bottom);
+      g.addColorStop(1, floor);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
+      const pg = ctx.createRadialGradient(width / 2, floorY + 80, 10, width / 2, floorY + 80, width * 0.7);
+      pg.addColorStop(0, pool);
+      pg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = pg;
+      ctx.save();
+      ctx.translate(width / 2, floorY + 80);
+      ctx.scale(1, 0.35);
+      ctx.translate(-width / 2, -(floorY + 80));
+      ctx.fillRect(0, 0, width, height * 3);
+      ctx.restore();
+      ctx.restore();
+    },
+    /** Soft contact shadow under an object. Draw it before the object. */
+    shadow(ctx, { x = 540, y = 1400, rx = 150, ry = 34, alpha = 0.26, blur = 18, color = '#3B2A5A' } = {}) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.filter = `blur(${blur}px)`;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+    /** Lit sphere / ball / head: soft key light, coloured bounce light, gentle specular. */
+    sphere(ctx, { x = 540, y = 900, r = 160, color = '#8B7CF6', light = [-0.5, -0.65], gloss = 0.55, bounce = '#FFD6E7', bounceStrength = 0.4, sx = 1, sy = 1 } = {}) {
+      const [lx, ly] = light;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sx, sy);
+      const g = ctx.createRadialGradient(lx * r * 0.45, ly * r * 0.45, r * 0.05, lx * r * 0.2, ly * r * 0.2, r * 1.25);
+      g.addColorStop(0, shade(color, 1.28));
+      g.addColorStop(0.42, color);
+      g.addColorStop(1, shade(color, 0.5));
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.clip();
+      if (bounceStrength > 0) {
+        const bg = ctx.createRadialGradient(-lx * r * 1.05, -ly * r * 1.05, r * 0.1, -lx * r * 1.05, -ly * r * 1.05, r * 0.95);
+        const [br, bgc, bb] = parseColor(bounce);
+        bg.addColorStop(0, `rgba(${br},${bgc},${bb},${bounceStrength})`);
+        bg.addColorStop(1, `rgba(${br},${bgc},${bb},0)`);
+        ctx.fillStyle = bg;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+      }
+      if (gloss > 0) {
+        const hx = lx * r * 0.48;
+        const hy = ly * r * 0.5;
+        const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 0.32);
+        hg.addColorStop(0, `rgba(255,255,255,${gloss})`);
+        hg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hg;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+      }
+      ctx.restore();
+    },
+    /**
+     * Rounded box / card / pill with toy thickness (depth px), top light and floor bounce.
+     * Pass r = min(w, h) / 2 for a capsule.
+     */
+    roundBox(ctx, { x = 340, y = 800, w = 400, h = 260, r = 48, color = '#7DD3FC', depth = 22, gloss = 0.45, bounce = '#FFFFFF', bounceStrength = 0.18 } = {}) {
+      ctx.save();
+      if (depth > 0) {
+        ctx.beginPath();
+        ctx.roundRect(x, y + depth, w, h, r);
+        ctx.fillStyle = shade(color, 0.6);
+        ctx.fill();
+      }
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, shade(color, 1.22));
+      g.addColorStop(0.55, color);
+      g.addColorStop(1, shade(color, 0.8));
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      if (bounceStrength > 0) {
+        const [br, bgc, bb] = parseColor(bounce);
+        const bg = ctx.createLinearGradient(0, y + h, 0, y + h * 0.6);
+        bg.addColorStop(0, `rgba(${br},${bgc},${bb},${bounceStrength})`);
+        bg.addColorStop(1, `rgba(${br},${bgc},${bb},0)`);
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, y, w, h);
+      }
+      if (gloss > 0) {
+        ctx.beginPath();
+        ctx.roundRect(x + r * 0.35, y + Math.min(14, h * 0.08), w - r * 0.7, Math.min(h * 0.22, 46), Math.min(r, 24));
+        const hg = ctx.createLinearGradient(0, y, 0, y + Math.min(h * 0.3, 60));
+        hg.addColorStop(0, `rgba(255,255,255,${gloss})`);
+        hg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hg;
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+    },
+    /** Soft cylinder (coin, button, cup, tower): shaded side plus lighter top ellipse. */
+    cylinder(ctx, { x = 540, y = 900, r = 120, h = 160, tilt = 0.32, color = '#FDBA74', gloss = 0.4 } = {}) {
+      const ry = r * tilt;
+      ctx.save();
+      const g = ctx.createLinearGradient(x - r, 0, x + r, 0);
+      g.addColorStop(0, shade(color, 0.92));
+      g.addColorStop(0.3, shade(color, 1.12));
+      g.addColorStop(1, shade(color, 0.55));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x - r, y + h);
+      ctx.ellipse(x, y + h, r, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(x + r, y);
+      ctx.closePath();
+      ctx.fill();
+      const tg = ctx.createRadialGradient(x - r * 0.3, y - ry * 0.3, 0, x, y, r * 1.1);
+      tg.addColorStop(0, shade(color, 1.35));
+      tg.addColorStop(1, shade(color, 1.05));
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (gloss > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${gloss * 0.6})`;
+        ctx.fillRect(x - r * 0.62, y + ry * 0.4, r * 0.12, h * 0.8);
+      }
+      ctx.restore();
+    },
+  };
+
+  /* ---------- flat: flat cartoon ---------- */
+  const flat = {
+    palettes: {
+      sunny: { bg: '#FFE9C7', ink: '#22223B', primary: '#FF6B4A', secondary: '#2EC4B6', accent: '#FFC93C', soft: '#FFD6BA' },
+      ocean: { bg: '#D8F3FF', ink: '#0F2D4A', primary: '#1E88E5', secondary: '#FF7A59', accent: '#FFD23F', soft: '#A7E0F5' },
+      dusk: { bg: '#2B2250', ink: '#F7F1E3', primary: '#FF8C61', secondary: '#7FD1B9', accent: '#FFD166', soft: '#5B4B8A' },
+      mint: { bg: '#E7F8EE', ink: '#1F2D3D', primary: '#22B07D', secondary: '#FF6F91', accent: '#FFC75F', soft: '#B8EBD0' },
+    },
+    /** Long flat shadow: the shape extruded along `angle` in one flat translucent colour. path: Path2D. */
+    longShadow(ctx, path, { angle = Math.PI / 4, length = 380, color = 'rgba(15,23,42,0.16)', step = 3, width = 1080, height = 1920 } = {}) {
+      const c = scratchCanvas('flat-long', width, height);
+      const sc = c.getContext('2d');
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      sc.clearRect(0, 0, width, height);
+      sc.globalCompositeOperation = 'source-over';
+      sc.fillStyle = '#000';
+      const dx = Math.cos(angle) * step;
+      const dy = Math.sin(angle) * step;
+      for (let i = 0; i * step <= length; i++) {
+        sc.setTransform(1, 0, 0, 1, dx * i, dy * i);
+        sc.fill(path);
+      }
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = color;
+      sc.fillRect(0, 0, width, height);
+      sc.globalCompositeOperation = 'source-over';
+      ctx.drawImage(c, 0, 0, width, height);
+    },
+    /** Two-tone flat shading: fill the shape, then a darker tone on one side of a straight cut. */
+    twoTone(ctx, path, { fill = '#FF6B4A', shadow, angle = 0.6, cx = 540, cy = 960, offset = 0 } = {}) {
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+      ctx.clip(path);
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.fillStyle = shadow || shade(fill, 0.8);
+      ctx.fillRect(offset, -4000, 4000, 8000);
+      ctx.restore();
+    },
+    /** Snappy flat-design pop scale (overshoot) for a shape appearing at `start`. */
+    pop(t, start, dur = 0.45) {
+      return seg(t, start, dur, ease.outBack);
+    },
+  };
+
+  /* ---------- lowpoly: 90s low poly (faceted, fog, vertex snap) ---------- */
+  function valueNoise2(x, y, seed) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const h = (i, j) => hash1(i * 374761 + j * 668265, seed);
+    return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+  }
+  const LOWPOLY_RAMP = [
+    [0.0, '#2F6FB0'],
+    [0.2, '#E3C98A'],
+    [0.3, '#7DBA4A'],
+    [0.55, '#4E8C3A'],
+    [0.75, '#8A7F74'],
+    [0.9, '#F2F4F7'],
+  ];
+  const matteOf = (color) => ({ color, metal: 0, rough: 0.95, rim: 0.25 });
+  const lowpoly = {
+    /** Matte flat-shaded material (what every 90s low-poly surface should use). */
+    mat: matteOf,
+    /**
+     * Faceted terrain centred on (x, y). color(h01, n) → css colour or material; default is a
+     * water → sand → grass → rock → snow ramp. water: height (0..1) to flatten into a lake.
+     * skirt (world units, 0 = none) adds soil walls under the edges: the floating diorama tile look.
+     */
+    terrain(m, { x = 0, y = 0, z = 0, size = 600, cells = 10, height = 80, seed = 4, jitter = 0.35, freq = 2.2, water = 0.18, color, skirt = 40, soil = '#6B4A3A' } = {}) {
+      const step = size / cells;
+      const rng = makeRng(seed);
+      const h01 = (u, v) => {
+        const h = 0.5 + 0.5 * (valueNoise2(u * freq, v * freq, seed) * 0.7 + valueNoise2(u * freq * 2.3, v * freq * 2.3, seed + 7) * 0.3);
+        return water != null ? Math.max(h, water) : h;
+      };
+      // Ground height at any world (x, y) on this terrain: plant trees, rocks and props with it.
+      m.heightAt = (wx, wy) => z + h01(clamp((wx - x + size / 2) / size), clamp((wy - y + size / 2) / size)) * height;
+      const V = [];
+      for (let j = 0; j <= cells; j++) {
+        const row = [];
+        for (let i = 0; i <= cells; i++) {
+          const edge = i === 0 || j === 0 || i === cells || j === cells;
+          const jx = edge ? 0 : (rng() - 0.5) * jitter * step;
+          const jy = edge ? 0 : (rng() - 0.5) * jitter * step;
+          const u = i / cells;
+          const v = j / cells;
+          const h = h01(u, v);
+          row.push([x - size / 2 + i * step + jx, y - size / 2 + j * step + jy, z + h * height, h]);
+        }
+        V.push(row);
+      }
+      const pick = (h01) => {
+        if (color) return color(h01);
+        let c = LOWPOLY_RAMP[0][1];
+        for (const [k, col] of LOWPOLY_RAMP) if (h01 >= k) c = col;
+        return matteOf(c);
+      };
+      const tri = (a, b, c) => {
+        const h = (a[3] + b[3] + c[3]) / 3;
+        const flatWater = water != null && a[3] <= water && b[3] <= water && c[3] <= water;
+        const mm = flatWater ? matteOf(LOWPOLY_RAMP[0][1]) : pick(h);
+        m.poly([a, b, c], typeof mm === 'string' ? matteOf(mm) : mm);
+      };
+      for (let j = 0; j < cells; j++) {
+        for (let i = 0; i < cells; i++) {
+          const a = V[j][i];
+          const b = V[j][i + 1];
+          const c = V[j + 1][i + 1];
+          const d = V[j + 1][i];
+          if ((i + j) % 2) {
+            tri(a, b, c);
+            tri(a, c, d);
+          } else {
+            tri(a, b, d);
+            tri(b, c, d);
+          }
+        }
+      }
+      if (skirt > 0) {
+        const zb = z - skirt;
+        const wall = (p, q, k) => m.poly([p, q, [q[0], q[1], zb], [p[0], p[1], zb]], matteOf(shade(soil, k % 2 ? 0.92 : 1)), { doubleSided: true });
+        for (let i = 0; i < cells; i++) {
+          wall(V[0][i], V[0][i + 1], i);
+          wall(V[cells][i], V[cells][i + 1], i);
+          wall(V[i][0], V[i + 1][0], i);
+          wall(V[i][cells], V[i + 1][cells], i);
+        }
+      }
+      return m;
+    },
+    /** Low-poly pine / round tree: 5-sided cone tiers on a 4-sided trunk. */
+    tree(m, { x = 0, y = 0, z = 0, h = 90, r = 28, tiers = 2, segs = 5, leaf = '#3F9E5A', trunk = '#7A4E2D', round = false } = {}) {
+      const xf = xform({ x, y, z });
+      m.lathe([[0, r * 0.18], [h * 0.3, r * 0.14]], { xf, mat: matteOf(trunk), segs: 4 });
+      if (round) {
+        m.lathe([[h * 0.28, 0.01], [h * 0.4, r], [h * 0.78, r * 0.9], [h, 0]], { xf, mat: matteOf(leaf), segs, phase: 0.3, capTop: false });
+        return m;
+      }
+      for (let k = 0; k < tiers; k++) {
+        const z0 = h * (0.25 + (k * 0.55) / tiers);
+        const rr = r * (1 - k * 0.22);
+        m.lathe([[z0, rr], [z0 + h * 0.5, 0]], { xf, mat: matteOf(shade(leaf, 1 + k * 0.06)), segs, phase: k * 0.6, capBottom: true });
+      }
+      return m;
+    },
+    /** Faceted boulder: a coarse lathe with its vertices pushed around. */
+    rock(m, { x = 0, y = 0, z = 0, r = 30, seed = 2, color = '#8A8F98', segs = 6, rough = 0.28 } = {}) {
+      const sub = mesh();
+      sub.lathe([[0, r * 0.75], [r * 0.45, r], [r * 0.95, r * 0.6], [r * 1.2, 0]], { xf: xform({ x, y, z }), mat: matteOf(color), segs, phase: seed, capBottom: true });
+      lowpoly.triangulate(sub);
+      lowpoly.jitter(sub, r * rough, seed);
+      return m.merge(sub);
+    },
+    /** Split every face into triangles (keeps shared vertices, so jitter stays watertight). */
+    triangulate(m) {
+      const out = [];
+      for (const f of m.faces) {
+        if (f.line || f.pts.length <= 3) {
+          out.push(f);
+          continue;
+        }
+        for (let i = 1; i < f.pts.length - 1; i++) out.push(Object.assign({}, f, { pts: [f.pts[0], f.pts[i], f.pts[i + 1]] }));
+      }
+      m.faces.length = 0;
+      for (const f of out) m.faces.push(f);
+      return m;
+    },
+    /** Push each shared vertex by a stable random offset (organic facets: rocks, hills, clouds). */
+    jitter(m, amount = 4, seed = 1) {
+      const rng = makeRng(seed);
+      const seen = new Set();
+      for (const f of m.faces) {
+        for (const p of f.pts) {
+          if (seen.has(p)) continue;
+          seen.add(p);
+          p[0] += (rng() - 0.5) * amount;
+          p[1] += (rng() - 0.5) * amount;
+          p[2] += (rng() - 0.5) * amount * 0.7;
+        }
+      }
+      return m;
+    },
+  };
+
   window.GerakStudio = {
     clamp,
     lerp,
@@ -2075,6 +3295,14 @@
     gfx,
     chart,
     cartoon,
+    wool,
+    pixel,
+    print,
+    comic,
+    ink,
+    soft,
+    flat,
+    lowpoly,
     init,
   };
 })();

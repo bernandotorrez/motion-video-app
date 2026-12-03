@@ -32,14 +32,35 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 
 ### Exact 1-by-1 Wizard Sequence (adapt language to ID or EN):
 
-1. **Step 1 — Gaya Visual**:
-   - `Animasi 2D Explainer (Rekomendasi — ilustrasi hidup, garis goyang tangan, panah & catatan)`
-   - `Animasi Isometrik 3D (dunia 3D isometrik, blok/gedung/mesin bongkar pasang, aliran energi menyala)`
-   - `Animasi 3D / Blueprint Teknis (cutaway teknis, zoom HUD, partikel aliran)`
-   - `Dokumenter & Sejarah Lukis (peta & ilustrasi klasik, sinematik hangat)`
-   - `Kartun Potongan Kertas (tekstur kertas, lampu sorot & bayangan lucu)`
-   - `Infografis & Data Modern (grafik bergerak, angka besar, perbandingan tajam)`
-   - `Kartun Lucu & Karakter Ekspresif (maskot chibi lucu berbicara sinkron suara, mata berkedip, bubble komik & warna cerah)`
+1. **Step 1 — Gaya Visual** (17 gaya, ditanyakan dalam 2 klik karena tiap pertanyaan maksimal 4 opsi):
+   - **Step 1A — Keluarga Gaya**:
+     - `Ilustrasi & Data (Rekomendasi — 2D Explainer, Kartun Flat, Line Art, Infografis)`
+     - `3D & Teknis (Isometrik 3D, Soft 3D, Blueprint Teknis, 90s Low Poly)`
+     - `Kartun & Kerajinan (Kartun Lucu, Potongan Kertas, Wol Rajut, Komik Vintage)`
+     - `Retro & Artistik (Halftone Print, Ink Silhouette, Dokumenter Lukis, Pixel Art 8/16-bit)`
+   - **Step 1B — Gaya** (tampilkan HANYA 4 gaya dari keluarga yang dipilih):
+     - *Ilustrasi & Data*:
+       - `Animasi 2D Explainer (Rekomendasi — ilustrasi hidup, garis goyang tangan, panah & catatan)`
+       - `Kartun Flat (vektor modern tanpa outline, bayangan panjang, karakter geometris, gerak tegas)`
+       - `Line Art (sketsa tinta yang menggambar sendiri, arsiran, 1 warna aksen di kertas hangat)`
+       - `Infografis & Data Modern (grafik bergerak, angka besar, perbandingan tajam)`
+     - *3D & Teknis*:
+       - `Animasi Isometrik 3D (dunia 3D isometrik, mesin & gedung realistis, aliran energi menyala)`
+       - `Soft 3D (render clay/mainan, bentuk bulat empuk, cahaya studio pastel, bayangan lembut)`
+       - `Animasi 3D / Blueprint Teknis (cutaway teknis, zoom HUD, partikel aliran)`
+       - `90s Low Poly (diorama 3D poligon kasar, kabut, nuansa game 3D tahun 90-an)`
+     - *Kartun & Kerajinan*:
+       - `Kartun Lucu & Karakter Ekspresif (maskot chibi bicara sinkron suara, mata berkedip, bubble komik)`
+       - `Kartun Potongan Kertas (tekstur kertas, lampu sorot & bayangan lucu)`
+       - `Animasi Wol & Rajut Stop-Motion (boneka rajut, benang berbulu, mata kancing & jahitan)`
+       - `Komik Vintage (panel komik 1960-an, titik Ben-Day, ledakan "BOOM!", kotak narasi)`
+     - *Retro & Artistik*:
+       - `Halftone Print (poster retro, titik cetak CMYK, kertas krem, tipografi poster tebal)`
+       - `Ink Silhouette (siluet tinta di langit senja, lapisan bukit parallax, sinematik puitis)`
+       - `Dokumenter & Sejarah Lukis (peta & ilustrasi klasik, sinematik hangat)`
+       - `Pixel Art Retro (8-bit atau 16-bit)` → lanjut **Step 1C**: `8-bit Sprite (arkade klasik, 16 warna, sprite kotak tegas)` atau `16-bit Pixel (konsol retro, langit gradasi, parallax & scanline)`
+   - **Langsung tanpa klik**: bila pengguna sudah menyebut gayanya (mis. *"gaya pixel 8-bit"*, *"low poly"*, *"komik jadul"*), lewati Step 1A/1B.
+   - **Agent teks biasa**: cetak ke-17 gaya sekaligus dalam 4 kelompok bernomor 1–17 (urutan sama dengan `references/styles.md`) dan minta 1 angka.
    - *(Tip in plain chat / extra option: ketik **"Gas"** kapan saja untuk langsung pakai semua rekomendasi!)*
 2. **Step 2 — Ukuran Video**:
    - `Vertikal 9:16 (Rekomendasi — TikTok, Reels, Shorts)`
@@ -71,14 +92,23 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 *(After the final question — or right after `"Gas"` — print a 1-line summary of the selected setup and IMMEDIATELY begin Step 1 of production!)*
 
 ### Honor Every Single User Answer Strictly!
-- **Style choice** → maps to `kawaii-story` (1), `isometric-3d` (2), `blueprint-3d` (3), `editorial-history` (4), `paper-cutout` (5), `infographic` (6), or `cute-cartoon` (7) in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
-  - `kawaii-story` → `references/2d-explainer-craft.md`
-  - `isometric-3d` → `references/iso-realism.md`
-  - `blueprint-3d` → `references/blueprint-craft.md` (+ `references/iso-realism.md` for 3D cutaway parts)
-  - `editorial-history` → `references/editorial-history-craft.md`
-  - `paper-cutout` → `references/paper-cutout-craft.md`
+- **Style choice** → maps to one of the 17 presets in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
+  - `kawaii-story` (2D Explainer) → `references/2d-explainer-craft.md`
+  - `flat-cartoon` → `references/flat-cartoon-craft.md`
+  - `line-art` → `references/line-art-craft.md`
   - `infographic` → `references/infographic-craft.md`
+  - `isometric-3d` → `references/iso-realism.md`
+  - `soft-3d` → `references/soft-3d-craft.md`
+  - `blueprint-3d` → `references/blueprint-craft.md` (+ `references/iso-realism.md` for 3D cutaway parts)
+  - `lowpoly-90s` → `references/lowpoly-90s-craft.md` (+ `references/iso-realism.md` for the mesh engine)
   - `cute-cartoon` → `references/cute-cartoon-craft.md`
+  - `paper-cutout` → `references/paper-cutout-craft.md`
+  - `knitted-wool` → `references/knitted-wool-craft.md`
+  - `vintage-comic` → `references/vintage-comic-craft.md`
+  - `halftone-print` → `references/halftone-print-craft.md`
+  - `ink-silhouette` → `references/ink-silhouette-craft.md`
+  - `editorial-history` → `references/editorial-history-craft.md`
+  - `pixel-8bit` (8-bit Sprite) and `pixel-16bit` (16-bit Pixel) → `references/pixel-art-craft.md`
 - **Format choice** → `9:16` (`1080×1920`), `16:9` (`1920×1080`), or `1:1` (`1080×1080`).
 - **Duration choice (STRICT Word-Budget Calibration!)**:
   Actual video duration with TTS is governed by spoken narration length (**~2.0–2.2 words/sec in Indonesian**, **~2.4–2.6 words/sec in English**, including pauses + `0.35s` scene transitions). NEVER overwrite a script that balloons past the user's target!
@@ -98,7 +128,7 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 
 ## The 5-Step Studio Production Pipeline (NEVER Skip Step 4!)
 
-Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (`2d-explainer-craft.md`, `iso-realism.md`, `blueprint-craft.md`, `editorial-history-craft.md`, `paper-cutout-craft.md`, `infographic-craft.md`, or `cute-cartoon-craft.md`).
+Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (for example `2d-explainer-craft.md`, `iso-realism.md`, `pixel-art-craft.md` or `vintage-comic-craft.md`; the full map is in Step 0).
 
 ### Step 1 — Plan & Write Voiceover Script (`script.json`)
 Create a clean workspace folder inside the user's current working directory (e.g., `./gerak-videos/<slug>/`).
