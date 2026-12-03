@@ -11,6 +11,11 @@ Read this before building any `pixel-8bit` or `pixel-16bit` video. The goal: a c
 | Finish | crisp, no scanlines | `pixel.scanlines()` light CRT |
 | Art | flat sprites, 1-colour sky, tile floors | gradient skies, parallax ridges, detailed sprites |
 
+
+**Golden Example (start here)**: open `examples/pixel-8bit.js` and `examples/pixel-16bit.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `pixel.art` — original sprite library: `heart`, `coin` / `coinMid` / `coinEdge` (spin frames), `star`, `droplet`, `cloud`, `bush`, `pine` (colours from `pixel.artColors`)
+- `pixel.sprite(..., { outline: '#0E0F1F' })` — 1-pixel dark outline, the 16-bit look
+
 ---
 
 ## 1. Level Design Sheet First

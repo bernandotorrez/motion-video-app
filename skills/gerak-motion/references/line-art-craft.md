@@ -2,6 +2,11 @@
 
 Read this before building any `line-art` video. The goal: elegant single-ink line drawing that draws itself on screen, like a designer sketching live on warm paper. Pressure-sensitive brush lines with tapered ends, a hand-drawn line boil, hatching for shade, and at most ONE accent colour. Minimal, smart and calm.
 
+
+**Golden Example (start here)**: open `examples/line-art.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `ink.colorFill(ctx, path2D, { color, dx, dy, progress })` — offset marker/watercolour pass under the ink, wiped on with a brushy edge
+- Handwritten notes rotated along arrows, one accent colour for arrows + key word
+
 ---
 
 ## 1. Sketchbook Sheet First

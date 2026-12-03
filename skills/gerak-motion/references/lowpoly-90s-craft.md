@@ -2,6 +2,12 @@
 
 Read this before building any `lowpoly-90s` video. The goal: the charm of late-90s real-time 3D. Faceted flat-shaded polygons, chunky low-segment models, floating diorama islands, distance fog, slightly jittery vertices, a low internal resolution, and bold chrome-era title type. Nostalgic, playful and clearly 3D.
 
+
+**Golden Example (start here)**: open `examples/lowpoly-90s.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `lowpoly.water()` animated faceted water + `terrain({ lake: 'hole' })` (draw the water mesh first, then the island) and `m.waterZ`
+- `lowpoly.cloud()` faceted clouds, `lowpoly.house()` gabled houses
+- Chrome-era title: gradient fill with a hard horizon break + thick dark outline
+
 ---
 
 ## 1. Diorama Sheet First

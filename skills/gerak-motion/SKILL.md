@@ -109,6 +109,7 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
   - `ink-silhouette` → `references/ink-silhouette-craft.md`
   - `editorial-history` → `references/editorial-history-craft.md`
   - `pixel-8bit` (8-bit Sprite) and `pixel-16bit` (16-bit Pixel) → `references/pixel-art-craft.md`
+  - **Golden examples**: the 9 newer styles (`soft-3d`, `flat-cartoon`, `line-art`, `halftone-print`, `pixel-16bit`, `ink-silhouette`, `vintage-comic`, `pixel-8bit`, `lowpoly-90s`) each ship a finished reference scene in `examples/<style-key>.js` (see `examples/README.md`). Open it after the playbook and match its quality bar: hero illustration, 3+ depth layers, ambient motion, styled title and labels.
 - **Format choice** → `9:16` (`1080×1920`), `16:9` (`1920×1080`), or `1:1` (`1080×1080`).
 - **Duration choice (STRICT Word-Budget Calibration!)**:
   Actual video duration with TTS is governed by spoken narration length (**~2.0–2.2 words/sec in Indonesian**, **~2.4–2.6 words/sec in English**, including pauses + `0.35s` scene transitions). NEVER overwrite a script that balloons past the user's target!

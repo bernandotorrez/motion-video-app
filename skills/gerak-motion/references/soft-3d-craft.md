@@ -2,6 +2,12 @@
 
 Read this before building any `soft-3d` video. The goal: a calm, premium "clay toy render" look, like a frame from a modern 3D product or app explainer. Rounded chunky shapes, soft pastel studio light, coloured bounce light, gentle specular, and soft contact shadows. Everything feels touchable and squishy, never hard-edged or glossy-plastic cheap.
 
+
+**Golden Example (start here)**: open `examples/soft-3d.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `soft.character()` — clay mascot with blinking glossy eyes, blush, mood mouth (`happy`/`wow`/`calm`/`sad`), `talk` for lip-sync, nub arms with `wave`
+- `soft.cloud()` puffy clay clouds, `soft.particles()` bokeh orbs, `soft.blur(ctx, px, draw)` depth of field, `soft.grain()` film grain
+- `soft.sphere({ ao })` now darkens the underside (ambient occlusion) by default
+
 ---
 
 ## 1. Toy Shelf Sheet First

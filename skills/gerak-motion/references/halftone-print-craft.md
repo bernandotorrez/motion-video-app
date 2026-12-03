@@ -2,6 +2,12 @@
 
 Read this before building any `halftone-print` video. The goal: everything looks printed on paper with a real dot screen, like a vintage poster, risograph zine or old magazine. Four-colour (CMYK) or duotone dots at classic screen angles, slightly misregistered plates, warm paper grain, and bold condensed poster type.
 
+
+**Golden Example (start here)**: open `examples/halftone-print.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `mode: 'riso'` with `print.risoInks.pinkBlue` / `pinkBlueYellow` / `tealOrange` / `greenRed` (2–3 spot drums)
+- `texture` (0.1–0.2) uneven ink take-up per dot, `print.grain()` paper grain
+- Poster layout: bare paper at the top for the headline, art inside an arched or framed window, registration marks
+
 ---
 
 ## 1. Print Job Sheet First

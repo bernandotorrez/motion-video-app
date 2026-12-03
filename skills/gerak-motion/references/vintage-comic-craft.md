@@ -2,6 +2,11 @@
 
 Read this before building any `vintage-comic` video. The goal: a 1950s–60s comic book page come to life. Heavy ink panel borders, Ben-Day dot tints, yellowed newsprint, bold action bursts with sound-effect lettering, narration boxes, speech balloons, and dramatic panel-by-panel pacing.
 
+
+**Golden Example (start here)**: open `examples/vintage-comic.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `comic.focusLines()` manga/comic speed focus lines (flicker at 8 fps), `comic.agePaper()` yellowed edges + crease + grain
+- Inked shapes: stroke at double width first, then fill, so overlapping sub-shapes merge into one clean silhouette
+
 ---
 
 ## 1. Comic Page Layout Sheet First

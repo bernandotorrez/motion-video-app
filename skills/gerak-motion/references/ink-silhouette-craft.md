@@ -2,6 +2,11 @@
 
 Read this before building any `ink-silhouette` video. The goal: a cinematic, poetic look built from solid dark silhouettes against a glowing sky, like shadow-puppet theatre or a sunset painting. Layered ridges with atmospheric depth, a big sun or moon, tiny figures that tell the story through pose alone, and slow parallax that feels like a film.
 
+
+**Golden Example (start here)**: open `examples/ink-silhouette.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `ink.mist()` haze bands between ridges, `ink.rays()` god rays, `ink.ripples()` water reflection streaks
+- A lake mirroring the sky + one hero animal/figure whose pose reads in pure black
+
 ---
 
 ## 1. Atmosphere Sheet First

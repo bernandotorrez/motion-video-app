@@ -2,6 +2,11 @@
 
 Read this before building any `flat-cartoon` video. The goal: bold, clean, modern flat vector animation, the kind used by popular science and brand explainer channels. Solid colour shapes, no outlines, simple geometric characters, long flat shadows, two-tone shading, and snappy confident motion. Clarity beats detail.
 
+
+**Golden Example (start here)**: open `examples/flat-cartoon.js` before writing scenes. It is a finished, QA-passed scene on the same topic for every style (the water cycle): copy its layer stack, motion and text treatment, then swap in your topic. New helpers it uses:
+- `flat.character()` — original geometric presenter with poses `idle`/`walk`/`point`/`cheer`/`think`, blinking, `talk`
+- `flat.cloud()`, `flat.arrow()` (curved draw-on explainer arrow, optional dashes), `flat.burst()` emphasis lines, `flat.grain()` print grain
+
 ---
 
 ## 1. Shape Kit Sheet First
