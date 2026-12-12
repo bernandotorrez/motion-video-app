@@ -22,7 +22,7 @@ const TARGETS = [
   { name: 'Gemini CLI', dir: join(HOME, '.gemini', 'skills', 'gerak-motion') },
 ];
 
-const COPY_ITEMS = ['SKILL.md', 'package.json', 'install.mjs', 'lib', 'references', 'scripts'];
+const COPY_ITEMS = ['SKILL.md', 'package.json', 'install.mjs', 'lib', 'references', 'scripts', 'examples'];
 
 function ensureDeps(dir) {
   if (existsSync(join(dir, 'node_modules', 'playwright-core')) && existsSync(join(dir, 'node_modules', 'msedge-tts'))) {

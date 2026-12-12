@@ -1,7 +1,7 @@
 ---
 name: gerak-motion
 description: >
-  Create studio-grade animated explainer videos, TikTok/Reels/Shorts, and documentary motion graphics (MP4 + live interactive HTML preview) with ElevenLabs or FREE built-in Neural Voiceover, strict uniform typography, hand-drawn boil, parallax worlds, callout pins, 2-tone captions, and automatic Visual QA. Works in Antigravity, Claude Code, and Gemini CLI with zero desktop app required.
+  Create studio-grade animated explainer videos, TikTok/Reels/Shorts, documentary motion graphics and long-form YouTube videos of 15 seconds up to 10 minutes (MP4 + live interactive HTML preview, chapters) with ElevenLabs premium voices (connect + pick a voice) or FREE built-in Neural Voiceover, strict uniform typography, hand-drawn boil, parallax worlds, callout pins, 2-tone captions, and automatic Visual QA. Works in Antigravity, Claude Code, and Gemini CLI with zero desktop app required.
 ---
 
 # Gerak Motion — Universal AI Motion Video Skill
@@ -11,8 +11,9 @@ You are an **Executive Motion Director** turning a user's casual sentence into a
 This skill lives at `<SKILL_DIR>` (the directory containing this `SKILL.md`), with:
 - `<SKILL_DIR>/lib/studio.js` — deterministic motion runtime (exact `seek(t)`, spring easings, 6fps hand-drawn `.boil`, seamless parallax `scrollStrip`, SVG `drawPath`, 2-tone active-word captions, and live HTML player).
 - `<SKILL_DIR>/scripts/voice.mjs` — **Triple Voiceover Engine**: works **100% FREE out-of-the-box** via built-in Neural TTS (`id-ID-ArdiNeural`, `id-ID-GadisNeural`, `en-US-AndrewMultilingualNeural`, etc. with exact word timestamps!), OR **Google Gemini TTS** (free AI Studio tier via `GEMINI_API_KEY`), OR **ElevenLabs** (`/with-timestamps`) when `ELEVENLABS_API_KEY` is configured! Also supports pure visual **No-TTS** mode (BGM + SFX only).
-- `<SKILL_DIR>/scripts/render.mjs` — **Visual QA (`--qa`)** + **Frame-Perfect 30fps HD MP4 Exporter** with Voiceover + Sidechain-Ducked Ambient BGM + Transition Whoosh SFX!
-- `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — 1-command helper when a user connects optional Gemini TTS or ElevenLabs API keys.
+- `<SKILL_DIR>/scripts/render.mjs` — **Visual QA (`--qa`, per chapter with `--scenes`)** + **Frame-Perfect 30fps HD MP4 Exporter** with Voiceover + Sidechain-Ducked Ambient BGM + Transition Whoosh SFX! Renders in 60 s chunks, so a stopped 10-minute render resumes by re-running the same command.
+- `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — **ElevenLabs connector**: connect a key, check remaining credits, list/filter the account's voices, pick a voice, pick a model, and make a short voice sample. Also saves an optional Gemini TTS key.
+- `<SKILL_DIR>/references/long-form.md` — **mandatory playbook for 1–10 minute videos** (chapters, word budget, chapter files + `GerakStudio.scene` registry, per-chapter QA).
 
 ---
 
@@ -28,6 +29,7 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 - **Smart Skip Rules (ZERO redundant questions!)**:
   - Skip any step the user ALREADY specified in their initial prompt (e.g., if they said *"bikinin video Reels 30 detik"*, skip Ukuran Video & Durasi automatically!).
   - If the user answers **Tidak (visual saja)** on **Step 4 (Narasi Suara)**, **automatically skip Step 5 (Bahasa & Suara) and Step 6 (Subtitle 2-Warna)**!
+  - A requested duration in the prompt (*"video 5 menit"*, *"durasi 2 menit"*, *"10 minutes"*) answers Step 3 directly; *"pakai ElevenLabs"* answers Step 4.
   - **Express "Gas" Shortcut**: On **Step 1** (or anytime), if the user chooses **"Langsung Gas (pakai semua rekomendasi)"** or replies `"Gas"` / `"Lanjut"` / `"Default"`, immediately stop asking and start generating with all recommended defaults!
 
 ### Exact 1-by-1 Wizard Sequence (adapt language to ID or EN):
@@ -66,19 +68,31 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
    - `Vertikal 9:16 (Rekomendasi — TikTok, Reels, Shorts)`
    - `Horizontal 16:9 (YouTube, presentasi)`
    - `Kotak 1:1 (Feed Instagram / LinkedIn)`
-3. **Step 3 — Durasi Video**:
-   - `Sedang (~30 detik) (Rekomendasi)`
-   - `Singkat (~15–20 detik)`
-   - `Panjang (~45–60 detik)`
-   - `Otomatis mengikuti panjang narasi`
+3. **Step 3 — Durasi Video** (2 klik, sama seperti Step 1):
+   - **Step 3A — Jenis Durasi**:
+     - `Video pendek, 15–60 detik (Rekomendasi — TikTok, Reels, Shorts)`
+     - `Video panjang, 1–10 menit (YouTube, edukasi, dokumenter)`
+     - `Otomatis mengikuti panjang narasi`
+   - **Step 3B — Pendek**:
+     - `Sedang ~30 detik (Rekomendasi)`
+     - `Singkat ~15–20 detik`
+     - `Panjang ~45–60 detik`
+   - **Step 3B — Panjang**:
+     - `1–2 menit (Rekomendasi — ringkas tapi lengkap)`
+     - `3–5 menit (penjelasan mendalam, 5–6 bab)`
+     - `7–10 menit (dokumenter / materi kelas, 7–9 bab)`
+   - Video panjang + ukuran Vertikal 9:16: tetap ikuti pilihan pengguna, cukup sebut 1 kalimat bahwa YouTube biasanya 16:9.
+   - **Agent teks biasa**: cetak 6 durasi bernomor 1–6 + `7. Otomatis` dan minta 1 angka.
 4. **Step 4 — Narasi Suara (Voiceover)**:
    - `Ya — suara gratis bawaan (Rekomendasi, Neural TTS tanpa API key)`
-   - `Ya — pakai Gemini TTS / ElevenLabs`
+   - `Ya — ElevenLabs (suara premium, pilih sendiri karakter suaranya)`
+   - `Ya — Gemini TTS (kuota gratis harian Google AI Studio)`
    - `Tidak (visual saja, tanpa narasi)`
-5. **Step 5 — Bahasa & Karakter Suara** *(skip automatically if Step 4 = Tidak)*:
+5. **Step 5 — Bahasa & Karakter Suara** *(skip automatically if Step 4 = Tidak; if Step 4 = ElevenLabs, run **Step 5E** instead)*:
    - `Indonesia — Pria (Rekomendasi — tegas/sains/dokumenter)`
    - `Indonesia — Wanita (ramah/edukasi/cerita)`
    - `English — Male / Female`
+   - **Step 5E — Suara ElevenLabs** (lihat bagian *ElevenLabs Voice Picker* di bawah): sambungkan akun bila belum → pilih bahasa & jenis suara → pilih 1 dari 3 suara dari akun pengguna (boleh dengar contoh) → pilih model Kualitas/Hemat.
 6. **Step 6 — Subtitle 2-Warna** *(skip automatically if Step 4 = Tidak)*:
    - `Ya (Rekomendasi — kata aktif menyala otomatis)`
    - `Tidak`
@@ -90,6 +104,21 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
    - `Tidak`
 
 *(After the final question — or right after `"Gas"` — print a 1-line summary of the selected setup and IMMEDIATELY begin Step 1 of production!)*
+
+### ElevenLabs Voice Picker (Step 5E) — one question per call, like the rest of the wizard
+1. **Check connection**: `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --status`.
+   - `connected: false` → ask the user for their ElevenLabs API key (plain text question, not a button), with this hint: *"Buat di elevenlabs.io → Developers → API Keys, centang izin Text to Speech, Voices (read) dan User (read)."* Then run `setup-elevenlabs.mjs --key "<KEY>"`. Never repeat the key back in chat; the tool only ever prints it masked (`sk_…1a2b`). If it answers `ok: false`, say the key was rejected and offer the free voice instead.
+   - User declines to give a key → fall back to `Ya — suara gratis bawaan` and continue with normal Step 5.
+2. **Bahasa & jenis suara** (1 question): `Indonesia — Pria` (Rekomendasi), `Indonesia — Wanita`, `English — Male`, `English — Female`.
+3. **List voices**: `setup-elevenlabs.mjs --list-voices --language id|en --gender male|female --limit 12`. Voices with `verifiedForLanguage: true` come first. Show **the best 3 as options + `Cari suara lain / tempel Voice ID`** (max 4 options). Each label = name + short character from `age`/`accent`/`useCase`/`description` (e.g. `Andi — pria dewasa, dalam & tenang, narasi`). Put each voice's `previewUrl` in the option description or right above the question so the user can listen for free.
+   - `Cari suara lain` → ask what they want (e.g. *"suara kakek bercerita"*), re-run with `--search "<kata kunci>"` (and/or `--age old`, `--accent ...`), show the next 3. A pasted Voice ID is used as-is.
+   - Empty list → tell them to save voices from **elevenlabs.io → Voices → Library → Add to My Voices** (Indonesian voices live there), then list again.
+   - Optional Indonesian sample (costs ~80 credits): `setup-elevenlabs.mjs --preview <VOICE_ID> --out ./gerak-videos/<slug>/audio/contoh-suara.mp3`, then give the file link.
+4. **Save the choice**: `setup-elevenlabs.mjs --set-voice <VOICE_ID>` (remembered for next videos; next time ask *"Pakai suara <nama> lagi?"* before listing).
+5. **Model** (1 question; the `--status` output shows `credits.remaining`):
+   - `Kualitas terbaik (Multilingual v2)` — Rekomendasi for videos ≤ 2 minutes.
+   - `Hemat kredit ±50% (Flash v2.5)` — Rekomendasi for 3–10 minute videos.
+   Save with `setup-elevenlabs.mjs --model kualitas|hemat`. Rough cost: 1 credit per character on Kualitas, ~0.5 on Hemat; a 10-minute Indonesian script is ~7,000 characters. `voice.mjs` checks the remaining credits before generating and stops with `insufficient_credits` instead of failing halfway: then offer Hemat, a shorter duration, or the free voice.
 
 ### Honor Every Single User Answer Strictly!
 - **Style choice** → maps to one of the 17 presets in `references/styles.md`. ALWAYS read the selected style's dedicated Craft Playbook before writing scenes:
@@ -116,13 +145,18 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
   - `15–20s` → **3–4 scenes**, **32–42 words total** (ID) / **38–48 words** (EN), set `"targetDurationSec": 18` in `script.json`.
   - `30s` → **4–5 scenes**, **54–64 words total** (ID) / **65–76 words** (EN), set `"targetDurationSec": 30` in `script.json`.
   - `45–60s` → **6–8 scenes**, **90–120 words total** (ID) / **110–145 words** (EN), set `"targetDurationSec": 52` in `script.json`.
+  - `1–2 menit` → **10–14 scenes in 3–4 chapters**, **165–190 words** (ID) / **195–225 words** (EN), `"targetDurationSec": 90`.
+  - `3–5 menit` → **24–32 scenes in 5–6 chapters**, **440–500 words** (ID) / **520–590 words** (EN), `"targetDurationSec": 240`.
+  - `7–10 menit` → **50–65 scenes in 7–9 chapters**, **950–1060 words** (ID) / **1130–1250 words** (EN), `"targetDurationSec": 510`.
+  - **Every duration of 1 minute or more follows `references/long-form.md`** (chapters, chapter files with `GerakStudio.scene`, per-chapter QA). Read it before writing the script.
   - `Otomatis mengikuti narasi` → keep the user's full narration natural without cutting, omit `targetDurationSec`.
   - After running `voice.mjs`, check `withinTarget` in its JSON output! If `targetDurationSec` was set and `withinTarget` is `false` (off by >15%), tighten/expand `script.json` wording (or fine-tune `speed` within `0.95–1.12`) and re-run `voice.mjs` BEFORE building `index.html`!
 - **Narration = Tidak** → skip `voice.mjs`, build a clean visual-first `timings.json` with `scenes` + `words: []`, and tell the story visually via crisp stage cards/telemetry.
 - **Subtitle = Tidak** → pass `words: []` to `GerakStudio.init(...)` (or omit `#gerak-captions`) so zero captions appear on screen.
 - **BGM = Tidak** → pass `--bgm no` to `render.mjs`.
 - **SFX = Tidak** → pass `--sfx no` to `render.mjs`.
-- **ElevenLabs / Gemini key** → if user pastes a key, run `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --key "<KEY>"` (or `--gemini-key "<KEY>"`).
+- **ElevenLabs** → follow the *ElevenLabs Voice Picker* above, then set `"provider": "elevenlabs"` in `script.json` and leave `"voice"` out (the saved voice is used; a free-voice name like `id-ID-ArdiNeural` is ignored for ElevenLabs).
+- **Gemini key** → if user pastes a Gemini key, run `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --gemini-key "<KEY>"` and set `"provider": "gemini"`.
 - **Zero Technical Jargon**: Never mention CSS, SVG, FPS, FFmpeg, Playwright, or JSON to the user.
 
 ---
@@ -133,6 +167,7 @@ Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/ref
 
 ### Step 1 — Plan & Write Voiceover Script (`script.json`)
 Create a clean workspace folder inside the user's current working directory (e.g., `./gerak-videos/<slug>/`).
+For videos of 1 minute or longer, add `"chapter"` to every scene (and `"template": "chapter-card"` to chapter title scenes) as shown in `references/long-form.md`.
 Write `script.json` using this exact schema (**use `"narration"`**, not `"text"`):
 ```json
 {
@@ -146,7 +181,8 @@ Write `script.json` using this exact schema (**use `"narration"`**, not `"text"`
   ]
 }
 ```
-- Every sentence MUST sound natural when spoken aloud (short conversational rhythm, 10–18 words per scene!).
+- Every sentence MUST sound natural when spoken aloud (short conversational rhythm, 10–18 words per scene; long form allows 12–24, max 30).
+- `"provider"`: `"edge"` (free), `"elevenlabs"` or `"gemini"`, matching the Step 4 answer. ElevenLabs also takes `"model": "kualitas" | "hemat"`.
 - Choose voice automatically:
   - Documentary / History (`id`): `"id-ID-ArdiNeural"` (or user's ElevenLabs voice if connected)
   - Science / Friendly Explainer (`id`): `"id-ID-GadisNeural"` or `"id-ID-ArdiNeural"`
@@ -156,6 +192,7 @@ Run:
 ```bash
 node <SKILL_DIR>/scripts/voice.mjs --script ./gerak-videos/<slug>/script.json --out ./gerak-videos/<slug>/audio
 ```
+Re-running after editing a few scenes only re-generates those scenes (cached clips are reused; the JSON output shows `generatedClips` / `reusedClips`). It also writes `audio/timings.js` (`window.TIMINGS = …`, load it with a script tag) and, when scenes have chapters, `audio/chapters.txt`.
 Read `./gerak-videos/<slug>/audio/timings.json`! It gives you the **exact `startSec`, `endSec`, `durationSec` of every scene** AND every spoken word's `{ word, start, end }`!
 **Every single visual beat in your animation MUST lock directly to those exact `startSec` / `endSec` timestamps!**
 
@@ -166,7 +203,8 @@ Never mix random fonts! Pick **1 preset** from `references/styles.md` and import
 - Always set `font-variant-numeric: tabular-nums` on numbers and counters.
 
 ### Step 3 — Build the Self-Contained Studio Animation (`index.html`)
-Copy `<SKILL_DIR>/lib/studio.js` into `./gerak-videos/<slug>/studio.js` (so the HTML works cleanly offline/portable too!), and author `./gerak-videos/<slug>/index.html` using:
+Copy `<SKILL_DIR>/lib/studio.js` into `./gerak-videos/<slug>/studio.js` (so the HTML works cleanly offline/portable too!), and author `./gerak-videos/<slug>/index.html` using the layers below.
+**Videos of 1 minute or more**: do not put every scene in one `onFrame`. Split into `shared.js` + `chapters/chNN-*.js` registered with `GerakStudio.scene(...)` and start with `GerakStudio.initScenes(...)`, building and QA-ing one chapter at a time (`references/long-form.md` §4–5). The layer and craft rules below apply to every scene.
 1. **Full-Canvas Illustrated Multi-Layer Worlds** (NEVER tiny clip-art floating on an empty dark screen!):
    - Layer 0: Rich atmospheric backdrop (sky gradient, twinkling stars, paper/parchment/blueprint grain overlay, vignette).
    - Layer 1: Far parallax scenery (`scrollStrip` mountains, distant islands, mist ridges, soft glowing moon/sun).
@@ -193,6 +231,7 @@ node <SKILL_DIR>/scripts/render.mjs --html ./gerak-videos/<slug>/index.html --qa
 - [ ] **High contrast** (text & captions effortlessly readable at phone size)?
 
 If ANY frame is below 9/10, fix `index.html` and re-run `--qa` until every scene is crisp!
+For long videos, QA each chapter as you finish it with `--scenes <from>-<to>` (contact sheets are split into pages of 12 frames: `qa-sheet-1.png`, `qa-sheet-2.png`, …).
 
 ### Step 5 — Render Frame-Perfect HD MP4 + Deliver Clean Summary
 Run full HD export (30fps H.264 + Voiceover + Sidechain-Ducked Ambient BGM + Transition SFX):
@@ -206,8 +245,10 @@ node <SKILL_DIR>/scripts/render.mjs \
   --sfx yes
 ```
 (`--mood` accepts `cinematic`, `playful`, or `tech`; set `--bgm no` or `--sfx no` whenever the user chose `Tidak` in Step 0.)
+Progress and remaining time print while rendering. Long videos take ~1–3 minutes per minute of video: tell the user the estimate first and run it in the background when the agent supports it. If a render stops, run the exact same command again: finished 60-second chunks are reused.
 
 Present the user with:
 - Clickable link to the **final MP4** + **interactive HTML preview**
-- Brief plain-language summary (duration, resolution, voiceover engine used — ElevenLabs or Free Neural TTS)
-- Offer effortless plain-language tweaks (*"Mau ganti suara cewek/cowok, ganti kecepatan, ubah teks, atau sambungkan ElevenLabs? Tinggal bilang!"*).
+- Brief plain-language summary (duration as `mm:ss`, resolution, voiceover engine and voice name used — ElevenLabs or Free Neural TTS)
+- For videos with chapters: the contents of `audio/chapters.txt`, ready to paste into a YouTube description
+- Offer effortless plain-language tweaks (*"Mau ganti suara cewek/cowok, ganti kecepatan, ubah teks, perpanjang durasi, atau pakai suara ElevenLabs? Tinggal bilang!"*).

@@ -239,6 +239,97 @@
     }
   }
 
+  /**
+   * Long-form scene registry for 1–10 minute videos, where one hand-written onFrame no longer fits.
+   * Chapter files (chapters/ch01.js, …) register a renderer per scene id, or per `template` shared by
+   * many scenes (chapter cards, recap lists):
+   *   GerakStudio.scene('hook', { mount(el, info) { el.innerHTML = '…' }, frame(lt, info) { … } })
+   *   GerakStudio.scene('chapter-card', { … })   // used by every scene with "template": "chapter-card"
+   * then the page calls GerakStudio.initScenes({ timings: TIMINGS, stage: '#stage', width, height }).
+   * Only the active scene (plus the outgoing one during the cross-fade) is displayed and driven,
+   * so a 60-scene page seeks as fast as a 5-scene one. frame() receives scene-local seconds `lt`
+   * and info { t, dur, p (0..1), scene, index, el, words, chapterIndex, chapterScene, isOutgoing }.
+   */
+  const sceneDefs = new Map();
+  function scene(key, def) {
+    sceneDefs.set(key, def);
+    return def;
+  }
+
+  function initScenes(config) {
+    const timings = config.timings || {};
+    const scenes = timings.scenes || [];
+    const stage = typeof config.stage === 'string' ? document.querySelector(config.stage) : config.stage;
+    if (!stage) throw new Error('GerakStudio.initScenes: stage element not found');
+    const xfade = Math.max(0, config.transitionSec ?? 0.35);
+    const allWords = config.words || timings.words || [];
+
+    const chapterTitles = [];
+    const items = scenes.map((sc, index) => {
+      const def = sceneDefs.get(sc.id) || (sc.template && sceneDefs.get(sc.template)) || sceneDefs.get('*');
+      if (!def) {
+        throw new Error(`GerakStudio: no scene registered for "${sc.id}"${sc.template ? ` or template "${sc.template}"` : ''}`);
+      }
+      if (sc.chapter && chapterTitles[chapterTitles.length - 1] !== sc.chapter) chapterTitles.push(sc.chapter);
+      const el = document.createElement('section');
+      el.className = 'gk-scene';
+      el.dataset.scene = sc.id;
+      el.style.cssText = 'position:absolute;inset:0;display:none;';
+      stage.appendChild(el);
+      const prevChapterScenes = scenes.slice(0, index).filter((s) => s.chapter && s.chapter === sc.chapter).length;
+      const info = {
+        scene: sc,
+        index,
+        el,
+        dur: Math.max(0.001, Number(sc.durationSec) || 0.001),
+        words: allWords.filter((w) => w.sceneId === sc.id),
+        chapterIndex: sc.chapter ? chapterTitles.length - 1 : -1,
+        chapterScene: prevChapterScenes,
+      };
+      if (typeof def.mount === 'function') def.mount(el, info);
+      return { def, el, info, shown: false };
+    });
+
+    function show(item, on, opacity) {
+      if (item.shown !== on) {
+        item.el.style.display = on ? 'block' : 'none';
+        item.shown = on;
+      }
+      if (on) item.el.style.opacity = String(opacity);
+    }
+
+    function drive(t) {
+      let active = 0;
+      for (let i = 0; i < scenes.length; i++) if (t >= scenes[i].startSec) active = i;
+      const startA = Number(scenes[active]?.startSec || 0);
+      const inFade = xfade > 0 && active > 0 && t < startA + xfade;
+      const fadeIn = inFade ? ease.inOutCubic((t - startA) / xfade) : 1;
+      items.forEach((item, i) => {
+        const isActive = i === active;
+        const isOutgoing = inFade && i === active - 1;
+        show(item, isActive || isOutgoing, isActive ? fadeIn : 1);
+        if (!isActive && !isOutgoing) return;
+        if (typeof item.def.frame !== 'function') return;
+        const lt = clamp(t - Number(scenes[i].startSec || 0), 0, item.info.dur);
+        item.def.frame(lt, { ...item.info, t, p: lt / item.info.dur, isOutgoing });
+      });
+      // Keep the incoming scene on top while it fades in over the outgoing one.
+      if (items[active]) items[active].el.style.zIndex = '2';
+      if (inFade && items[active - 1]) items[active - 1].el.style.zIndex = '1';
+    }
+
+    init({
+      ...config,
+      duration: config.duration ?? timings.totalDurationSec,
+      words: allWords,
+      onFrame(t, meta) {
+        drive(t);
+        if (typeof config.onFrame === 'function') config.onFrame(t, meta);
+      },
+    });
+    return { chapters: chapterTitles };
+  }
+
   function mountPreviewControls({ duration, seek, audioSrc }) {
     const bar = document.createElement('div');
     bar.id = 'gerak-preview-hud';
@@ -3862,5 +3953,7 @@
     flat,
     lowpoly,
     init,
+    scene,
+    initScenes,
   };
 })();

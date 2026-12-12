@@ -10,6 +10,12 @@
  *     (set GEMINI_API_KEY env or save via setup-elevenlabs.mjs --gemini-key).
  *  3. ElevenLabs (if ELEVENLABS_API_KEY env or ~/.gerak-motion/config.json is set)
  *     → uses /v1/text-to-speech/:voiceId/with-timestamps for exact word alignment!
+ *     Checks remaining credits BEFORE generating and stops early if the script would not fit.
+ *
+ * Long videos (1–10 min): every scene clip is cached by a hash of its text + voice + model + speed,
+ * so re-running after editing 1 scene only re-generates that scene (no wasted ElevenLabs credits).
+ * Scenes may carry "chapter" (→ timings.chapters + YouTube-ready chapters.txt), "template",
+ * "visual" and a per-scene "voice" override (dialogue / dubbing).
  *
  * Usage:
  *   node voice.mjs --script script.json --out ./build/audio
@@ -19,19 +25,21 @@
  *     "language": "id",
  *     "voice": "auto",            // optional: Edge voice, Gemini voice (Kore/Orus/Puck), or ElevenLabs voiceId
  *     "provider": "auto",         // "auto" | "edge" | "gemini" | "elevenlabs"
- *     "speed": 1.0,               // 0.8 .. 1.25
+ *     "model": "kualitas",        // ElevenLabs only: "kualitas" | "hemat" | any model id
+ *     "speed": 1.0,               // 0.8 .. 1.25 (ElevenLabs clamps to 0.7 .. 1.2)
  *     "scenes": [
- *       { "id": "s1", "narration": "...", "padSec": 0.45 }
+ *       { "id": "s1", "chapter": "Bab 1 — Awal Mula", "narration": "...", "padSec": 0.45 }
  *     ]
  *   }
+ *
+ * Flags: --provider, --voice, --model, --force (ignore credit check), --no-cache
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
-
-const CONFIG_PATH = join(homedir(), '.gerak-motion', 'config.json');
+import { creditPerChar, getSubscription, readConfig, resolveModelId, synthesize as synthElevenLabs } from './elevenlabs.mjs';
 
 const EDGE_DEFAULT_VOICES = {
   id: 'id-ID-ArdiNeural',
@@ -42,7 +50,6 @@ const EDGE_DEFAULT_VOICES = {
   'en-female': 'en-US-AvaMultilingualNeural',
 };
 
-const ELEVEN_DEFAULT_VOICE = 'pNInz6obpgDQGcFmaJgB'; // Adam (clear documentary narrator)
 const GEMINI_DEFAULT_VOICE = 'Orus'; // Authoritative warm narrator (alternatives: Kore, Puck, Aoede)
 
 function wrapPcmAsWav(pcm, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
@@ -99,15 +106,6 @@ async function synthGemini({ text, voiceName, apiKey, speed, modelId }) {
   return { audio, ext: 'wav', words: [] };
 }
 
-function readConfig() {
-  try {
-    if (existsSync(CONFIG_PATH)) return JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
-  } catch {
-    // ignore malformed config
-  }
-  return {};
-}
-
 function parseArgs(argv) {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
@@ -156,63 +154,6 @@ function proportionalWords(text, durationSec) {
     cur += span;
     return { word, start, end: Number(cur.toFixed(3)) };
   });
-}
-
-function elevenAlignmentToWords(alignment) {
-  if (!alignment?.characters?.length) return [];
-  const chars = alignment.characters;
-  const starts = alignment.character_start_times_seconds || [];
-  const ends = alignment.character_end_times_seconds || [];
-  const words = [];
-  let buf = '';
-  let wStart = null;
-  let wEnd = 0;
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    if (/\s/.test(ch)) {
-      if (buf) {
-        words.push({ word: buf, start: Number(wStart.toFixed(3)), end: Number(wEnd.toFixed(3)) });
-        buf = '';
-        wStart = null;
-      }
-    } else {
-      if (wStart === null) wStart = starts[i] ?? wEnd;
-      wEnd = ends[i] ?? wStart + 0.08;
-      buf += ch;
-    }
-  }
-  if (buf) words.push({ word: buf, start: Number(wStart.toFixed(3)), end: Number(wEnd.toFixed(3)) });
-  return words;
-}
-
-async function synthElevenLabs({ text, voiceId, apiKey, speed, modelId }) {
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'xi-api-key': apiKey,
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify({
-      text,
-      model_id: modelId || 'eleven_multilingual_v2',
-      voice_settings: {
-        stability: 0.48,
-        similarity_boost: 0.78,
-        style: 0.25,
-        speed: Math.min(1.2, Math.max(0.7, speed || 1.0)),
-      },
-    }),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`ElevenLabs HTTP ${res.status}: ${body.slice(0, 240)}`);
-  }
-  const json = await res.json();
-  const audio = Buffer.from(json.audio_base64, 'base64');
-  const words = elevenAlignmentToWords(json.alignment || json.normalized_alignment);
-  return { audio, words };
 }
 
 async function synthEdgeNeural({ text, voiceName, speed }) {
@@ -270,10 +211,71 @@ async function synthEdgeNeural({ text, voiceName, speed }) {
   return { audio, words };
 }
 
+function isRetryable(err) {
+  if (typeof err?.retryable === 'boolean') return err.retryable;
+  const status = Number(/HTTP (\d{3})/.exec(String(err?.message))?.[1] || 0);
+  return status === 0 || status === 429 || status >= 500;
+}
+
+// Long scripts make 30–60 calls; one network hiccup must not throw away the whole run.
+async function withRetry(label, fn, attempts = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (i >= attempts || !isRetryable(err)) throw err;
+      const waitMs = 1500 * 2 ** (i - 1);
+      console.error(`[voice] ${label} gagal (${err.message.slice(0, 120)}), coba lagi ${i}/${attempts - 1} dalam ${waitMs / 1000}s…`);
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${String(m).padStart(2, '0')}:${r}`;
+}
+
+function buildChapters(scenes) {
+  const chapters = [];
+  for (const sc of scenes) {
+    if (!sc.chapter) continue;
+    const last = chapters[chapters.length - 1];
+    if (last && last.title === sc.chapter) {
+      last.endSec = sc.endSec;
+      last.sceneIds.push(sc.id);
+    } else {
+      chapters.push({ title: sc.chapter, startSec: sc.startSec, endSec: sc.endSec, sceneIds: [sc.id] });
+    }
+  }
+  return chapters;
+}
+
+const GEMINI_VOICES = new Set(['Orus', 'Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda', 'Zephyr']);
+const isEdgeVoice = (v) => /^[a-z]{2,3}-[A-Z]{2}-\w+Neural$/.test(v);
+
+// A script written for the free voice keeps "voice": "id-ID-ArdiNeural"; switching it to ElevenLabs
+// must not send that name to ElevenLabs as a voice id.
+function voiceFitsProvider(voice, provider) {
+  if (provider === 'edge') return isEdgeVoice(voice);
+  if (provider === 'gemini') return GEMINI_VOICES.has(voice);
+  return !isEdgeVoice(voice) && !GEMINI_VOICES.has(voice);
+}
+
+function pickProvider(requested, keys) {
+  if (['elevenlabs', 'gemini', 'edge'].includes(requested)) return requested;
+  if (keys.eleven) return 'elevenlabs';
+  if (keys.gemini) return 'gemini';
+  return 'edge';
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.script || !args.out) {
-    console.error('Usage: node voice.mjs --script <script.json> --out <outDir>');
+    console.error('Usage: node voice.mjs --script <script.json> --out <outDir> [--provider edge|gemini|elevenlabs] [--voice ID] [--model kualitas|hemat] [--force] [--no-cache]');
     process.exit(1);
   }
 
@@ -284,22 +286,10 @@ async function main() {
   const cfg = readConfig();
   const elevenKey = process.env.ELEVENLABS_API_KEY || cfg.elevenlabsApiKey || '';
   const geminiKey = process.env.GEMINI_API_KEY || cfg.geminiApiKey || '';
-  const requestedProvider = args.provider || script.provider || 'auto';
-  const provider =
-    requestedProvider === 'elevenlabs'
-      ? 'elevenlabs'
-      : requestedProvider === 'gemini'
-        ? 'gemini'
-        : requestedProvider === 'edge'
-          ? 'edge'
-          : elevenKey
-            ? 'elevenlabs'
-            : geminiKey
-              ? 'gemini'
-              : 'edge';
+  const provider = pickProvider(args.provider || script.provider || 'auto', { eleven: elevenKey, gemini: geminiKey });
 
   if (provider === 'elevenlabs' && !elevenKey) {
-    console.error('ELEVENLABS_API_KEY belum diset. Jalankan setup-elevenlabs.mjs atau gunakan provider "auto"/"edge".');
+    console.error('ElevenLabs belum tersambung. Jalankan: node setup-elevenlabs.mjs --key YOUR_KEY (atau pakai provider "edge" yang gratis).');
     process.exit(1);
   }
   if (provider === 'gemini' && !geminiKey) {
@@ -309,50 +299,133 @@ async function main() {
 
   const lang = (script.language || 'id').toLowerCase();
   const speed = Number(script.speed || 1.0);
+  const elevenModel = resolveModelId(args.model || script.model || cfg.elevenlabsModelId);
+  const explicitVoice = [args.voice, script.voice].find((v) => v && v !== 'auto' && voiceFitsProvider(v, provider));
+  if (script.voice && script.voice !== 'auto' && !voiceFitsProvider(script.voice, provider)) {
+    console.error(`[voice] "${script.voice}" bukan suara ${provider}; memakai suara ${provider} yang tersimpan.`);
+  }
   const voiceChoice =
-    args.voice && args.voice !== 'auto'
-      ? args.voice
-      : script.voice && script.voice !== 'auto'
-        ? script.voice
-        : provider === 'elevenlabs'
-          ? cfg.elevenlabsVoiceId || ELEVEN_DEFAULT_VOICE
-          : provider === 'gemini'
-            ? cfg.geminiVoiceId || GEMINI_DEFAULT_VOICE
-            : EDGE_DEFAULT_VOICES[lang] || EDGE_DEFAULT_VOICES[lang.slice(0, 2)] || EDGE_DEFAULT_VOICES.id;
+    explicitVoice ||
+    (provider === 'elevenlabs'
+      ? cfg.elevenlabsVoiceId
+      : provider === 'gemini'
+        ? cfg.geminiVoiceId || GEMINI_DEFAULT_VOICE
+        : EDGE_DEFAULT_VOICES[lang] || EDGE_DEFAULT_VOICES[lang.slice(0, 2)] || EDGE_DEFAULT_VOICES.id);
+
+  if (provider === 'elevenlabs' && !voiceChoice) {
+    console.error('Belum ada suara ElevenLabs yang dipilih. Jalankan: node setup-elevenlabs.mjs --list-voices lalu --set-voice <VOICE_ID>.');
+    process.exit(1);
+  }
+
+  const scenes = (script.scenes || []).map((sc, i) => ({
+    ...sc,
+    id: sc.id || `scene-${i + 1}`,
+    text: String(sc.narration ?? sc.text ?? '').trim(),
+  }));
+  const useCache = !args['no-cache'];
+  const clipExt = provider === 'gemini' ? 'wav' : 'mp3';
+  const providerModel = provider === 'elevenlabs' ? elevenModel : provider === 'gemini' ? cfg.geminiModelId || 'default' : 'edge';
+  const hashOf = (sc) =>
+    createHash('sha1')
+      .update(JSON.stringify([provider, providerModel, sc.voice || voiceChoice, speed, sc.text]))
+      .digest('hex')
+      .slice(0, 16);
+  const cachedMeta = (sc) => {
+    const metaPath = join(outDir, `vo-${sc.id}.json`);
+    const clipPath = join(outDir, `vo-${sc.id}.${clipExt}`);
+    if (!useCache || !existsSync(metaPath) || !existsSync(clipPath)) return null;
+    try {
+      const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+      return meta.hash === hashOf(sc) ? meta : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Credit preflight: a 10-minute script is ~8,000 characters, which can exceed a free/starter plan.
+  if (provider === 'elevenlabs') {
+    const pendingChars = scenes.filter((sc) => sc.text && !cachedMeta(sc)).reduce((n, sc) => n + sc.text.length, 0);
+    const estimate = Math.ceil(pendingChars * creditPerChar(elevenModel));
+    try {
+      const sub = await getSubscription(elevenKey);
+      console.error(`[voice] ElevenLabs: perlu ±${estimate} kredit, sisa ${sub.remaining} (paket ${sub.tier}${sub.resetsAt ? `, reset ${sub.resetsAt}` : ''}).`);
+      if (estimate > sub.remaining && !args.force) {
+        console.error(
+          JSON.stringify({
+            ok: false,
+            reason: 'insufficient_credits',
+            neededCredits: estimate,
+            remainingCredits: sub.remaining,
+            resetsAt: sub.resetsAt,
+            hint: 'Pilih model "hemat" (--model hemat), persingkat naskah, isi ulang kredit, atau pakai suara gratis (--provider edge). Tambahkan --force untuk tetap mencoba.',
+          }),
+        );
+        process.exit(2);
+      }
+    } catch (err) {
+      // Keys created with restricted scopes may not read the subscription; generation can still work.
+      console.error(`[voice] Tidak bisa membaca sisa kredit (${err.message.slice(0, 100)}). Lanjut tanpa pengecekan.`);
+    }
+  }
 
   const sceneManifest = [];
   const allWords = [];
   const concatEntries = [];
   let cursorSec = 0;
+  let generated = 0;
+  let reused = 0;
 
-  for (let i = 0; i < (script.scenes || []).length; i++) {
-    const sc = script.scenes[i];
-    const id = sc.id || `scene-${i + 1}`;
-    const text = String(sc.narration ?? sc.text ?? '').trim();
+  for (let i = 0; i < scenes.length; i++) {
+    const sc = scenes[i];
+    const { id, text } = sc;
     const padSec = Number(sc.padSec ?? 0.45);
-    const clipExt = provider === 'gemini' ? 'wav' : 'mp3';
     const clipPath = join(outDir, `vo-${id}.${clipExt}`);
     const paddedPath = join(outDir, `vo-${id}-padded.wav`);
+    const passthrough = Object.fromEntries(['chapter', 'template', 'visual', 'title'].filter((k) => sc[k] !== undefined).map((k) => [k, sc[k]]));
 
     if (!text) {
       const dur = Number(sc.durationSec || 3.5);
       execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', dur.toFixed(3), paddedPath], { stdio: 'ignore' });
       concatEntries.push(paddedPath);
-      sceneManifest.push({ id, startSec: Number(cursorSec.toFixed(3)), endSec: Number((cursorSec + dur).toFixed(3)), durationSec: dur, audioDurationSec: 0, narration: '' });
+      sceneManifest.push({ id, ...passthrough, startSec: Number(cursorSec.toFixed(3)), endSec: Number((cursorSec + dur).toFixed(3)), durationSec: dur, audioDurationSec: 0, narration: '' });
       cursorSec += dur;
       continue;
     }
 
-    let synth;
-    if (provider === 'elevenlabs') {
-      synth = await synthElevenLabs({ text, voiceId: voiceChoice, apiKey: elevenKey, speed, modelId: cfg.elevenlabsModelId });
-    } else if (provider === 'gemini') {
-      synth = await synthGemini({ text, voiceName: voiceChoice, apiKey: geminiKey, speed, modelId: cfg.geminiModelId });
+    const sceneVoice = sc.voice || voiceChoice;
+    let words;
+    const cached = cachedMeta(sc);
+    if (cached) {
+      words = cached.words || [];
+      reused++;
     } else {
-      synth = await synthEdgeNeural({ text, voiceName: voiceChoice, speed });
+      console.error(`[voice] ${i + 1}/${scenes.length} ${id} (${provider})…`);
+      const synth = await withRetry(id, () => {
+        if (provider === 'elevenlabs') {
+          return synthElevenLabs({
+            text,
+            voiceId: sceneVoice,
+            apiKey: elevenKey,
+            speed,
+            modelId: elevenModel,
+            language: lang.slice(0, 2),
+            // Neighbouring lines keep intonation continuous across scene cuts in long narration.
+            previousText: scenes[i - 1]?.text || undefined,
+            nextText: scenes[i + 1]?.text || undefined,
+            voiceSettings: script.voiceSettings,
+          });
+        }
+        if (provider === 'gemini') {
+          return synthGemini({ text, voiceName: sceneVoice, apiKey: geminiKey, speed, modelId: cfg.geminiModelId });
+        }
+        return synthEdgeNeural({ text, voiceName: sceneVoice, speed });
+      });
+      writeFileSync(clipPath, synth.audio);
+      words = synth.words || [];
+      writeFileSync(join(outDir, `vo-${id}.json`), `${JSON.stringify({ hash: hashOf(sc), words })}\n`);
+      generated++;
     }
 
-    writeFileSync(clipPath, synth.audio);
     const audioDur = probeDurationSec(clipPath) || Math.max(1.5, text.split(/\s+/).length * 0.42);
     const sceneDur = Math.max(Number(sc.minDurationSec || 2.4), audioDur + padSec);
     const leadSilence = Number(sc.leadSec ?? 0.15);
@@ -377,7 +450,7 @@ async function main() {
     );
     concatEntries.push(paddedPath);
 
-    const localWords = synth.words?.length ? synth.words : proportionalWords(text, audioDur);
+    const localWords = words.length ? words : proportionalWords(text, audioDur);
     for (const w of localWords) {
       allWords.push({
         sceneId: id,
@@ -389,6 +462,8 @@ async function main() {
 
     sceneManifest.push({
       id,
+      ...passthrough,
+      ...(sc.voice ? { voice: sc.voice } : {}),
       startSec: Number(cursorSec.toFixed(3)),
       endSec: Number((cursorSec + totalSceneDur).toFixed(3)),
       durationSec: totalSceneDur,
@@ -420,28 +495,45 @@ async function main() {
       ? "All scenes had empty narration; check script.json uses the 'narration' field."
       : null;
 
+  const chapters = buildChapters(sceneManifest);
+  let chaptersTxt = null;
+  if (chapters.length) {
+    // YouTube only turns this into chapters when the first stamp is 00:00.
+    chaptersTxt = join(outDir, 'chapters.txt');
+    writeFileSync(chaptersTxt, `${chapters.map((c, idx) => `${idx === 0 ? '00:00' : fmtClock(c.startSec)} ${c.title}`).join('\n')}\n`);
+  }
+
   const manifest = {
     provider,
     voice: voiceChoice,
+    ...(provider === 'elevenlabs' ? { model: elevenModel } : {}),
     language: lang,
     totalDurationSec,
     ...(targetDurationSec ? { targetDurationSec, durationDeltaSec, withinTarget } : {}),
     voiceoverWav: masterWav,
     voiceoverMp3: masterMp3,
+    ...(chapters.length ? { chapters } : {}),
     scenes: sceneManifest,
     words: allWords,
   };
   const timingsPath = join(outDir, 'timings.json');
   writeFileSync(timingsPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  // file:// pages cannot fetch() JSON, so a script-tag twin lets long-form pages load timings without inlining them.
+  writeFileSync(join(outDir, 'timings.js'), `window.TIMINGS = ${JSON.stringify(manifest)};\n`);
   console.log(
     JSON.stringify({
       ok: true,
       provider,
       voice: voiceChoice,
+      ...(provider === 'elevenlabs' ? { model: elevenModel } : {}),
       totalDurationSec,
+      totalDuration: fmtClock(totalDurationSec),
       ...(targetDurationSec ? { targetDurationSec, durationDeltaSec, withinTarget, ...(durationNote ? { durationNote } : {}) } : {}),
       ...(warning ? { warning } : {}),
       scenes: sceneManifest.length,
+      generatedClips: generated,
+      reusedClips: reused,
+      ...(chapters.length ? { chapters: chapters.length, chaptersTxt } : {}),
       words: allWords.length,
       timingsPath,
       voiceoverMp3: masterMp3,

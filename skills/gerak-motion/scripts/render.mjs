@@ -5,16 +5,22 @@
  * Modes:
  *   1. Visual QA mode (--qa): captures 1 crisp PNG per scene (at mid-beat) so the AI
  *      can visually inspect typography, contrast, layout, and captions BEFORE rendering MP4!
- *   2. Full MP4 export: drives window.__GERAK_SEEK__(t) at exact 30fps, pipes raw PNG frames
- *      into FFmpeg H.264 (yuv420p, crf 18), and mixes Voiceover + Auto-Ducked Ambient BGM + SFX!
+ *      Long videos: --scenes "1-8" (or "3,5,9") checks one chapter at a time; contact sheets
+ *      are paged grids (qa-sheet-1.png, qa-sheet-2.png, …) of at most 12 frames each.
+ *   2. Full MP4 export: drives window.__GERAK_SEEK__(t) at exact 30fps, encodes the video in
+ *      chunks of --chunk-sec (default 60s) and mixes Voiceover + Auto-Ducked Ambient BGM + SFX!
+ *      Finished chunks are kept until the final MP4 exists, so re-running the same command after a
+ *      crash resumes where it stopped (chunks are re-rendered when the HTML/JS changed).
  *
  * Usage:
  *   node render.mjs --html ./scene.html --qa ./qa --times "1.8,6.2,11.0,15.5"
+ *   node render.mjs --html ./scene.html --qa ./qa --timings ./audio/timings.json --qa-multi --scenes 9-16
  *   node render.mjs --html ./scene.html --out ./output.mp4 --timings ./audio/timings.json --mood cinematic
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 
@@ -103,13 +109,19 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', enable
     );
   }
 
-  // Build subtle transition whoosh SFX at each scene change (after scene 0) when enabled
+  // Build subtle transition whoosh SFX at each scene change (after scene 0) when enabled.
+  // One whoosh file is split N ways: a 10-minute video has 60+ transitions, and one input per
+  // transition used to mean 60+ temp files and ffmpeg inputs.
   const transitionTimes = enableSfx ? scenes.slice(1).map((s) => Math.max(0, Number(s.startSec) - 0.12)) : [];
-  const baseInputsCount = (voiceWav ? 1 : 0) + (enableBgm ? 1 : 0);
   const sfxInputs = [];
-  const sfxFilters = [];
-  transitionTimes.forEach((ts, idx) => {
-    const sfxFile = `${outAudioPath}.sfx${idx}.wav`;
+  const sfxGraph = (inputIndex) => {
+    if (!transitionTimes.length) return [];
+    const n = transitionTimes.length;
+    const split = n === 1 ? `[${inputIndex}:a]anull[w0]` : `[${inputIndex}:a]asplit=${n}${transitionTimes.map((_, i) => `[w${i}]`).join('')}`;
+    return [split, ...transitionTimes.map((ts, i) => `[w${i}]adelay=${Math.round(ts * 1000)}|${Math.round(ts * 1000)}[sfx${i}]`)];
+  };
+  if (transitionTimes.length) {
+    const sfxFile = `${outAudioPath}.sfx.wav`;
     execFileSync(
       'ffmpeg',
       [
@@ -127,9 +139,8 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', enable
       { stdio: 'ignore' },
     );
     sfxInputs.push('-i', sfxFile);
-    const delayMs = Math.round(ts * 1000);
-    sfxFilters.push(`[${baseInputsCount + idx}:a]adelay=${delayMs}|${delayMs}[sfx${idx}]`);
-  });
+  }
+  const sfxFilters = sfxGraph((voiceWav ? 1 : 0) + (enableBgm ? 1 : 0));
 
   // Case A: Voiceover ONLY (no BGM, no SFX)
   if (voiceWav && !enableBgm && !sfxInputs.length) {
@@ -152,7 +163,7 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', enable
   if (!voiceWav && !enableBgm && sfxInputs.length) {
     const silencePath = `${outAudioPath}.bgm.wav`;
     execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', durationSec.toFixed(3), silencePath], { stdio: 'ignore' });
-    const shiftedSfx = transitionTimes.map((ts, idx) => `[${idx + 1}:a]adelay=${Math.round(ts * 1000)}|${Math.round(ts * 1000)}[sfx${idx}]`);
+    const shiftedSfx = sfxGraph(1);
     const labels = ['[0:a]', ...transitionTimes.map((_, i) => `[sfx${i}]`)].join('');
     execFileSync(
       'ffmpeg',
@@ -212,6 +223,64 @@ function buildMasterAudio({ durationSec, timingsPath, mood = 'cinematic', enable
   return outAudioPath;
 }
 
+/** "1-8", "3,5,9-12" or empty (= all) → Set of 1-based scene numbers. */
+function parseSceneSelection(spec, count) {
+  const all = new Set(Array.from({ length: count }, (_, i) => i + 1));
+  if (!spec || spec === true) return all;
+  const picked = new Set();
+  for (const part of String(spec).split(',')) {
+    const [a, b] = part.split('-').map((n) => Number(n.trim()));
+    if (!Number.isFinite(a)) continue;
+    const hi = Number.isFinite(b) ? b : a;
+    for (let n = Math.min(a, hi); n <= Math.max(a, hi); n++) if (all.has(n)) picked.add(n);
+  }
+  return picked;
+}
+
+/** Paged grid contact sheets (max 12 frames each) so 60-scene videos stay readable. */
+function buildContactSheets(files, qaDir, width, height) {
+  const scale = 480 / Math.max(width, height);
+  const tileW = Math.round((width * scale) / 2) * 2;
+  const tileH = Math.round((height * scale) / 2) * 2;
+  const cols = width >= height ? 3 : 4;
+  const perSheet = 12;
+  const pages = Math.ceil(files.length / perSheet);
+  const out = [];
+  for (let p = 0; p < pages; p++) {
+    const batch = files.slice(p * perSheet, (p + 1) * perSheet);
+    const sheetPath = join(qaDir, pages === 1 ? 'qa-sheet.png' : `qa-sheet-${p + 1}.png`);
+    const inputs = batch.flatMap((f) => ['-i', f.path]);
+    const scaled = batch.map((_, i) => `[${i}:v]scale=${tileW}:${tileH}[v${i}]`).join(';');
+    const graph =
+      batch.length === 1
+        ? `${scaled};[v0]null[out]`
+        : `${scaled};${batch.map((_, i) => `[v${i}]`).join('')}xstack=inputs=${batch.length}:layout=${batch
+            .map((_, i) => `${(i % cols) * tileW}_${Math.floor(i / cols) * tileH}`)
+            .join('|')}:fill=black[out]`;
+    execFileSync('ffmpeg', ['-y', ...inputs, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', sheetPath], { stdio: 'ignore' });
+    out.push(sheetPath);
+  }
+  return out;
+}
+
+/** Changes whenever the page or its scripts/styles change, so stale chunks are never reused. */
+function sourceSignature(rootDir, settings) {
+  const h = createHash('sha1').update(JSON.stringify(settings));
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name.endsWith('.parts') || entry.name === 'qa') continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (['.html', '.js', '.css', '.json', '.svg'].includes(extname(entry.name))) {
+        const st = statSync(full);
+        h.update(`${full}:${st.size}:${st.mtimeMs}`);
+      }
+    }
+  };
+  walk(rootDir);
+  return h.digest('hex');
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.html) {
@@ -233,7 +302,7 @@ async function main() {
     // First open at provisional size to read __GERAK_META__ (or override via CLI)
     const initW = Number(args.width || 1080);
     const initH = Number(args.height || 1920);
-    const page = await browser.newPage({ viewport: { width: initW, height: initH }, deviceScaleFactor: 1 });
+    let page = await browser.newPage({ viewport: { width: initW, height: initH }, deviceScaleFactor: 1 });
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.__GERAK_READY__);
 
@@ -244,7 +313,12 @@ async function main() {
     const duration = Number(args.duration || meta.duration || 16);
 
     if (width !== initW || height !== initH) {
-      await page.setViewportSize({ width, height });
+      // Resizing a portrait page to landscape made headless Chrome capture 1920x993 frames, which
+      // libx264 rejects (odd height). A fresh page at the final size captures exact frames.
+      await page.close();
+      page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+      await page.goto(url, { waitUntil: 'networkidle' });
+      await page.evaluate(() => window.__GERAK_READY__);
     }
 
     // Wait 1 extra paint for webfonts to settle sharply
@@ -269,15 +343,17 @@ async function main() {
           .map((t, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t }));
       } else if (args.timings && existsSync(resolve(args.timings))) {
         const tm = JSON.parse(readFileSync(resolve(args.timings), 'utf8'));
-        const scenes = tm.scenes || [];
-        if (multi) {
-          scenes.forEach((s, idx) => {
-            shots.push({ scene: idx + 1, beat: 'early', name: `qa-scene-${idx + 1}a.png`, t: Number((s.startSec + s.durationSec * 0.28).toFixed(2)) });
-            shots.push({ scene: idx + 1, beat: 'late', name: `qa-scene-${idx + 1}b.png`, t: Number((s.startSec + s.durationSec * 0.78).toFixed(2)) });
-          });
-        } else {
-          shots = scenes.map((s, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t: Number((s.startSec + s.durationSec * 0.52).toFixed(2)) }));
-        }
+        const allScenes = tm.scenes || [];
+        const wanted = parseSceneSelection(args.scenes, allScenes.length);
+        allScenes.forEach((s, idx) => {
+          if (!wanted.has(idx + 1)) return;
+          if (multi) {
+            shots.push({ scene: idx + 1, id: s.id, beat: 'early', name: `qa-scene-${idx + 1}a.png`, t: Number((s.startSec + s.durationSec * 0.28).toFixed(2)) });
+            shots.push({ scene: idx + 1, id: s.id, beat: 'late', name: `qa-scene-${idx + 1}b.png`, t: Number((s.startSec + s.durationSec * 0.78).toFixed(2)) });
+          } else {
+            shots.push({ scene: idx + 1, id: s.id, name: `qa-scene-${idx + 1}.png`, t: Number((s.startSec + s.durationSec * 0.52).toFixed(2)) });
+          }
+        });
       } else {
         shots = [0.15, 0.38, 0.62, 0.85].map((r, idx) => ({ scene: idx + 1, name: `qa-scene-${idx + 1}.png`, t: Number((duration * r).toFixed(2)) }));
       }
@@ -288,27 +364,26 @@ async function main() {
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const outPng = join(qaDir, sh.name);
         await page.screenshot({ path: outPng, type: 'png' });
-        files.push({ scene: sh.scene, ...(sh.beat ? { beat: sh.beat } : {}), timeSec: sh.t, path: outPng });
+        files.push({ scene: sh.scene, ...(sh.id ? { id: sh.id } : {}), ...(sh.beat ? { beat: sh.beat } : {}), timeSec: sh.t, path: outPng });
       }
 
-      let sheetPath = null;
-      if (wantSheet && files.length >= 2) {
-        sheetPath = join(qaDir, 'qa-sheet.png');
-        const inputs = files.flatMap((f) => ['-i', f.path]);
-        const scales = files.map((_, i) => `[${i}:v]scale=-2:480[v${i}]`).join(';');
-        const stack = `${files.map((_, i) => `[v${i}]`).join('')}hstack=inputs=${files.length}[out]`;
-        execFileSync('ffmpeg', ['-y', ...inputs, '-filter_complex', `${scales};${stack}`, '-map', '[out]', sheetPath], { stdio: 'ignore' });
-      }
-
-      console.log(JSON.stringify({ ok: true, mode: 'qa', width, height, duration, ...(sheetPath ? { sheetPath } : {}), files }, null, 2));
+      const sheetPaths = wantSheet && files.length >= 2 ? buildContactSheets(files, qaDir, width, height) : [];
+      console.log(
+        JSON.stringify(
+          { ok: true, mode: 'qa', width, height, duration, ...(sheetPaths.length ? { sheetPath: sheetPaths[0], sheetPaths } : {}), files },
+          null,
+          2,
+        ),
+      );
       return;
     }
 
-    // MODE 2: Full Frame-Perfect HD MP4 Render
+    // MODE 2: Full Frame-Perfect HD MP4 Render (chunked + resumable)
     const outMp4 = resolve(args.out || './output.mp4');
     mkdirSync(dirname(outMp4), { recursive: true });
 
     const totalFrames = Math.max(1, Math.ceil(duration * fps));
+    const chunkFrames = Math.max(fps * 5, Math.round(Number(args['chunk-sec'] || 60) * fps));
     const enableBgm = args.bgm !== 'no' && args.bgm !== 'false' && !args['no-bgm'];
     const enableSfx = args.sfx !== 'no' && args.sfx !== 'false' && !args['no-sfx'];
     const audioM4a = `${outMp4}.mix.m4a`;
@@ -321,59 +396,120 @@ async function main() {
       outAudioPath: audioM4a,
     });
 
-    const ffmpegArgs = [
-      '-y',
-      '-f',
-      'image2pipe',
-      '-vcodec',
-      'mjpeg',
-      '-r',
-      String(fps),
-      '-i',
-      'pipe:0',
-      ...(builtAudio ? ['-i', builtAudio] : []),
-      '-c:v',
-      'libx264',
-      '-preset',
-      'fast',
-      '-crf',
-      '18',
-      '-pix_fmt',
-      'yuv420p',
-      ...(builtAudio ? ['-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
-      '-movflags',
-      '+faststart',
-      outMp4,
-    ];
-
-    const ff = spawn('ffmpeg', ffmpegArgs, { stdio: ['pipe', 'ignore', 'pipe'] });
-    let ffErr = '';
-    ff.stderr.on('data', (d) => (ffErr += d.toString()));
-
-    // Use CDP Page.captureScreenshot (JPEG q=95) — 6-8x faster than PNG with crisp H.264 quality!
+    const partsDir = `${outMp4}.parts`;
+    mkdirSync(partsDir, { recursive: true });
+    const signature = sourceSignature(dirname(htmlPath), { width, height, fps, duration, chunkFrames });
     const cdp = await page.context().newCDPSession(page);
-    for (let f = 0; f < totalFrames; f++) {
-      const t = f / fps;
-      await page.evaluate((sec) => window.__GERAK_SEEK__(sec), t);
-      const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 });
-      const buf = Buffer.from(data, 'base64');
-      if (!ff.stdin.write(buf)) {
-        await new Promise((r) => ff.stdin.once('drain', r));
+    const startedAt = Date.now();
+    let framesDone = 0;
+    let framesRendered = 0;
+    let lastLog = 0;
+    const partFiles = [];
+
+    for (let start = 0, idx = 0; start < totalFrames; start += chunkFrames, idx++) {
+      const end = Math.min(totalFrames, start + chunkFrames);
+      const partPath = join(partsDir, `part-${String(idx).padStart(3, '0')}.mp4`);
+      const markerPath = `${partPath}.json`;
+      partFiles.push(partPath);
+      if (existsSync(partPath) && existsSync(markerPath) && readFileSync(markerPath, 'utf8').trim() === signature) {
+        framesDone += end - start;
+        continue;
       }
+
+      const tmpPath = `${partPath}.tmp.mp4`;
+      const ff = spawn(
+        'ffmpeg',
+        ['-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(fps), '-i', 'pipe:0', '-vf', `scale=${width}:${height}`, '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps), tmpPath],
+        { stdio: ['pipe', 'ignore', 'pipe'] },
+      );
+      let ffErr = '';
+      let ffExited = false;
+      ff.stderr.on('data', (d) => (ffErr = (ffErr + d.toString()).slice(-4000)));
+      ff.stdin.on('error', () => {}); // EPIPE after an ffmpeg failure is reported through `closed`
+      const closed = new Promise((res, rej) => {
+        ff.on('close', (code) => {
+          ffExited = true;
+          if (code === 0) res();
+          else rej(new Error(`ffmpeg exited ${code}: ${ffErr.slice(-800)}`));
+        });
+      });
+      closed.catch(() => {});
+
+      // CDP Page.captureScreenshot (JPEG q=95) is 6-8x faster than PNG with crisp H.264 quality.
+      for (let f = start; f < end && !ffExited; f++) {
+        await page.evaluate((sec) => window.__GERAK_SEEK__(sec), f / fps);
+        const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 });
+        if (!ff.stdin.write(Buffer.from(data, 'base64'))) {
+          await new Promise((r) => {
+            ff.stdin.once('drain', r);
+            ff.once('close', r);
+          });
+        }
+        framesDone++;
+        framesRendered++;
+        const now = Date.now();
+        if (now - lastLog > 10_000 || framesDone === totalFrames) {
+          lastLog = now;
+          const rate = framesRendered / Math.max(0.001, (now - startedAt) / 1000);
+          const etaMin = (totalFrames - framesDone) / Math.max(0.001, rate) / 60;
+          console.error(`[render] ${framesDone}/${totalFrames} frame (${((framesDone / totalFrames) * 100).toFixed(1)}%) · ${rate.toFixed(1)} fps · sisa ±${etaMin.toFixed(1)} menit`);
+        }
+      }
+      ff.stdin.end();
+      await closed;
+      renameSync(tmpPath, partPath);
+      writeFileSync(markerPath, signature);
     }
-    ff.stdin.end();
 
-    await new Promise((res, rej) => {
-      ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}: ${ffErr.slice(-500)}`))));
-    });
+    // Stitch chunks (stream copy, no re-encode) and lay the master audio under them.
+    const listFile = join(partsDir, 'concat.txt');
+    writeFileSync(listFile, partFiles.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
+    execFileSync(
+      'ffmpeg',
+      [
+        '-y',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listFile,
+        ...(builtAudio ? ['-i', builtAudio] : []),
+        '-map',
+        '0:v',
+        // apad + -shortest ends exactly on the last video frame instead of clipping it to the audio length.
+        ...(builtAudio ? ['-map', '1:a', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []),
+        '-c:v',
+        'copy',
+        '-movflags',
+        '+faststart',
+        outMp4,
+      ],
+      { stdio: 'ignore' },
+    );
 
-    // Clean up temporary audio mix files
-    for (const suffix of ['', '.bgm.wav', '.sfx0.wav', '.sfx1.wav', '.sfx2.wav', '.sfx3.wav', '.sfx4.wav', '.sfx5.wav', '.sfx6.wav']) {
+    for (const suffix of ['', '.bgm.wav', '.sfx.wav']) {
       rmSync(`${audioM4a}${suffix}`, { force: true });
     }
+    if (!args['keep-parts']) rmSync(partsDir, { recursive: true, force: true });
 
     const bytes = statSync(outMp4).size;
-    console.log(JSON.stringify({ ok: true, mode: 'render', path: outMp4, width, height, fps, durationSec: duration, frames: totalFrames, bytes }));
+    console.log(
+      JSON.stringify({
+        ok: true,
+        mode: 'render',
+        path: outMp4,
+        width,
+        height,
+        fps,
+        durationSec: duration,
+        frames: totalFrames,
+        chunks: partFiles.length,
+        resumedFrames: totalFrames - framesRendered,
+        renderMinutes: Number(((Date.now() - startedAt) / 60000).toFixed(1)),
+        bytes,
+      }),
+    );
   } finally {
     await browser.close();
   }
