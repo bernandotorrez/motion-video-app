@@ -1,7 +1,7 @@
 ---
 name: gerak-motion
 description: >
-  Create studio-grade animated explainer videos, TikTok/Reels/Shorts, documentary motion graphics and long-form YouTube videos of 15 seconds up to 10 minutes (MP4 + live interactive HTML preview, chapters) with ElevenLabs premium voices (connect + pick a voice) or FREE built-in Neural Voiceover, strict uniform typography, hand-drawn boil, parallax worlds, callout pins, 2-tone captions, and automatic Visual QA. Works in Antigravity, Claude Code, and Gemini CLI with zero desktop app required.
+  Create studio-grade animated explainer videos, TikTok/Reels/Shorts, documentary motion graphics and long-form YouTube videos of 15 seconds up to 10 minutes (MP4 + live interactive HTML preview, chapters) with ElevenLabs premium voices (connect + pick a voice) or FREE built-in Neural Voiceover, optional direct upload to the user's YouTube channel, strict uniform typography, hand-drawn boil, parallax worlds, callout pins, 2-tone captions, and automatic Visual QA. Works in Antigravity, Claude Code, and Gemini CLI with zero desktop app required.
 ---
 
 # Gerak Motion — Universal AI Motion Video Skill
@@ -13,19 +13,20 @@ This skill lives at `<SKILL_DIR>` (the directory containing this `SKILL.md`), wi
 - `<SKILL_DIR>/scripts/voice.mjs` — **Triple Voiceover Engine**: works **100% FREE out-of-the-box** via built-in Neural TTS (`id-ID-ArdiNeural`, `id-ID-GadisNeural`, `en-US-AndrewMultilingualNeural`, etc. with exact word timestamps!), OR **Google Gemini TTS** (free AI Studio tier via `GEMINI_API_KEY`), OR **ElevenLabs** (`/with-timestamps`) when `ELEVENLABS_API_KEY` is configured! Also supports pure visual **No-TTS** mode (BGM + SFX only).
 - `<SKILL_DIR>/scripts/render.mjs` — **Visual QA (`--qa`, per chapter with `--scenes`)** + **Frame-Perfect 30fps HD MP4 Exporter** with Voiceover + Sidechain-Ducked Ambient BGM + Transition Whoosh SFX! Renders in 60 s chunks, so a stopped 10-minute render resumes by re-running the same command.
 - `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — **ElevenLabs connector**: connect a key, check remaining credits, list/filter the account's voices, pick a voice, pick a model, and make a short voice sample. Also saves an optional Gemini TTS key.
+- `<SKILL_DIR>/scripts/youtube.mjs` — **YouTube connector**: one-time Google sign-in in the user's browser, then resumable upload of the MP4 with title, description, chapters, tags, privacy, schedule and thumbnail (guide: `references/youtube.md`).
 - `<SKILL_DIR>/references/long-form.md` — **mandatory playbook for 1–10 minute videos** (chapters, word budget, chapter files + `GerakStudio.scene` registry, per-chapter QA).
 
 ---
 
 ## Step 0 — Interactive Step-by-Step Studio Wizard (Munculkan 1 per 1!)
 
-Whenever the user asks to create a motion video — **NEVER dump all 8 questions at once in a long wall of text!**
+Whenever the user asks to create a motion video — **NEVER dump all 9 questions at once in a long wall of text!**
 Instead, ask **ONE question at a time (1 per 1)** so the experience feels effortless, fast, and clean — just like a guided studio wizard!
 
 - **Use Native Clickable UI Whenever Available**:
   - In **Claude Code**: call `AskUserQuestion` with **1 question per call**.
   - In **Antigravity**: call `ask_question` with **1 question per call**.
-  - In plain text agents (e.g., Gemini CLI): print **ONLY the current 1 question** with a `[Step X/8]` header and wait for a 1-character reply (`1`, `2`, `3`, or `Gas`).
+  - In plain text agents (e.g., Gemini CLI): print **ONLY the current 1 question** with a `[Step X/9]` header and wait for a 1-character reply (`1`, `2`, `3`, or `Gas`).
 - **Smart Skip Rules (ZERO redundant questions!)**:
   - Skip any step the user ALREADY specified in their initial prompt (e.g., if they said *"bikinin video Reels 30 detik"*, skip Ukuran Video & Durasi automatically!).
   - If the user answers **Tidak (visual saja)** on **Step 4 (Narasi Suara)**, **automatically skip Step 5 (Bahasa & Suara) and Step 6 (Subtitle 2-Warna)**!
@@ -102,6 +103,11 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 8. **Step 8 — Sound Efek (SFX)**:
    - `Ya (Rekomendasi — whoosh transisi)`
    - `Tidak`
+9. **Step 9 — Upload ke YouTube** *(skip unless the user mentioned YouTube or chose a 1–10 minute duration; "Gas" = Tidak)*:
+   - `Tidak, simpan di komputer saja (Rekomendasi)`
+   - `Ya — upload Private dulu (cek di YouTube Studio)`
+   - `Ya — upload Unlisted (hanya yang punya link)`
+   - `Ya — upload Publik`
 
 *(After the final question — or right after `"Gas"` — print a 1-line summary of the selected setup and IMMEDIATELY begin Step 1 of production!)*
 
@@ -156,12 +162,13 @@ Instead, ask **ONE question at a time (1 per 1)** so the experience feels effort
 - **BGM = Tidak** → pass `--bgm no` to `render.mjs`.
 - **SFX = Tidak** → pass `--sfx no` to `render.mjs`.
 - **ElevenLabs** → follow the *ElevenLabs Voice Picker* above, then set `"provider": "elevenlabs"` in `script.json` and leave `"voice"` out (the saved voice is used; a free-voice name like `id-ID-ArdiNeural` is ignored for ElevenLabs).
+- **YouTube = Ya** → after Step 5 (render), follow **Step 6 — Upload ke YouTube** below. The wizard answer is the intent, not the final go-ahead.
 - **Gemini key** → if user pastes a Gemini key, run `node <SKILL_DIR>/scripts/setup-elevenlabs.mjs --gemini-key "<KEY>"` and set `"provider": "gemini"`.
 - **Zero Technical Jargon**: Never mention CSS, SVG, FPS, FFmpeg, Playwright, or JSON to the user.
 
 ---
 
-## The 5-Step Studio Production Pipeline (NEVER Skip Step 4!)
+## The 5-Step Studio Production Pipeline (NEVER Skip Step 4!) + optional Step 6 YouTube Upload
 
 Before writing scenes, read `<SKILL_DIR>/references/styles.md`, `<SKILL_DIR>/references/animation-craft.md`, AND the **dedicated Craft Playbook** for your chosen style (for example `2d-explainer-craft.md`, `iso-realism.md`, `pixel-art-craft.md` or `vintage-comic-craft.md`; the full map is in Step 0).
 
@@ -251,4 +258,16 @@ Present the user with:
 - Clickable link to the **final MP4** + **interactive HTML preview**
 - Brief plain-language summary (duration as `mm:ss`, resolution, voiceover engine and voice name used — ElevenLabs or Free Neural TTS)
 - For videos with chapters: the contents of `audio/chapters.txt`, ready to paste into a YouTube description
-- Offer effortless plain-language tweaks (*"Mau ganti suara cewek/cowok, ganti kecepatan, ubah teks, perpanjang durasi, atau pakai suara ElevenLabs? Tinggal bilang!"*).
+- Offer effortless plain-language tweaks (*"Mau ganti suara cewek/cowok, ganti kecepatan, ubah teks, perpanjang durasi, pakai suara ElevenLabs, atau upload ke YouTube? Tinggal bilang!"*).
+
+### Step 6 — Upload ke YouTube (only when Step 9 = Ya or the user asks)
+Read `<SKILL_DIR>/references/youtube.md` first.
+1. `node <SKILL_DIR>/scripts/youtube.mjs --status`.
+   - `configured: false` → walk the user through `setupGuide` (they create the Google Cloud project, enable YouTube Data API v3, add themselves as Test user, create a **Desktop app** client and download its JSON). Ask for the JSON file path, then `--setup --client-secret "<path>"`. These are the user's own steps in their own browser: guide them, never do them.
+   - `connected: false` → run `--login` (in the background if the agent supports it) and tell the user: *"Browser terbuka — pilih akun Google channel kamu lalu Izinkan. Kalau muncul 'aplikasi belum diverifikasi', klik Advanced → lanjutkan."*
+2. Draft the metadata: title (≤ 100 chars, same language as the video), `youtube-description.txt` (2–3 sentence summary + 3–5 hashtags; chapters are appended from `audio/chapters.txt`), 5–10 tags, category, and a thumbnail PNG for 16:9 videos.
+3. Ask **one** question: *"Video ini ditujukan untuk anak-anak?"* → `Tidak` / `Ya` (legal declaration; never assume).
+4. **Always confirm right before uploading**, even if Step 9 already said Ya: show channel name, title, first lines of the description, privacy (and schedule), made-for-kids answer, thumbnail. Upload only after the user's explicit OK in this turn (e.g. `Upload sekarang` / `Ubah dulu`). Never upload a video the user has not seen or approved.
+5. Run `youtube.mjs --upload …` (flags in `references/youtube.md`), in the background for large files. Then give the user `url` + `studioUrl`.
+   - `lockedPrivate: true` → explain YouTube kept it Private because the upload came from their personal API project; they can switch it to Public/Unlisted in YouTube Studio with one click.
+   - `alreadyUploaded: true` → it was uploaded before; give the existing link instead of uploading again.
