@@ -12,6 +12,10 @@
  *   node youtube.mjs --upload video.mp4 --title "Judul" --description-file desc.txt \
  *     --chapters audio/chapters.txt --tags "sains,edukasi" --privacy private|unlisted|public \
  *     --made-for-kids no --category 27 --lang id [--thumbnail thumb.png] [--publish-at 2027-01-05T10:00:00+07:00] [--notify no]
+ *   node youtube.mjs --upload video.mp4 --meta youtube.json [--dry-run]
+ *     # youtube.json holds title, description, hashtags, tags, category, language, madeForKids,
+ *     # privacy, publishAt, thumbnail, chapters (paths relative to the json). CLI flags override it.
+ *     # --dry-run prints exactly what would be uploaded, without uploading (for the user's approval).
  *   node youtube.mjs --check VIDEO_ID   # processing / privacy status
  *   node youtube.mjs --set-thumbnail VIDEO_ID --thumbnail thumb.png
  *   node youtube.mjs --logout           # revoke access and forget tokens
@@ -236,6 +240,46 @@ async function fetchChannel(store) {
   return { id: ch.id, title: ch.snippet?.title, url: `https://www.youtube.com/channel/${ch.id}` };
 }
 
+/** Folds youtube.json into the flag names used everywhere else; explicit CLI flags win. */
+function applyMeta(args) {
+  const metaPath = str(args.meta);
+  if (!metaPath) return args;
+  const meta = JSON.parse(readFileSync(resolve(metaPath), 'utf8'));
+  const base = dirname(resolve(metaPath));
+  const rel = (p) => (typeof p === 'string' && p ? resolve(base, p) : undefined);
+  const fromMeta = {
+    title: meta.title,
+    description: meta.description,
+    'description-file': rel(meta.descriptionFile),
+    hashtags: Array.isArray(meta.hashtags) ? meta.hashtags.join(',') : meta.hashtags,
+    tags: Array.isArray(meta.tags) ? meta.tags.join(',') : meta.tags,
+    category: meta.category !== undefined ? String(meta.category) : undefined,
+    lang: meta.language,
+    'made-for-kids': typeof meta.madeForKids === 'boolean' ? (meta.madeForKids ? 'yes' : 'no') : undefined,
+    privacy: meta.privacy,
+    'publish-at': meta.publishAt,
+    thumbnail: rel(meta.thumbnail),
+    chapters: rel(meta.chapters),
+    notify: meta.notifySubscribers === false ? 'no' : undefined,
+  };
+  const merged = { ...args };
+  for (const [k, v] of Object.entries(fromMeta)) if (merged[k] === undefined && v !== undefined && v !== null) merged[k] = v;
+  return merged;
+}
+
+function normalizeHashtags(raw) {
+  const out = [];
+  // "langit biru" means one tag (#langitbiru); "#a #b" in one piece means two.
+  const pieces = String(raw || '')
+    .split(',')
+    .flatMap((p) => ((p.match(/#/g) || []).length > 1 ? p.split(/\s+/) : [p]));
+  for (const h of pieces) {
+    const clean = h.replace(/^#+/, '').replace(/[^\p{L}\p{N}_]/gu, '');
+    if (clean && !out.some((x) => x.toLowerCase() === `#${clean}`.toLowerCase())) out.push(`#${clean}`);
+  }
+  return out;
+}
+
 function buildDescription(args) {
   let text = str(args.description) || '';
   const descFile = str(args['description-file']);
@@ -249,6 +293,11 @@ function buildDescription(args) {
     if (lines.length < 3 || !lines[0].startsWith('00:00')) warnings.push('Daftar bab kurang dari 3 atau tidak mulai 00:00; YouTube tidak akan menampilkan bab.');
     if (!text.includes(lines[0])) text = `${text}${text ? '\n\n' : ''}${chapters}`;
   }
+  const hashtags = normalizeHashtags(args.hashtags);
+  // YouTube ignores every hashtag on a video that has too many; a handful is what actually shows.
+  if (hashtags.length > 15) warnings.push(`${hashtags.length} hashtag terlalu banyak; hanya 15 pertama dipakai.`);
+  const kept = hashtags.slice(0, 15).filter((h) => !text.toLowerCase().includes(h.toLowerCase()));
+  if (kept.length) text = `${text}${text ? '\n\n' : ''}${kept.join(' ')}`;
   if (Buffer.byteLength(text, 'utf8') > 5000) throw new YtError('Deskripsi melebihi 5000 byte. Persingkat dulu.');
   if (/[<>]/.test(text)) {
     text = text.replace(/[<>]/g, '');
@@ -276,7 +325,7 @@ function buildVideoResource(args) {
   const kids = str(args['made-for-kids']);
   if (kids !== 'yes' && kids !== 'no') {
     // A legal (COPPA) declaration: the user must answer it, so there is deliberately no default.
-    throw new YtError('--made-for-kids yes|no wajib diisi (tanyakan ke pengguna apakah video ditujukan untuk anak-anak).');
+    throw new YtError('made-for-kids wajib diisi (--made-for-kids yes|no atau "madeForKids": true|false di youtube.json), dan harus disetujui pengguna.');
   }
   const publishAt = str(args['publish-at']);
   let privacy = str(args.privacy) || 'private';
@@ -425,7 +474,7 @@ async function setThumbnail(store, videoId, imagePath) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
+  const args = applyMeta(parseArgs(process.argv.slice(2)));
   const store = loadStore();
 
   if (args.setup) {
@@ -481,6 +530,29 @@ async function main() {
     if (!existsSync(file)) throw new YtError(`File video tidak ditemukan: ${file}`);
     const { resource, warnings } = buildVideoResource(args);
     const notify = str(args.notify) !== 'no';
+    if (args['dry-run']) {
+      let channel = store.channel || null;
+      if (store.refreshToken) channel = await fetchChannel(store).catch(() => channel);
+      return print({
+        ok: true,
+        dryRun: true,
+        note: 'Belum di-upload. Tunjukkan ini ke pengguna dan tunggu persetujuannya.',
+        file,
+        sizeMB: Number((statSync(file).size / 1048576).toFixed(1)),
+        channel: channel ? channel.title : 'belum login',
+        title: resource.snippet.title,
+        description: resource.snippet.description,
+        tags: resource.snippet.tags,
+        categoryId: resource.snippet.categoryId,
+        language: resource.snippet.defaultLanguage || null,
+        privacy: resource.status.privacyStatus,
+        ...(resource.status.publishAt ? { publishAt: resource.status.publishAt } : {}),
+        madeForKids: resource.status.selfDeclaredMadeForKids,
+        notifySubscribers: notify,
+        thumbnail: str(args.thumbnail) ? resolve(str(args.thumbnail)) : null,
+        ...(warnings.length ? { warnings } : {}),
+      });
+    }
     if (!store.channel) store.channel = await fetchChannel(store);
     log(`Upload ke channel "${store.channel.title}" sebagai ${resource.status.privacyStatus}…`);
     const { video, alreadyUploaded } = await uploadFile(store, file, resource, notify, { again: Boolean(args.again) });

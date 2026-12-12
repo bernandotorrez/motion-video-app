@@ -17,6 +17,15 @@ Creating the Google Cloud project, the OAuth client and signing in are the user'
 
 ## Upload
 
+Normal flow: write `youtube.json` (see *Metadata Playbook* below), preview, get approval, upload:
+
+```bash
+node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 --meta ./gerak-videos/<slug>/youtube.json --dry-run
+node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 --meta ./gerak-videos/<slug>/youtube.json
+```
+
+The same fields as flags (flags override `youtube.json`):
+
 ```bash
 node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 \
   --title "Kenapa Langit Biru? Penjelasan Lengkap" \
@@ -32,6 +41,8 @@ node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 \
 | `--title` | Required, max 100 characters; `<` `>` are removed. |
 | `--description` / `--description-file` | Max 5000 bytes. `--chapters` appends `chapters.txt` (YouTube needs ≥ 3 timestamps starting at `00:00` to show chapters). |
 | `--tags` | Comma-separated; trimmed to YouTube's 500-character total. |
+| `--hashtags` | Comma-separated; appended to the description as `#a #b #c`. |
+| `--meta` | `youtube.json` with all fields; `--dry-run` prints the result without uploading. |
 | `--privacy` | `private` (default), `unlisted`, `public`. |
 | `--publish-at` | Schedule, ISO 8601 in the future (`2027-01-05T19:00:00+07:00`); forces `private` until then. |
 | `--made-for-kids` | **Required** `yes` / `no`: a legal declaration the user must answer. |
@@ -49,7 +60,72 @@ node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 \
 - Limits: about 100 uploads per day per Google Cloud project; on `quotaExceeded` try again the next day.
 - Session expired (`needsLogin`): run `--login` again. Disconnect: `--logout`.
 
-## Thumbnail and Description
+## Metadata Playbook — Claude Drafts Everything, the User Approves
 
-- Thumbnail (16:9 videos): capture the strongest hook frame with `render.mjs --qa ./gerak-videos/<slug>/thumb --times "<sec>"` and use that PNG, or build a dedicated title frame. Vertical videos usually skip the custom thumbnail.
-- Description: 2–3 sentence summary in the video's language, then the chapters (via `--chapters`), then 3–5 hashtags. Write it to `youtube-description.txt` so the user can read it before upload.
+Write `./gerak-videos/<slug>/youtube.json` yourself from `script.json` (topic, narration, chapters, language, style). Do not ask the user to write any of it.
+
+```json
+{
+  "title": "Kenapa Langit Biru? Ternyata Ini Rahasianya",
+  "description": "Kenapa langit siang biru tapi senja jingga? …\n\nSumber: …\n\nKamu paling penasaran warna langit di planet mana? Tulis di komentar!",
+  "hashtags": ["sains", "langitbiru", "edukasi"],
+  "tags": ["kenapa langit biru", "hamburan rayleigh", "sains populer", "why is the sky blue"],
+  "category": 28,
+  "language": "id",
+  "madeForKids": false,
+  "madeForKidsReason": "Penjelasan fisika untuk remaja & dewasa; bukan lagu/cerita/mainan anak.",
+  "privacy": "private",
+  "thumbnail": "thumbnail.png",
+  "chapters": "audio/chapters.txt"
+}
+```
+
+Paths are relative to `youtube.json`. Upload with `youtube.mjs --upload <mp4> --meta youtube.json`; any CLI flag overrides the file. Chapters and hashtags are appended to the description automatically (hashtags are de-duplicated, `#` added, spaces removed).
+
+### Title
+- Same language as the narration. Main keyword in the first ~40 characters; keep it ≤ 70 characters so search results do not cut it (hard limit 100).
+- Clear promise + curiosity, and it must be true to the video. No fake claims, no all-caps sentence, at most 1 emoji.
+- Patterns: `Kenapa <X>? <Jawaban singkat yang bikin penasaran>` · `Cara Kerja <X> dalam <N> Menit` · `Sejarah <X>: <Momen kunci>` · `<Angka mengejutkan> — <Topik>`.
+- Shorts (vertical, ≤ 3 minutes): ≤ 40 characters, hook-first.
+
+### Description
+1. **First 2 lines (~150 characters)**: hook + main keyword. This is what shows in search and above "…more".
+2. **2–4 sentences** on what the viewer will learn, in plain words.
+3. **Chapters**: appended automatically from `chapters.txt` (long videos).
+4. **Sources**: for science, history, health or statistics, list the real sources the script relied on. Never invent a source; if you cannot name a real one, leave the line out.
+5. **One question** to invite comments.
+6. **Hashtags**: 3–5 in `hashtags` (the first 3 show above the title). Shorts add `Shorts`.
+- Optional honesty line when the narration is synthetic: `Narasi menggunakan suara AI.`
+- Under 5000 bytes. No `<` `>`.
+
+### Tags
+8–15 tags, ≤ 500 characters total: the exact topic phrase, 2–3 related phrases, 1–2 broader terms, common alternative spellings, and the English phrase when the topic is searched in English too.
+
+### Category (`category`)
+| Content | Id |
+|---|---|
+| Science, technology, how machines work | `28` |
+| Education, history, documentary, lessons | `27` |
+| Story, comedy, character skits | `24` |
+| Brand / product / announcement | `22` |
+
+### Made for Kids (`madeForKids`) — Claude proposes, the user decides
+This is a legal declaration (COPPA). Decide from the **intended audience**, not the art style: a cute cartoon about inflation is **not** made for kids; a bedtime story in any style is.
+- `true` when children (under 13) are the primary audience: nursery rhymes, songs or stories for kids, alphabet/counting/colors lessons, toys or kid characters, simple language aimed at young children, play-pretend.
+- `false` when the audience is teens/adults or general: science and history explainers, documentaries, product or business videos, news, finance, health.
+- Unclear (e.g. a playful explainer for "semua umur" in `cute-cartoon` or `knitted-wool` style): ask one question with your recommendation first.
+- Always fill `madeForKidsReason` with one sentence and show it in the confirmation. If `true`, tell the user what changes: comments and personalized ads are turned off for that video.
+
+### Privacy and Schedule
+Recommend `private` for the first upload so the user can check it in YouTube Studio; use `unlisted` / `public` / `publishAt` only when the user chose it.
+
+### Thumbnail (16:9 videos)
+- 1280×720 PNG/JPG, keep it under 2 MB.
+- Build `thumbnail.html` from the same style kit and `shared.js`: hero illustration + 2–4 huge words (not the full title) + high contrast, readable at phone size. Capture it with `render.mjs --html thumbnail.html --qa ./thumb --times 0 --width 1280 --height 720` and point `thumbnail` at the PNG.
+- Vertical Shorts: skip the custom thumbnail.
+
+### AI / Synthetic Content
+Animated explainers are clearly not real footage, so YouTube's "altered or synthetic content" disclosure is normally not needed. If the narration clones a real, identifiable person's voice, or a scene could be mistaken for real footage, tell the user to tick that disclosure in YouTube Studio.
+
+### Confirmation (always, before uploading)
+Run `youtube.mjs --upload <mp4> --meta youtube.json --dry-run` and show the user its output as a short table: channel, title, description (first lines + chapters count + hashtags), tags, category, language, privacy/schedule, **made for kids + reason**, thumbnail. Ask one question: `Upload sekarang` / `Ubah dulu`. Edit `youtube.json` on any change and dry-run again.
