@@ -16,6 +16,8 @@
  *   node render.mjs --html ./scene.html --qa ./qa --times "1.8,6.2,11.0,15.5"
  *   node render.mjs --html ./scene.html --qa ./qa --timings ./audio/timings.json --qa-multi --scenes 9-16
  *   node render.mjs --html ./scene.html --out ./output.mp4 --timings ./audio/timings.json --mood cinematic
+ *   … --watermark "@NamaChannel" [--watermark-pos top-right|top-left|bottom-right|bottom-left] [--watermark-opacity 0.85]
+ *      Burns a channel handle into every QA frame and video frame (the HTML itself stays clean).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -281,8 +283,60 @@ function sourceSignature(rootDir, settings) {
   return h.digest('hex');
 }
 
+const WATERMARK_POSITIONS = new Set(['top-right', 'top-left', 'bottom-right', 'bottom-left']);
+
+function watermarkOptions(args) {
+  const text = typeof args.watermark === 'string' ? args.watermark.trim() : '';
+  if (!text) return null;
+  const pos = String(args['watermark-pos'] || 'top-right');
+  if (!WATERMARK_POSITIONS.has(pos)) throw new Error(`--watermark-pos harus salah satu dari: ${[...WATERMARK_POSITIONS].join(', ')}`);
+  const opacity = Math.min(1, Math.max(0.3, Number(args['watermark-opacity'] || 0.85)));
+  return { text, pos, opacity };
+}
+
+/** A static overlay injected after load, so it is identical in every frame and never animates. */
+async function applyWatermark(page, wm, width, height) {
+  if (!wm) return;
+  await page.evaluate(
+    ({ text, pos, opacity, width, height }) => {
+      document.getElementById('gerak-watermark')?.remove();
+      const portrait = height > width;
+      const unit = Math.min(width, height);
+      // Shorts/Reels/TikTok draw their own buttons along the top and right edges of 9:16 video.
+      const edgeY = Math.round(height * (portrait ? 0.075 : 0.045));
+      const edgeX = Math.round(width * (portrait ? 0.06 : 0.03));
+      const el = document.createElement('div');
+      el.id = 'gerak-watermark';
+      el.textContent = text;
+      const [v, h] = pos.split('-');
+      Object.assign(el.style, {
+        position: 'fixed',
+        [v]: `${edgeY}px`,
+        [h]: `${edgeX}px`,
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        fontFamily: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif',
+        fontWeight: '700',
+        fontSize: `${Math.round(unit * (portrait ? 0.03 : 0.026))}px`,
+        letterSpacing: '0.01em',
+        lineHeight: '1',
+        color: '#fff',
+        opacity: String(opacity),
+        padding: `${Math.round(unit * 0.008)}px ${Math.round(unit * 0.014)}px`,
+        borderRadius: '999px',
+        background: 'rgba(0, 0, 0, 0.32)',
+        textShadow: '0 1px 2px rgba(0, 0, 0, 0.55)',
+        whiteSpace: 'nowrap',
+      });
+      document.body.appendChild(el);
+    },
+    { ...wm, width, height },
+  );
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const watermark = watermarkOptions(args);
   if (!args.html) {
     console.error('Usage: node render.mjs --html <scene.html> (--qa <qaDir> | --out <video.mp4>) [--timings timings.json] [--width 1080 --height 1920 --fps 30]');
     process.exit(1);
@@ -326,6 +380,7 @@ async function main() {
       if (document.fonts) await document.fonts.ready;
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
+    await applyWatermark(page, watermark, width, height);
 
     // MODE 1: Visual QA snapshots
     if (args.qa) {
@@ -398,7 +453,7 @@ async function main() {
 
     const partsDir = `${outMp4}.parts`;
     mkdirSync(partsDir, { recursive: true });
-    const signature = sourceSignature(dirname(htmlPath), { width, height, fps, duration, chunkFrames });
+    const signature = sourceSignature(dirname(htmlPath), { width, height, fps, duration, chunkFrames, watermark });
     const cdp = await page.context().newCDPSession(page);
     const startedAt = Date.now();
     let framesDone = 0;

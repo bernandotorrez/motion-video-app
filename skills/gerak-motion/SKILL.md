@@ -13,7 +13,8 @@ This skill lives at `<SKILL_DIR>` (the directory containing this `SKILL.md`), wi
 - `<SKILL_DIR>/scripts/voice.mjs` — **Triple Voiceover Engine**: works **100% FREE out-of-the-box** via built-in Neural TTS (`id-ID-ArdiNeural`, `id-ID-GadisNeural`, `en-US-AndrewMultilingualNeural`, etc. with exact word timestamps!), OR **Google Gemini TTS** (free AI Studio tier via `GEMINI_API_KEY`), OR **ElevenLabs** (`/with-timestamps`) when `ELEVENLABS_API_KEY` is configured! Also supports pure visual **No-TTS** mode (BGM + SFX only).
 - `<SKILL_DIR>/scripts/render.mjs` — **Visual QA (`--qa`, per chapter with `--scenes`)** + **Frame-Perfect 30fps HD MP4 Exporter** with Voiceover + Sidechain-Ducked Ambient BGM + Transition Whoosh SFX! Renders in 60 s chunks, so a stopped 10-minute render resumes by re-running the same command.
 - `<SKILL_DIR>/scripts/setup-elevenlabs.mjs` — **ElevenLabs connector**: connect a key, check remaining credits, list/filter the account's voices, pick a voice, pick a model, and make a short voice sample. Also saves an optional Gemini TTS key.
-- `<SKILL_DIR>/scripts/youtube.mjs` — **YouTube connector**: one-time Google sign-in in the user's browser, then resumable upload of the MP4 with title, description, chapters, tags, privacy, schedule and thumbnail (guide: `references/youtube.md`).
+- `<SKILL_DIR>/scripts/youtube.mjs` — **YouTube connector**: one-time Google sign-in in the user's browser, then resumable upload of the MP4 with title, description, chapters, tags, privacy, schedule and thumbnail (guide: `references/youtube.md`). `--kit` writes an `UPLOAD.md` copy-paste sheet for uploading by hand instead.
+- `<SKILL_DIR>/scripts/transcript.mjs` — `transcript.txt` (narration by chapter with timestamps) + `captions.srt` (subtitles timed from the real word timings) from `audio/timings.json`.
 - `<SKILL_DIR>/references/long-form.md` — **mandatory playbook for 1–10 minute videos** (chapters, word budget, chapter files + `GerakStudio.scene` registry, per-chapter QA).
 
 ---
@@ -252,6 +253,8 @@ node <SKILL_DIR>/scripts/render.mjs \
   --sfx yes
 ```
 (`--mood` accepts `cinematic`, `playful`, or `tech`; set `--bgm no` or `--sfx no` whenever the user chose `Tidak` in Step 0.)
+Channel watermark: add `--watermark "@Handle"` (optional `--watermark-pos top-right|top-left|bottom-right|bottom-left`) to **both** the QA and the render command. It is burned into every frame outside the HTML, placed clear of the Shorts/Reels buttons; never draw the handle in `index.html` as well.
+Transcript + subtitles: `node <SKILL_DIR>/scripts/transcript.mjs --timings ./gerak-videos/<slug>/audio/timings.json` writes `audio/transcript.txt` and `audio/captions.srt`.
 Progress and remaining time print while rendering. Long videos take ~1–3 minutes per minute of video: tell the user the estimate first and run it in the background when the agent supports it. If a render stops, run the exact same command again: finished 60-second chunks are reused.
 
 Present the user with:

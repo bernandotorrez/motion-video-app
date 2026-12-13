@@ -1,0 +1,23 @@
+{
+  "name": "Ternyata Begini Ya",
+  "handle": "@TernyataBeginiYa",
+  "url": "https://www.youtube.com/@TernyataBeginiYa",
+  "tagline": "Hal sehari-hari, dijelaskan dalam animasi.",
+  "language": "id",
+  "audience": "Penonton umum Indonesia, remaja sampai dewasa, yang penasaran dengan hal sehari-hari, sains, sejarah, dan cara kerja sesuatu.",
+  "tone": "Santai, hangat, dan jelas seperti teman yang pintar menjelaskan; tidak menggurui, tidak clickbait palsu.",
+  "closingLine": "…ternyata begini, ya.",
+  "watermark": {
+    "text": "@TernyataBeginiYa",
+    "position": "top-right",
+    "opacity": 0.85
+  },
+  "youtube": {
+    "expectChannel": "@TernyataBeginiYa",
+    "defaultHashtags": ["TernyataBeginiYa"],
+    "baseTags": ["ternyata begini ya", "penjelasan animasi", "edukasi indonesia"],
+    "descriptionFooter": "—\nTernyata Begini Ya: hal sehari-hari, dijelaskan dalam animasi.\nSubscribe: https://www.youtube.com/@TernyataBeginiYa",
+    "category": 27,
+    "notifySubscribers": true
+  }
+}

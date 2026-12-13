@@ -51,6 +51,8 @@ node <SKILL_DIR>/scripts/youtube.mjs --upload ./gerak-videos/<slug>/<slug>.mp4 \
 | `--thumbnail` | `.png` / `.jpg`; a failure here does not undo the upload. |
 | `--notify no` | Do not notify subscribers. |
 | `--again` | Upload the same file + metadata again as a new video (normally refused). |
+| `--expect-channel @Handle` | Refuse to upload unless the signed-in channel has this handle (dry-run warns with `channelMismatch: true`). |
+| `--kit [UPLOAD.md]` | Instead of uploading, write a copy-paste sheet for YouTube Studio (title, description, tags, audience, visibility, category, language, files, steps). Needs no Google login. Default path: next to `youtube.json`. |
 
 - Upload is resumable in 8 MB chunks with progress on stderr. If it stops, run the same command again: it continues where it stopped.
 - Re-running a finished command returns `alreadyUploaded: true` instead of publishing a duplicate.
@@ -76,9 +78,14 @@ Write `./gerak-videos/<slug>/youtube.json` yourself from `script.json` (topic, n
   "madeForKidsReason": "Penjelasan fisika untuk remaja & dewasa; bukan lagu/cerita/mainan anak.",
   "privacy": "private",
   "thumbnail": "thumbnail.png",
-  "chapters": "audio/chapters.txt"
+  "chapters": "audio/chapters.txt",
+  "captions": "audio/captions.srt",
+  "transcript": "audio/transcript.txt",
+  "expectChannel": "@NamaChannel"
 }
 ```
+
+`captions` / `transcript` come from `scripts/transcript.mjs` and are listed in the manual upload sheet. `expectChannel` (optional) makes the upload refuse any other channel than that handle, which matters when one Google account owns several channels.
 
 Paths are relative to `youtube.json`. Upload with `youtube.mjs --upload <mp4> --meta youtube.json`; any CLI flag overrides the file. Chapters and hashtags are appended to the description automatically (hashtags are de-duplicated, `#` added, spaces removed).
 

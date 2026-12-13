@@ -5,6 +5,7 @@
  *   - Antigravity (~/.gemini/config/skills/gerak-motion)
  *   - Claude Code (~/.claude/skills/gerak-motion)
  *   - Gemini CLI  (~/.gemini/skills/gerak-motion)
+ *   - ChatGPT desktop / Codex (~/.agents/skills/gerak-motion)
  * And installs its 2 lightweight runtime dependencies (playwright-core + msedge-tts).
  */
 import { execSync } from 'node:child_process';
@@ -20,7 +21,12 @@ const TARGETS = [
   { name: 'Antigravity', dir: join(HOME, '.gemini', 'config', 'skills', 'gerak-motion') },
   { name: 'Claude Code', dir: join(HOME, '.claude', 'skills', 'gerak-motion') },
   { name: 'Gemini CLI', dir: join(HOME, '.gemini', 'skills', 'gerak-motion') },
+  { name: 'ChatGPT/Codex', dir: join(HOME, '.agents', 'skills', 'gerak-motion') },
 ];
+
+// ChatGPT desktop/Codex reads both ~/.codex/skills and ~/.agents/skills, so an old copy in the
+// former shows up as a second, stale gerak-motion.
+const STALE_COPIES = [join(HOME, '.codex', 'skills', 'gerak-motion')];
 
 const COPY_ITEMS = ['SKILL.md', 'package.json', 'install.mjs', 'lib', 'references', 'scripts', 'examples'];
 
@@ -58,10 +64,17 @@ ensureDeps(SOURCE_DIR);
 for (const t of TARGETS) {
   const abs = resolve(t.dir);
   installTo(abs);
-  console.log(`✓ ${t.name.padEnd(12)} → ${abs}`);
+  console.log(`✓ ${t.name.padEnd(13)} → ${abs}`);
 }
 
-console.log('\nSelesai! Sekarang kamu bisa langsung ketik di Antigravity / Claude Code / Gemini CLI:');
+for (const stale of STALE_COPIES) {
+  if (existsSync(join(stale, 'SKILL.md'))) {
+    rmSync(stale, { recursive: true, force: true });
+    console.log(`✓ Salinan ganda dihapus → ${stale}`);
+  }
+}
+
+console.log('\nSelesai! Sekarang kamu bisa langsung ketik di Antigravity / Claude Code / Gemini CLI / ChatGPT desktop / Codex:');
 console.log('  "Bikinin video Reels kenapa Bulan selalu ngikutin kita pas naik mobil"');
 console.log('\nOpsional — kalau mau sambung suara ElevenLabs:');
 console.log(`  node "${join(TARGETS[0].dir, 'scripts', 'setup-elevenlabs.mjs')}" --key YOUR_ELEVENLABS_KEY`);

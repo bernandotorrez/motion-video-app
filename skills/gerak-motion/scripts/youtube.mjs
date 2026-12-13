@@ -16,6 +16,9 @@
  *     # youtube.json holds title, description, hashtags, tags, category, language, madeForKids,
  *     # privacy, publishAt, thumbnail, chapters (paths relative to the json). CLI flags override it.
  *     # --dry-run prints exactly what would be uploaded, without uploading (for the user's approval).
+ *   node youtube.mjs --upload video.mp4 --meta youtube.json --kit [UPLOAD.md]
+ *     # writes a copy-paste sheet for uploading by hand in YouTube Studio (no login needed).
+ *   --expect-channel @Handle (or "expectChannel" in youtube.json) refuses to upload to any other channel.
  *   node youtube.mjs --check VIDEO_ID   # processing / privacy status
  *   node youtube.mjs --set-thumbnail VIDEO_ID --thumbnail thumb.png
  *   node youtube.mjs --logout           # revoke access and forget tokens
@@ -39,6 +42,13 @@ const CHUNK_BYTES = 32 * 256 * 1024; // 8 MiB; resumable chunks must be multiple
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const PRIVACY = new Set(['private', 'unlisted', 'public']);
 const CATEGORIES = { pendidikan: '27', education: '27', sains: '28', science: '28', hiburan: '24', entertainment: '24', orang: '22', people: '22' };
+// Names as YouTube Studio shows them in Indonesian, for the manual upload sheet.
+const CATEGORY_NAMES = {
+  1: 'Film & Animasi', 2: 'Mobil & Kendaraan', 10: 'Musik', 15: 'Hewan Peliharaan & Binatang', 17: 'Olahraga',
+  19: 'Perjalanan & Acara', 20: 'Game', 22: 'Orang & Blog', 23: 'Komedi', 24: 'Hiburan', 25: 'Berita & Politik',
+  26: 'Gaya & Cara', 27: 'Pendidikan', 28: 'Ilmu Pengetahuan & Teknologi', 29: 'Nonprofit & Aktivisme',
+};
+const LANGUAGE_NAMES = { id: 'Indonesia', en: 'Inggris', ms: 'Melayu', jv: 'Jawa', su: 'Sunda' };
 
 const SETUP_GUIDE = [
   '1. Buka console.cloud.google.com → buat project baru (mis. "Gerak Upload").',
@@ -237,7 +247,17 @@ async function fetchChannel(store) {
   const json = await api(store, '/channels', { query: { part: 'snippet', mine: 'true' } });
   const ch = json.items?.[0];
   if (!ch) throw new YtError('Akun Google ini belum punya channel YouTube. Buat channel dulu di youtube.com.');
-  return { id: ch.id, title: ch.snippet?.title, url: `https://www.youtube.com/channel/${ch.id}` };
+  return { id: ch.id, title: ch.snippet?.title, handle: ch.snippet?.customUrl || null, url: `https://www.youtube.com/channel/${ch.id}` };
+}
+
+const normHandle = (h) => String(h || '').trim().replace(/^@/, '').toLowerCase();
+
+/** Accounts often own several channels; uploading to the wrong one is hard to undo. */
+function channelMismatch(channel, expected) {
+  if (!expected || !channel) return null;
+  const want = normHandle(expected);
+  if (normHandle(channel.handle) === want || normHandle(channel.title).replace(/\s+/g, '') === want) return null;
+  return `Akun yang tersambung adalah channel "${channel.title}"${channel.handle ? ` (${channel.handle})` : ''}, bukan @${String(expected).replace(/^@/, '')}. Jalankan --logout lalu --login dan pilih channel yang benar.`;
 }
 
 /** Folds youtube.json into the flag names used everywhere else; explicit CLI flags win. */
@@ -261,6 +281,10 @@ function applyMeta(args) {
     thumbnail: rel(meta.thumbnail),
     chapters: rel(meta.chapters),
     notify: meta.notifySubscribers === false ? 'no' : undefined,
+    'expect-channel': meta.expectChannel,
+    'kids-reason': meta.madeForKidsReason,
+    captions: rel(meta.captions),
+    transcript: rel(meta.transcript),
   };
   const merged = { ...args };
   for (const [k, v] of Object.entries(fromMeta)) if (merged[k] === undefined && v !== undefined && v !== null) merged[k] = v;
@@ -473,6 +497,56 @@ async function setThumbnail(store, videoId, imagePath) {
   return true;
 }
 
+function writeKit(args, file, resource, notify, outPath) {
+  const FENCE = '```';
+  const block = (text) => [`${FENCE}text`, text, FENCE];
+  const sn = resource.snippet;
+  const st = resource.status;
+  const kidsReason = str(args['kids-reason']);
+  const path = (p) => (!p ? '—' : `\`${resolve(p)}\`${existsSync(resolve(p)) ? '' : ' **(file belum ada)**'}`);
+  const lang = sn.defaultLanguage ? `${LANGUAGE_NAMES[sn.defaultLanguage] || sn.defaultLanguage}` : '—';
+  const privacyName = { private: 'Pribadi', unlisted: 'Tidak publik', public: 'Publik' }[st.privacyStatus];
+  const expected = str(args['expect-channel']);
+  const lines = [
+    `# Paket upload YouTube: ${sn.title}`,
+    '',
+    ...(expected ? [`Channel: **@${expected.replace(/^@/, '')}** (pastikan YouTube Studio sedang membuka channel ini)`, ''] : []),
+    '| File | Lokasi |',
+    '|---|---|',
+    `| Video | ${path(file)} |`,
+    `| Thumbnail | ${path(str(args.thumbnail))} |`,
+    `| Subtitle | ${path(str(args.captions))} |`,
+    `| Transkrip | ${path(str(args.transcript))} |`,
+    '',
+    `## Judul (${sn.title.length}/100 karakter)`,
+    ...block(sn.title),
+    '',
+    `## Deskripsi (${Buffer.byteLength(sn.description, 'utf8')}/5000 byte, sudah berisi bab dan hashtag)`,
+    ...block(sn.description),
+    '',
+    `## Tag (${sn.tags.length} tag, tempel ke kolom Tag)`,
+    ...block(sn.tags.join(', ')),
+    '',
+    '## Pengaturan',
+    '| Kolom di YouTube Studio | Isi |',
+    '|---|---|',
+    `| Audiens | **${st.selfDeclaredMadeForKids ? 'Ya, video ini dibuat untuk anak-anak' : 'Tidak, video ini tidak dibuat untuk anak-anak'}**${kidsReason ? ` (${kidsReason})` : ''} |`,
+    `| Visibilitas | ${st.publishAt ? `Jadwalkan: ${new Date(st.publishAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB` : privacyName} |`,
+    `| Kategori | ${CATEGORY_NAMES[sn.categoryId] || sn.categoryId} |`,
+    `| Bahasa video | ${lang} |`,
+    `| Beri tahu subscriber | ${notify ? 'Ya' : 'Tidak'} |`,
+    '',
+    '## Langkah di YouTube Studio',
+    '1. Buka studio.youtube.com → **Buat** → **Upload video** → pilih file video di atas.',
+    '2. **Detail**: tempel Judul dan Deskripsi, upload Thumbnail, lalu pilih Audiens sesuai tabel.',
+    '3. **Tampilkan lainnya**: tempel Tag, isi Bahasa video dan Kategori.',
+    ...(str(args.captions) ? ['4. **Elemen video** → **Tambahkan subtitel** → **Upload file** → **Dengan pengaturan waktu** → pilih file Subtitle di atas.'] : ['4. **Elemen video**: lewati bila tidak menambah layar akhir/kartu.']),
+    '5. **Visibilitas**: pilih sesuai tabel → **Simpan** / **Publikasikan**.',
+    '',
+  ];
+  writeFileSync(outPath, lines.join('\n'));
+}
+
 async function main() {
   const args = applyMeta(parseArgs(process.argv.slice(2)));
   const store = loadStore();
@@ -530,9 +604,18 @@ async function main() {
     if (!existsSync(file)) throw new YtError(`File video tidak ditemukan: ${file}`);
     const { resource, warnings } = buildVideoResource(args);
     const notify = str(args.notify) !== 'no';
+    const expected = str(args['expect-channel']);
+    if (args.kit) {
+      const metaDir = str(args.meta) ? dirname(resolve(str(args.meta))) : dirname(file);
+      const outPath = resolve(typeof args.kit === 'string' ? args.kit : join(metaDir, 'UPLOAD.md'));
+      writeKit(args, file, resource, notify, outPath);
+      return print({ ok: true, kit: outPath, title: resource.snippet.title, ...(warnings.length ? { warnings } : {}) });
+    }
     if (args['dry-run']) {
       let channel = store.channel || null;
       if (store.refreshToken) channel = await fetchChannel(store).catch(() => channel);
+      const mismatch = channelMismatch(channel, expected);
+      if (mismatch) warnings.push(mismatch);
       return print({
         ok: true,
         dryRun: true,
@@ -540,6 +623,8 @@ async function main() {
         file,
         sizeMB: Number((statSync(file).size / 1048576).toFixed(1)),
         channel: channel ? channel.title : 'belum login',
+        ...(channel?.handle ? { channelHandle: channel.handle } : {}),
+        ...(mismatch ? { channelMismatch: true } : {}),
         title: resource.snippet.title,
         description: resource.snippet.description,
         tags: resource.snippet.tags,
@@ -553,7 +638,9 @@ async function main() {
         ...(warnings.length ? { warnings } : {}),
       });
     }
-    if (!store.channel) store.channel = await fetchChannel(store);
+    if (!store.channel || expected) store.channel = await fetchChannel(store);
+    const mismatch = channelMismatch(store.channel, expected);
+    if (mismatch) throw new YtError(mismatch);
     log(`Upload ke channel "${store.channel.title}" sebagai ${resource.status.privacyStatus}…`);
     const { video, alreadyUploaded } = await uploadFile(store, file, resource, notify, { again: Boolean(args.again) });
 
