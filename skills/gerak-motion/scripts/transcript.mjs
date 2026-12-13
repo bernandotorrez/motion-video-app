@@ -3,11 +3,14 @@
  * Transcript + subtitles from audio/timings.json (written by voice.mjs).
  *
  *   node transcript.mjs --timings ./audio/timings.json [--out-dir ./upload] [--title "Judul video"]
- *        [--max-chars 42]
+ *        [--max-chars 42] [--translation ./upload/translation.en.json[,./upload/translation.ms.json]]
  *
  * Writes:
  *   transcript.txt  readable narration, grouped by chapter with timestamps (blog post, description, pinned comment)
  *   captions.srt    timed subtitles from the real word timings (YouTube Studio → Subtitle → Upload file)
+ *   transcript.<lang>.txt + captions.<lang>.srt for every --translation file:
+ *     { "language": "en", "title": "…", "chapters": { "<chapter title>": "…" }, "scenes": { "<scene id>": "…" } }
+ *     The agent writes the translation; each scene's subtitles are timed over that scene's spoken audio.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -62,7 +65,23 @@ function timedTokens(scene, words) {
   });
 }
 
-function buildCues(timings, maxChars) {
+/** Translated text has no word timings of its own: spread it over the original speech, weighted by length. */
+function spreadTokens(scene, words, text) {
+  const tokens = String(text || '').split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  const start = words.length ? words[0].start : scene.startSec;
+  const end = words.length ? words[words.length - 1].end : scene.startSec + Math.max(0.5, scene.audioDurationSec || scene.durationSec || 1);
+  const weights = tokens.map((t) => t.length + 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return tokens.map((t, i) => {
+    const a = start + ((end - start) * acc) / total;
+    acc += weights[i];
+    return { text: t, start: a, end: start + ((end - start) * acc) / total };
+  });
+}
+
+function buildCues(timings, maxChars, translation = null) {
   const byScene = new Map();
   for (const w of timings.words || []) {
     if (!byScene.has(w.sceneId)) byScene.set(w.sceneId, []);
@@ -70,19 +89,42 @@ function buildCues(timings, maxChars) {
   }
   const cues = [];
   for (const scene of timings.scenes || []) {
+    const words = byScene.get(scene.id) || [];
+    const toks = translation ? spreadTokens(scene, words, translation.scenes[scene.id]) : timedTokens(scene, words);
+    // Phrases end at sentence ends (and at commas once long enough); a cue never spans two scenes.
+    const phrases = [];
     let cur = [];
-    const flush = () => {
-      if (cur.length) cues.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: cur.map((t) => t.text).join(' ') });
-      cur = [];
-    };
-    for (const tok of timedTokens(scene, byScene.get(scene.id) || [])) {
-      const len = cur.reduce((n, t) => n + t.text.length + 1, 0);
-      if (cur.length && len + tok.text.length > maxChars) flush();
+    for (const tok of toks) {
       cur.push(tok);
-      const textLen = len + tok.text.length;
-      if (/[.?!…]["')\]]?$/.test(tok.text) || (/[,;:—]$/.test(tok.text) && textLen >= maxChars * 0.5 && cur.length >= 3)) flush();
+      const len = cur.reduce((n, t) => n + t.text.length + 1, -1);
+      if (/[.?!…]["')\]]?$/.test(tok.text) || (/[,;:—]$/.test(tok.text) && len >= maxChars * 0.5 && cur.length >= 3)) {
+        phrases.push(cur);
+        cur = [];
+      }
     }
-    flush(); // a cue never spans two scenes, so it never outlives its picture
+    if (cur.length) phrases.push(cur);
+    for (const phrase of phrases) {
+      // Split a long phrase into equal-length cues instead of greedily, so no cue is a lone "the day?".
+      const len = phrase.reduce((n, t) => n + t.text.length + 1, -1);
+      const parts = Math.max(1, Math.ceil(len / maxChars));
+      let part = [];
+      let acc = 0;
+      let cut = 1;
+      for (const tok of phrase) {
+        part.push(tok);
+        acc += tok.text.length + 1;
+        if (cut < parts && acc >= (len * cut) / parts) {
+          cues.push(part);
+          part = [];
+          cut++;
+        }
+      }
+      if (part.length) cues.push(part);
+    }
+  }
+  for (let i = 0; i < cues.length; i++) {
+    const part = cues[i];
+    cues[i] = { start: part[0].start, end: part[part.length - 1].end, text: part.map((t) => t.text).join(' ') };
   }
   // Give short cues time to be read, without overlapping the next one.
   for (let i = 0; i < cues.length; i++) {
@@ -94,8 +136,8 @@ function buildCues(timings, maxChars) {
   return cues;
 }
 
-function buildTranscript(timings, title) {
-  const scenes = timings.scenes || [];
+function buildTranscript(timings, title, translation = null) {
+  const scenes = (timings.scenes || []).map((s) => (translation ? { ...s, narration: translation.scenes[s.id] || '' } : s));
   const lines = [];
   if (title) lines.push(title, '');
   const chapters = timings.chapters || [];
@@ -103,7 +145,7 @@ function buildTranscript(timings, title) {
     for (const ch of chapters) {
       const text = scenes.filter((s) => ch.sceneIds.includes(s.id)).map((s) => s.narration?.trim()).filter(Boolean).join(' ');
       if (!text) continue;
-      lines.push(`[${clock(ch.startSec)}] ${ch.title}`, text, '');
+      lines.push(`[${clock(ch.startSec)}] ${translation?.chapters?.[ch.title] || ch.title}`, text, '');
     }
   } else {
     // Without chapters, a paragraph every ~4 scenes keeps it readable.
@@ -116,6 +158,24 @@ function buildTranscript(timings, title) {
   return `${lines.join('\n').trim()}\n`;
 }
 
+function loadTranslation(path, timings) {
+  const tr = JSON.parse(readFileSync(path, 'utf8'));
+  const lang = String(tr.language || '').trim().toLowerCase();
+  if (!/^[a-z]{2,3}(-[a-z0-9]+)?$/.test(lang)) throw new Error(`${path}: isi "language" dengan kode bahasa, mis. "en".`);
+  if (!tr.scenes || typeof tr.scenes !== 'object') throw new Error(`${path}: "scenes" harus berisi { "<scene id>": "terjemahan" }.`);
+  const spoken = (timings.scenes || []).filter((s) => String(s.narration || '').trim());
+  const missing = spoken.filter((s) => !String(tr.scenes[s.id] || '').trim()).map((s) => s.id);
+  if (missing.length) throw new Error(`${path}: terjemahan belum ada untuk adegan ${missing.join(', ')}.`);
+  const chapterTitles = (timings.chapters || []).map((c) => c.title);
+  const warnings = [
+    ...Object.keys(tr.scenes).filter((id) => !spoken.some((s) => s.id === id)).map((id) => `${lang}: adegan "${id}" tidak ada di timings.json (diabaikan).`),
+    ...chapterTitles.filter((t) => !tr.chapters?.[t]).map((t) => `${lang}: judul bab "${t}" belum diterjemahkan.`),
+  ];
+  return { ...tr, language: lang, warnings };
+}
+
+const toSrt = (cues) => cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join('\n');
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const timingsPath = resolve(String(args.timings || './audio/timings.json'));
@@ -126,12 +186,26 @@ function main() {
   const maxChars = Math.max(20, Number(args['max-chars'] || 42));
   const title = typeof args.title === 'string' ? args.title : '';
 
+  // Load every translation before writing anything, so a bad file leaves no half-updated set behind.
+  const translations = (typeof args.translation === 'string' ? args.translation.split(',') : [])
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => loadTranslation(resolve(p), timings));
+
   const cues = buildCues(timings, maxChars);
-  const srt = cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join('\n');
   const srtPath = join(outDir, 'captions.srt');
   const txtPath = join(outDir, 'transcript.txt');
-  writeFileSync(srtPath, srt);
+  writeFileSync(srtPath, toSrt(cues));
   writeFileSync(txtPath, buildTranscript(timings, title));
+
+  const extra = translations.map((tr) => {
+    const trCues = buildCues(timings, maxChars, tr);
+    const out = { language: tr.language, captions: join(outDir, `captions.${tr.language}.srt`), transcript: join(outDir, `transcript.${tr.language}.txt`), cues: trCues.length };
+    writeFileSync(out.captions, toSrt(trCues));
+    writeFileSync(out.transcript, buildTranscript(timings, typeof tr.title === 'string' ? tr.title : '', tr));
+    return out;
+  });
+  const warnings = translations.flatMap((t) => t.warnings);
   console.log(
     JSON.stringify({
       ok: true,
@@ -140,6 +214,8 @@ function main() {
       cues: cues.length,
       language: timings.language || null,
       words: (timings.words || []).length,
+      ...(extra.length ? { translations: extra } : {}),
+      ...(warnings.length ? { warnings } : {}),
     }),
   );
 }

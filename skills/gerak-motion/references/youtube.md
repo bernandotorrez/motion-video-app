@@ -85,7 +85,7 @@ Write `./gerak-videos/<slug>/youtube.json` yourself from `script.json` (topic, n
 }
 ```
 
-`captions` / `transcript` come from `scripts/transcript.mjs` and are listed in the manual upload sheet. `expectChannel` (optional) makes the upload refuse any other channel than that handle, which matters when one Google account owns several channels.
+`captions` / `transcript` come from `scripts/transcript.mjs` and are listed in the manual upload sheet. Either one file (a string, in the video's language) or one per language: `"captions": { "id": "captions.srt", "en": "captions.en.srt" }`; the sheet then gives the YouTube Studio steps for each language. Subtitles are always added in YouTube Studio, also after an automatic upload (the API would need full channel-management access). `expectChannel` (optional) makes the upload refuse any other channel than that handle, which matters when one Google account owns several channels.
 
 Paths are relative to `youtube.json`. Upload with `youtube.mjs --upload <mp4> --meta youtube.json`; any CLI flag overrides the file. Chapters and hashtags are appended to the description automatically (hashtags are de-duplicated, `#` added, spaces removed).
 

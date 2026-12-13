@@ -30,7 +30,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 
 const STORE_PATH = join(homedir(), '.gerak-motion', 'youtube.json');
 const SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
@@ -260,6 +260,12 @@ function channelMismatch(channel, expected) {
   return `Akun yang tersambung adalah channel "${channel.title}"${channel.handle ? ` (${channel.handle})` : ''}, bukan @${String(expected).replace(/^@/, '')}. Jalankan --logout lalu --login dan pilih channel yang benar.`;
 }
 
+function perLanguage(value, rel, lang) {
+  if (typeof value === 'string' && value) return { [lang || '']: rel(value) };
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([l, p]) => [l, rel(p)]));
+  return undefined;
+}
+
 /** Folds youtube.json into the flag names used everywhere else; explicit CLI flags win. */
 function applyMeta(args) {
   const metaPath = str(args.meta);
@@ -283,8 +289,9 @@ function applyMeta(args) {
     notify: meta.notifySubscribers === false ? 'no' : undefined,
     'expect-channel': meta.expectChannel,
     'kids-reason': meta.madeForKidsReason,
-    captions: rel(meta.captions),
-    transcript: rel(meta.transcript),
+    // A string is one file in the video's language; { "id": "captions.srt", "en": "captions.en.srt" } lists one per language.
+    captions: perLanguage(meta.captions, rel, meta.language),
+    transcript: perLanguage(meta.transcript, rel, meta.language),
   };
   const merged = { ...args };
   for (const [k, v] of Object.entries(fromMeta)) if (merged[k] === undefined && v !== undefined && v !== null) merged[k] = v;
@@ -497,7 +504,32 @@ async function setThumbnail(store, videoId, imagePath) {
   return true;
 }
 
+const langName = (l) => LANGUAGE_NAMES[l] || l;
+
+function asLangMap(v) {
+  if (!v) return {};
+  return typeof v === 'string' ? { '': v } : v;
+}
+
 function writeKit(args, file, resource, notify, outPath) {
+  const fileRows = (label, v) => {
+    const entries = Object.entries(asLangMap(v));
+    if (!entries.length) return [`| ${label} | — |`];
+    return entries.map(([l, p]) => `| ${label}${l ? ` (${langName(l)})` : ''} | ${path(p)} |`);
+  };
+  const subtitleSteps = (v, videoLang) => {
+    const entries = Object.entries(asLangMap(v));
+    if (!entries.length) return [];
+    // Subtitles are not part of the API upload (it would need full channel-management access), so they are always added here.
+    return [
+      '5. **Subtitle** (menu kiri YouTube Studio → **Subtitle** → pilih video ini), untuk tiap file:',
+      ...entries.map(([l, p]) =>
+        !l || l === videoLang
+          ? `   - ${langName(l || videoLang || '')}: **Tambahkan** di baris bahasa video → **Upload file** → **Dengan pengaturan waktu** → \`${basename(p)}\`.`
+          : `   - ${langName(l)}: **Tambah bahasa** → ${langName(l)} → **Tambahkan** → **Upload file** → **Dengan pengaturan waktu** → \`${basename(p)}\`.`,
+      ),
+    ];
+  };
   const FENCE = '```';
   const block = (text) => [`${FENCE}text`, text, FENCE];
   const sn = resource.snippet;
@@ -515,8 +547,8 @@ function writeKit(args, file, resource, notify, outPath) {
     '|---|---|',
     `| Video | ${path(file)} |`,
     `| Thumbnail | ${path(str(args.thumbnail))} |`,
-    `| Subtitle | ${path(str(args.captions))} |`,
-    `| Transkrip | ${path(str(args.transcript))} |`,
+    ...fileRows('Subtitle', args.captions),
+    ...fileRows('Transkrip', args.transcript),
     '',
     `## Judul (${sn.title.length}/100 karakter)`,
     ...block(sn.title),
@@ -540,8 +572,8 @@ function writeKit(args, file, resource, notify, outPath) {
     '1. Buka studio.youtube.com → **Buat** → **Upload video** → pilih file video di atas.',
     '2. **Detail**: tempel Judul dan Deskripsi, upload Thumbnail, lalu pilih Audiens sesuai tabel.',
     '3. **Tampilkan lainnya**: tempel Tag, isi Bahasa video dan Kategori.',
-    ...(str(args.captions) ? ['4. **Elemen video** → **Tambahkan subtitel** → **Upload file** → **Dengan pengaturan waktu** → pilih file Subtitle di atas.'] : ['4. **Elemen video**: lewati bila tidak menambah layar akhir/kartu.']),
-    '5. **Visibilitas**: pilih sesuai tabel → **Simpan** / **Publikasikan**.',
+    '4. **Visibilitas**: pilih sesuai tabel → **Simpan** / **Publikasikan**.',
+    ...subtitleSteps(args.captions, sn.defaultLanguage),
     '',
   ];
   writeFileSync(outPath, lines.join('\n'));

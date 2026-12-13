@@ -2,8 +2,8 @@
 name: ternyata-begini-ya
 description: >
   Produce videos for the YouTube channel "Ternyata Begini Ya" (@TernyataBeginiYa): animated explainers in Indonesian
-  with the channel's watermark burned in at the top right, the channel's closing line, a transcript, SRT subtitles,
-  and complete YouTube metadata (title, description, hashtags, tags, category, made-for-kids, thumbnail) packed as an
+  with the channel's watermark burned in at the top right, the channel's closing line, transcripts and SRT subtitles
+  in Indonesian and English, and complete YouTube metadata (title, description, hashtags, tags, category, made-for-kids, thumbnail) packed as an
   UPLOAD.md copy-paste sheet, plus optional direct upload to the channel. Use whenever the user asks for a video,
   Short, or upload for "Ternyata Begini Ya", "TernyataBeginiYa", or "channel saya/kita". Requires the gerak-motion skill.
 ---
@@ -40,11 +40,13 @@ During Visual QA, also check that the watermark never covers a headline, number 
 
 ## Upload Package (always, right after the MP4 is rendered)
 Work in `./gerak-videos/<slug>/upload/`:
-1. **Transcript + subtitles**:
+1. **Transcript + subtitles in every `channel.json → subtitleLanguages`** (Indonesian narration + English):
+   - Write `upload/translation.en.json` yourself: `{ "language": "en", "title": "<English title>", "chapters": { "<Indonesian chapter title>": "<English>" }, "scenes": { "<scene id>": "<English>" } }`. Translate every spoken scene from `audio/timings.json` naturally, as a native English explainer would say it (not word for word), about as long as the Indonesian so it fits the same seconds. Keep names, numbers and units correct; the closing line becomes e.g. *"…so that's how it works."*
+   - Run:
    ```bash
-   node <GM>/scripts/transcript.mjs --timings ./gerak-videos/<slug>/audio/timings.json --out-dir ./gerak-videos/<slug>/upload --title "<judul video>"
+   node <GM>/scripts/transcript.mjs --timings ./gerak-videos/<slug>/audio/timings.json --out-dir ./gerak-videos/<slug>/upload --title "<judul video>" --translation ./gerak-videos/<slug>/upload/translation.en.json
    ```
-   → `transcript.txt` and `captions.srt`. Skip when the video has no narration.
+   → `transcript.txt` + `captions.srt` (Indonesian) and `transcript.en.txt` + `captions.en.srt` (English). Fix any `warnings` (e.g. an untranslated chapter title). Skip this step when the video has no narration.
 2. **Thumbnail** (16:9 videos): a 1280×720 `upload/thumbnail.png` as described in `<GM>/references/youtube.md` (*Thumbnail*), with the channel's style: 2–4 huge words that tease the answer, never the answer itself. Vertical Shorts get no custom thumbnail.
 3. **`upload/youtube.json`**: draft every field yourself using the *Metadata Playbook* in `<GM>/references/youtube.md`, plus these channel rules:
    - `title`: Indonesian, curiosity first, honest. It may use the pattern *"…? Ternyata Begini"* but not on every video.
@@ -55,7 +57,8 @@ Work in `./gerak-videos/<slug>/upload/`:
    - `language`: `id`. `notifySubscribers`: `channel.json → youtube.notifySubscribers`.
    - `madeForKids` + `madeForKidsReason`: decide from the playbook rule (audience, not art style). This channel's audience is `channel.json → audience`, so the usual answer is `false`, but a video aimed at children (bedtime story, nursery content) is `true`.
    - `privacy`: from the Step 9 answer (`private` / `public`; `public` for the manual package).
-   - `chapters`: `../audio/chapters.txt` when it exists. `thumbnail`, `captions`, `transcript`: the files above (paths relative to `upload/`).
+   - `chapters`: `../audio/chapters.txt` when it exists. `thumbnail`: the file above.
+   - `captions`: `{ "id": "captions.srt", "en": "captions.en.srt" }`; `transcript`: `{ "id": "transcript.txt", "en": "transcript.en.txt" }` (paths relative to `upload/`).
    - `expectChannel`: `channel.json → youtube.expectChannel`.
 4. **Copy-paste sheet**:
    ```bash
@@ -67,11 +70,11 @@ Work in `./gerak-videos/<slug>/upload/`:
 Give the user:
 - links to the MP4, the HTML preview and `upload/UPLOAD.md`;
 - a short table: title, first 2 description lines, hashtags, number of tags, category, **made for kids + reason** (ask them to check it: it is their legal declaration), visibility;
-- the subtitle file and transcript links.
+- links to the Indonesian and English subtitle files and transcripts.
 
 Then, by Step 9:
-- **Manual package**: done. Remind them in one line that YouTube Studio → *Subtitle* → *Upload file* → *Dengan pengaturan waktu* takes `captions.srt`.
-- **Automatic upload**: follow gerak-motion **Step 6** with `upload/youtube.json`. Its dry-run must show the `@TernyataBeginiYa` channel; on `channelMismatch: true`, stop and help the user `--logout` / `--login` with the right channel. Always get the user's explicit OK on the dry-run table before uploading.
+- **Manual package**: done. `UPLOAD.md` includes the YouTube Studio steps for both subtitle languages.
+- **Automatic upload**: follow gerak-motion **Step 6** with `upload/youtube.json`. Its dry-run must show the `@TernyataBeginiYa` channel; on `channelMismatch: true`, stop and help the user `--logout` / `--login` with the right channel. Always get the user's explicit OK on the dry-run table before uploading. Subtitles are not uploaded by the API: after the upload, point the user to the subtitle steps in `UPLOAD.md` (still generate it with `--kit`).
 
 ## Never
 - Upload without the user's explicit approval of the final metadata in this turn.

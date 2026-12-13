@@ -7,6 +7,7 @@
   "audience": "Penonton umum Indonesia, remaja sampai dewasa, yang penasaran dengan hal sehari-hari, sains, sejarah, dan cara kerja sesuatu.",
   "tone": "Santai, hangat, dan jelas seperti teman yang pintar menjelaskan; tidak menggurui, tidak clickbait palsu.",
   "closingLine": "…ternyata begini, ya.",
+  "subtitleLanguages": ["id", "en"],
   "watermark": {
     "text": "@TernyataBeginiYa",
     "position": "top-right",
