@@ -8,7 +8,7 @@
  * Writes:
  *   transcript.txt  readable narration, grouped by chapter with timestamps (blog post, description, pinned comment)
  *   captions.srt    timed subtitles from the real word timings (YouTube Studio → Subtitle → Upload file)
- *   transcript.<lang>.txt + captions.<lang>.srt for every --translation file:
+ *   transcript.<lang>.txt + captions.<lang>.srt (+ chapters.<lang>.txt when the video has chapters) for every --translation file:
  *     { "language": "en", "title": "…", "chapters": { "<chapter title>": "…" }, "scenes": { "<scene id>": "…" } }
  *     The agent writes the translation; each scene's subtitles are timed over that scene's spoken audio.
  */
@@ -203,6 +203,12 @@ function main() {
     const out = { language: tr.language, captions: join(outDir, `captions.${tr.language}.srt`), transcript: join(outDir, `transcript.${tr.language}.txt`), cues: trCues.length };
     writeFileSync(out.captions, toSrt(trCues));
     writeFileSync(out.transcript, buildTranscript(timings, typeof tr.title === 'string' ? tr.title : '', tr));
+    if ((timings.chapters || []).length) {
+      // Same stamps as audio/chapters.txt, with translated names, for the translated YouTube description.
+      out.chapters = join(outDir, `chapters.${tr.language}.txt`);
+      const lines = timings.chapters.map((c, i) => `${i === 0 ? '00:00' : clock(c.startSec)} ${tr.chapters?.[c.title] || c.title}`);
+      writeFileSync(out.chapters, `${lines.join('\n')}\n`);
+    }
     return out;
   });
   const warnings = translations.flatMap((t) => t.warnings);

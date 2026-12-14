@@ -1,7 +1,7 @@
 {
   "name": "Ternyata Begini Ya",
-  "handle": "@TernyataBeginiYa",
-  "url": "https://www.youtube.com/@TernyataBeginiYa",
+  "handle": "@TernyataBeginiYa-o5s",
+  "url": "https://www.youtube.com/@TernyataBeginiYa-o5s",
   "tagline": "Hal sehari-hari, dijelaskan dalam animasi.",
   "language": "id",
   "audience": "Penonton umum Indonesia, remaja sampai dewasa, yang penasaran dengan hal sehari-hari, sains, sejarah, dan cara kerja sesuatu.",
@@ -9,15 +9,19 @@
   "closingLine": "…ternyata begini, ya.",
   "subtitleLanguages": ["id", "en"],
   "watermark": {
-    "text": "@TernyataBeginiYa",
+    "text": "@TernyataBeginiYa-o5s",
     "position": "top-right",
     "opacity": 0.85
   },
   "youtube": {
-    "expectChannel": "@TernyataBeginiYa",
+    "expectChannel": "@TernyataBeginiYa-o5s",
     "defaultHashtags": ["TernyataBeginiYa"],
     "baseTags": ["ternyata begini ya", "penjelasan animasi", "edukasi indonesia"],
-    "descriptionFooter": "—\nTernyata Begini Ya: hal sehari-hari, dijelaskan dalam animasi.\nSubscribe: https://www.youtube.com/@TernyataBeginiYa",
+    "descriptionFooter": "—\nTernyata Begini Ya: hal sehari-hari, dijelaskan dalam animasi.\nSubscribe: https://www.youtube.com/@TernyataBeginiYa-o5s",
+    "translatedLanguages": ["en"],
+    "descriptionFooterTranslations": {
+      "en": "—\nTernyata Begini Ya: everyday things, explained in animation.\nSubscribe: https://www.youtube.com/@TernyataBeginiYa-o5s"
+    },
     "category": 27,
     "notifySubscribers": true
   }

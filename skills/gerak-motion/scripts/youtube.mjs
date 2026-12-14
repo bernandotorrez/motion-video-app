@@ -290,6 +290,14 @@ function applyMeta(args) {
     'expect-channel': meta.expectChannel,
     'kids-reason': meta.madeForKidsReason,
     // A string is one file in the video's language; { "id": "captions.srt", "en": "captions.en.srt" } lists one per language.
+    // { "en": { "title", "description" | "descriptionFile", "chapters" } }: YouTube shows these to viewers whose
+    // YouTube language matches, while the video keeps `language` as its original.
+    localizations:
+      meta.localizations && typeof meta.localizations === 'object'
+        ? Object.fromEntries(
+            Object.entries(meta.localizations).map(([l, v]) => [l, { ...v, descriptionFile: rel(v?.descriptionFile), chapters: rel(v?.chapters) }]),
+          )
+        : undefined,
     captions: perLanguage(meta.captions, rel, meta.language),
     transcript: perLanguage(meta.transcript, rel, meta.language),
   };
@@ -349,6 +357,27 @@ function buildTags(raw) {
   return tags;
 }
 
+function buildLocalizations(args, lang) {
+  const raw = args.localizations;
+  if (!raw || typeof raw !== 'object' || !Object.keys(raw).length) return { localizations: null, warnings: [] };
+  // The API requires the original language whenever translations are sent.
+  if (!lang) throw new YtError('Terjemahan judul/deskripsi butuh "language" (bahasa asli video) di youtube.json.');
+  const out = {};
+  const warnings = [];
+  for (const [l, v] of Object.entries(raw)) {
+    const code = String(l).trim();
+    if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)?$/.test(code)) throw new YtError(`Kode bahasa terjemahan tidak valid: "${l}" (contoh: "en").`);
+    if (code === lang) throw new YtError(`Terjemahan "${code}" sama dengan bahasa asli video; hapus atau ganti bahasanya.`);
+    const title = String(v?.title || '').replace(/[<>]/g, '').trim();
+    if (!title) throw new YtError(`Judul terjemahan "${code}" kosong.`);
+    if (title.length > 100) throw new YtError(`Judul terjemahan "${code}" ${title.length} karakter; maksimal 100.`);
+    const built = buildDescription({ description: v.description, 'description-file': v.descriptionFile, chapters: v.chapters, hashtags: args.hashtags });
+    out[code] = { title, description: built.text };
+    warnings.push(...built.warnings.map((w) => `${code}: ${w}`));
+  }
+  return { localizations: out, warnings };
+}
+
 function buildVideoResource(args) {
   const title = (str(args.title) || '').replace(/[<>]/g, '').trim();
   if (!title) throw new YtError('--title wajib diisi.');
@@ -367,6 +396,8 @@ function buildVideoResource(args) {
   }
   const { text: description, warnings } = buildDescription(args);
   const lang = str(args.lang);
+  const { localizations, warnings: locWarnings } = buildLocalizations(args, lang);
+  warnings.push(...locWarnings);
   const category = str(args.category) || '27';
   const resource = {
     snippet: {
@@ -382,6 +413,7 @@ function buildVideoResource(args) {
       embeddable: true,
       ...(publishAt ? { publishAt: new Date(publishAt).toISOString() } : {}),
     },
+    ...(localizations ? { localizations } : {}),
   };
   return { resource, warnings };
 }
@@ -409,7 +441,9 @@ async function uploadFile(store, filePath, resource, notify, { again }) {
   const authed = async (url, init) => fetch(url, { ...init, headers: { authorization: `Bearer ${await accessToken(store)}`, ...(init.headers || {}) } });
 
   const startSession = async () => {
-    const url = `${UPLOAD_API}/videos?uploadType=resumable&part=snippet,status&notifySubscribers=${notify ? 'true' : 'false'}`;
+    // Every part sent in the body must also be named in `part`.
+    const parts = ['snippet', 'status', ...(resource.localizations ? ['localizations'] : [])].join(',');
+    const url = `${UPLOAD_API}/videos?uploadType=resumable&part=${parts}&notifySubscribers=${notify ? 'true' : 'false'}`;
     const res = await authed(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json; charset=UTF-8', 'x-upload-content-length': String(size), 'x-upload-content-type': 'video/mp4' },
@@ -517,6 +551,18 @@ function writeKit(args, file, resource, notify, outPath) {
     if (!entries.length) return [`| ${label} | — |`];
     return entries.map(([l, p]) => `| ${label}${l ? ` (${langName(l)})` : ''} | ${path(p)} |`);
   };
+  const translationSteps = (locs, captions) => {
+    const langs = Object.keys(locs || {});
+    if (!langs.length) return [];
+    const hasSubs = Object.keys(asLangMap(captions)).length > 0;
+    return [
+      `${hasSubs ? 6 : 5}. **Judul & deskripsi terjemahan** (menu kiri → **Subtitle** → pilih video ini), untuk tiap bahasa:`,
+      ...langs.map(
+        (l) =>
+          `   - ${langName(l)}: di baris ${langName(l)} (bila belum ada: **Tambah bahasa** → ${langName(l)}), kolom **Judul & deskripsi** → **Tambahkan** → tempel judul dan deskripsi terjemahan di atas → **Publikasikan**.`,
+      ),
+    ];
+  };
   const subtitleSteps = (v, videoLang) => {
     const entries = Object.entries(asLangMap(v));
     if (!entries.length) return [];
@@ -559,6 +605,14 @@ function writeKit(args, file, resource, notify, outPath) {
     `## Tag (${sn.tags.length} tag, tempel ke kolom Tag)`,
     ...block(sn.tags.join(', ')),
     '',
+    ...Object.entries(resource.localizations || {}).flatMap(([l, v]) => [
+      `## Terjemahan ${langName(l)}: judul (${v.title.length}/100 karakter)`,
+      ...block(v.title),
+      '',
+      `## Terjemahan ${langName(l)}: deskripsi`,
+      ...block(v.description),
+      '',
+    ]),
     '## Pengaturan',
     '| Kolom di YouTube Studio | Isi |',
     '|---|---|',
@@ -574,6 +628,7 @@ function writeKit(args, file, resource, notify, outPath) {
     '3. **Tampilkan lainnya**: tempel Tag, isi Bahasa video dan Kategori.',
     '4. **Visibilitas**: pilih sesuai tabel → **Simpan** / **Publikasikan**.',
     ...subtitleSteps(args.captions, sn.defaultLanguage),
+    ...translationSteps(resource.localizations, args.captions),
     '',
   ];
   writeFileSync(outPath, lines.join('\n'));
@@ -665,6 +720,7 @@ async function main() {
         privacy: resource.status.privacyStatus,
         ...(resource.status.publishAt ? { publishAt: resource.status.publishAt } : {}),
         madeForKids: resource.status.selfDeclaredMadeForKids,
+        ...(resource.localizations ? { translations: resource.localizations } : {}),
         notifySubscribers: notify,
         thumbnail: str(args.thumbnail) ? resolve(str(args.thumbnail)) : null,
         ...(warnings.length ? { warnings } : {}),

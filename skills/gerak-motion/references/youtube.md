@@ -79,11 +79,16 @@ Write `./gerak-videos/<slug>/youtube.json` yourself from `script.json` (topic, n
   "privacy": "private",
   "thumbnail": "thumbnail.png",
   "chapters": "audio/chapters.txt",
+  "localizations": {
+    "en": { "title": "Why Is the Sky Blue? Here's the Answer", "description": "…", "chapters": "audio/chapters.en.txt" }
+  },
   "captions": "audio/captions.srt",
   "transcript": "audio/transcript.txt",
   "expectChannel": "@NamaChannel"
 }
 ```
+
+`localizations` (optional) adds a translated title + description per language: YouTube shows them to viewers whose YouTube language matches, while the video keeps `language` as its original (which is then required). Each one gets the same chapters/hashtags treatment as the main description (`chapters` points to a translated `chapters.<lang>.txt` from `transcript.mjs --translation`). They are part of the automatic upload (`part=localizations`, same `youtube.upload` access) and get their own copy-paste blocks and YouTube Studio steps in `--kit`. Write them as a native speaker would title the video, not word for word; never put two languages in one title.
 
 `captions` / `transcript` come from `scripts/transcript.mjs` and are listed in the manual upload sheet. Either one file (a string, in the video's language) or one per language: `"captions": { "id": "captions.srt", "en": "captions.en.srt" }`; the sheet then gives the YouTube Studio steps for each language. Subtitles are always added in YouTube Studio, also after an automatic upload (the API would need full channel-management access). `expectChannel` (optional) makes the upload refuse any other channel than that handle, which matters when one Google account owns several channels.
 
@@ -135,4 +140,4 @@ Recommend `private` for the first upload so the user can check it in YouTube Stu
 Animated explainers are clearly not real footage, so YouTube's "altered or synthetic content" disclosure is normally not needed. If the narration clones a real, identifiable person's voice, or a scene could be mistaken for real footage, tell the user to tick that disclosure in YouTube Studio.
 
 ### Confirmation (always, before uploading)
-Run `youtube.mjs --upload <mp4> --meta youtube.json --dry-run` and show the user its output as a short table: channel, title, description (first lines + chapters count + hashtags), tags, category, language, privacy/schedule, **made for kids + reason**, thumbnail. Ask one question: `Upload sekarang` / `Ubah dulu`. Edit `youtube.json` on any change and dry-run again.
+Run `youtube.mjs --upload <mp4> --meta youtube.json --dry-run` and show the user its output as a short table: channel, title, description (first lines + chapters count + hashtags), tags, category, language, translated titles/descriptions (`translations`), privacy/schedule, **made for kids + reason**, thumbnail. Ask one question: `Upload sekarang` / `Ubah dulu`. Edit `youtube.json` on any change and dry-run again.

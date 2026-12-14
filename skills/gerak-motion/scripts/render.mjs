@@ -17,7 +17,9 @@
  *   node render.mjs --html ./scene.html --qa ./qa --timings ./audio/timings.json --qa-multi --scenes 9-16
  *   node render.mjs --html ./scene.html --out ./output.mp4 --timings ./audio/timings.json --mood cinematic
  *   … --watermark "@NamaChannel" [--watermark-pos top-right|top-left|bottom-right|bottom-left] [--watermark-opacity 0.85]
- *      Burns a channel handle into every QA frame and video frame (the HTML itself stays clean).
+ *      [--watermark-font "Family"]
+ *      Burns a channel handle into every QA frame and video frame (the HTML itself stays clean), in the
+ *      video's headline font unless --watermark-font is given.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -291,15 +293,40 @@ function watermarkOptions(args) {
   const pos = String(args['watermark-pos'] || 'top-right');
   if (!WATERMARK_POSITIONS.has(pos)) throw new Error(`--watermark-pos harus salah satu dari: ${[...WATERMARK_POSITIONS].join(', ')}`);
   const opacity = Math.min(1, Math.max(0.3, Number(args['watermark-opacity'] || 0.85)));
-  return { text, pos, opacity };
+  const font = typeof args['watermark-font'] === 'string' ? args['watermark-font'].trim() : '';
+  return { text, pos, opacity, font };
 }
 
 /** A static overlay injected after load, so it is identical in every frame and never animates. */
 async function applyWatermark(page, wm, width, height) {
-  if (!wm) return;
-  await page.evaluate(
-    ({ text, pos, opacity, width, height }) => {
+  if (!wm) return null;
+  return page.evaluate(
+    ({ text, pos, opacity, font, width, height }) => {
       document.getElementById('gerak-watermark')?.remove();
+      // The headline font: every preset styles headlines and captions with the same display family.
+      const headline = () => {
+        const rootVar = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim();
+        if (rootVar) return { family: rootVar, weight: 800 };
+        const textOf = (el) => el && (el.textContent || '').trim();
+        const pick = (el) => el && { family: getComputedStyle(el).fontFamily, weight: Number(getComputedStyle(el).fontWeight) || 700 };
+        // Captions first: the font lock puts them in the headline family, and they exist on every narrated page.
+        const captions = document.getElementById('gerak-captions');
+        if (captions) return pick(captions);
+        const named = Array.from(document.querySelectorAll('h1, h2, .headline, .title, [class*="headline"], [class*="title"]')).find(textOf);
+        if (named) return pick(named);
+        let biggest = null;
+        let size = 0;
+        for (const el of document.body.querySelectorAll('*')) {
+          if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+          const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+          if (fs > size) {
+            size = fs;
+            biggest = el;
+          }
+        }
+        return pick(biggest) || pick(document.body);
+      };
+      const head = font ? { family: font, weight: 800 } : headline();
       const portrait = height > width;
       const unit = Math.min(width, height);
       // Shorts/Reels/TikTok draw their own buttons along the top and right edges of 9:16 video.
@@ -315,8 +342,8 @@ async function applyWatermark(page, wm, width, height) {
         [h]: `${edgeX}px`,
         zIndex: '2147483647',
         pointerEvents: 'none',
-        fontFamily: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif',
-        fontWeight: '700',
+        fontFamily: `${head.family}, system-ui, sans-serif`,
+        fontWeight: String(Math.max(700, head.weight)),
         fontSize: `${Math.round(unit * (portrait ? 0.03 : 0.026))}px`,
         letterSpacing: '0.01em',
         lineHeight: '1',
@@ -329,6 +356,7 @@ async function applyWatermark(page, wm, width, height) {
         whiteSpace: 'nowrap',
       });
       document.body.appendChild(el);
+      return head.family;
     },
     { ...wm, width, height },
   );
@@ -380,7 +408,9 @@ async function main() {
       if (document.fonts) await document.fonts.ready;
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
-    await applyWatermark(page, watermark, width, height);
+    const watermarkFont = await applyWatermark(page, watermark, width, height);
+    // A missing webfont falls back silently; make sure the headline font itself is what gets drawn.
+    if (watermarkFont) await page.evaluate(() => document.fonts.ready);
 
     // MODE 1: Visual QA snapshots
     if (args.qa) {
@@ -425,7 +455,7 @@ async function main() {
       const sheetPaths = wantSheet && files.length >= 2 ? buildContactSheets(files, qaDir, width, height) : [];
       console.log(
         JSON.stringify(
-          { ok: true, mode: 'qa', width, height, duration, ...(sheetPaths.length ? { sheetPath: sheetPaths[0], sheetPaths } : {}), files },
+          { ok: true, mode: 'qa', width, height, duration, ...(watermarkFont ? { watermarkFont } : {}), ...(sheetPaths.length ? { sheetPath: sheetPaths[0], sheetPaths } : {}), files },
           null,
           2,
         ),
@@ -554,6 +584,7 @@ async function main() {
         ok: true,
         mode: 'render',
         path: outMp4,
+        ...(watermarkFont ? { watermarkFont } : {}),
         width,
         height,
         fps,
