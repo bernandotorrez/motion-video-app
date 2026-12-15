@@ -26,10 +26,12 @@ You produce finished, ready-to-upload videos for the user's YouTube channel **Te
 - In the 1-line setup summary, mention the channel: *"Untuk channel Ternyata Begini Ya: …"*.
 
 ## Script Rules (on top of gerak-motion's)
-- **Hook in the first 3 seconds**: a concrete question or surprising claim about everyday life (*"Pernah kepikiran kenapa…?"*), never a greeting or channel intro.
-- **Tone**: `channel.json → tone`. Facts must be true; for science/history, keep real sources for the description.
-- **Closing**: the last narration line ends with the channel's closing line, adapted naturally to the topic, e.g. *"Jadi warna langit itu soal cahaya yang terpantul ke mana-mana… ternyata begini, ya."*
-- **Last scene = outro card** (2–3 s after the closing line): the channel name **Ternyata Begini Ya** large, the tagline under it, and a small *"Subscribe"* cue, in the video's visual style. The outro may show the channel name; the corner watermark is added by the renderer (next section), so never draw a corner handle in `index.html`.
+**Read `<SKILL_DIR>/references/narration.md` before writing `script.json`, and run its checklist before `voice.mjs`.** In short:
+- **Hook first** (scene `"hook"`): the first sentence (≤ 12 words) opens a curiosity loop about everyday life; no greeting, no channel intro, no *"di video ini…"*. Done within 3 s for Shorts, 10–12 s for long videos.
+- **Clear narration**: spoken Indonesian to one viewer (*kamu*), one idea per sentence, no sentence over 20 words, every technical term explained, one everyday analogy per big idea, numbers rounded for the ear. Tone: `channel.json → tone`. Facts must be true; keep real sources for the description.
+- **Scene `"closing"`**: answers the hook's question, then the channel's closing line (`channel.json → closingLine`) adapted to the topic, e.g. *"Jadi warna langit itu soal cahaya yang terpantul ke mana-mana… ternyata begini, ya."*
+- **Scene `"outro"` (always the last scene)**: thanks for watching → subscribe to Ternyata Begini Ya → turn on the bell, from `channel.json → outro` (`long` for 1–10 minute videos, ≤ 10 s; `short` for Shorts/Reels, ≤ 5 s). Wording may vary slightly per video; the three parts and their order may not.
+- **Outro card** (the `"outro"` scene's visuals): channel name large + tagline, a generic subscribe button that gets pressed on the word *subscribe* and a bell that rings on the word *lonceng* (word timings from `timings.json`). Never use YouTube's logo. The corner watermark is added by the renderer (next section), so never draw a corner handle in `index.html`.
 
 ## Watermark (always)
 Add the watermark flags from `channel.json → watermark` to **both** the QA and the final render command:

@@ -7,6 +7,12 @@
   "audience": "Penonton umum Indonesia, remaja sampai dewasa, yang penasaran dengan hal sehari-hari, sains, sejarah, dan cara kerja sesuatu.",
   "tone": "Santai, hangat, dan jelas seperti teman yang pintar menjelaskan; tidak menggurui, tidak clickbait palsu.",
   "closingLine": "…ternyata begini, ya.",
+  "outro": {
+    "long": "Terima kasih sudah nonton sampai habis! Suka penjelasan kayak gini? Subscribe Ternyata Begini Ya, dan nyalakan loncengnya biar nggak ketinggalan.",
+    "short": "Makasih udah nonton! Subscribe dan nyalakan loncengnya!",
+    "en": "Thanks for watching! Enjoyed this? Subscribe to Ternyata Begini Ya and turn on the bell so you don't miss the next one.",
+    "shortEn": "Thanks for watching! Subscribe and turn on the bell!"
+  },
   "subtitleLanguages": ["id", "en"],
   "watermark": {
     "text": "@TernyataBeginiYa-o5s",

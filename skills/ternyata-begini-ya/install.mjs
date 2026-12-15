@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const SOURCE_DIR = dirname(fileURLToPath(import.meta.url));
 const HOME = homedir();
 const NAME = 'ternyata-begini-ya';
-const COPY_ITEMS = ['SKILL.md', 'channel.json', 'install.mjs'];
+const COPY_ITEMS = ['SKILL.md', 'channel.json', 'install.mjs', 'references'];
 
 const SKILL_ROOTS = [
   { name: 'Antigravity', dir: join(HOME, '.gemini', 'config', 'skills') },
@@ -32,8 +32,8 @@ for (const root of SKILL_ROOTS) {
   if (resolve(target) === resolve(SOURCE_DIR)) continue;
   mkdirSync(target, { recursive: true });
   for (const item of COPY_ITEMS) {
-    rmSync(join(target, item), { force: true });
-    cpSync(join(SOURCE_DIR, item), join(target, item));
+    rmSync(join(target, item), { recursive: true, force: true });
+    cpSync(join(SOURCE_DIR, item), join(target, item), { recursive: true });
   }
   installed++;
   console.log(`✓ ${root.name.padEnd(13)} → ${target}`);
